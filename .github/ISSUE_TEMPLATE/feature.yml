@@ -1,0 +1,28 @@
+name: Feature suggestion / Proposer une idée
+description: Suggest an improvement / Proposer une amélioration
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Please keep vulnerabilities and private data out of public issues; see the [security policy](https://github.com/s3boun3t/OpenBlaster/security/policy).
+
+        Consultez d’abord les tickets existants. Gardez les vulnérabilités et données privées hors des tickets publics ; voir la [politique de sécurité](https://github.com/s3boun3t/OpenBlaster/security/policy).
+  - type: textarea
+    id: need
+    attributes:
+      label: Need or problem / Besoin ou problème
+      description: What are you trying to do? / Que cherchez-vous à faire ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested improvement / Amélioration proposée
+      description: Describe the behavior you would find useful. / Décrivez le comportement souhaité.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context / Contexte complémentaire
+      description: Card model, examples or relevant screenshots, if applicable. Redact personal information. / Modèle de carte, exemples ou captures utiles, si nécessaire. Masquez les données personnelles.

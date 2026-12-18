@@ -1,0 +1,51 @@
+name: Bug report / Signaler un bug
+description: Report an Open Blaster problem / Signaler un problème avec Open Blaster
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. For vulnerabilities or possible private-data exposure, follow the [security policy](https://github.com/s3boun3t/OpenBlaster/security/policy) and avoid public issues. Redact personal paths, usernames, track titles and identifiers in logs or screenshots.
+
+        Consultez les tickets existants. Pour une vulnérabilité ou une possible exposition de données privées, suivez la [politique de sécurité](https://github.com/s3boun3t/OpenBlaster/security/policy) et évitez les tickets publics. Masquez les chemins personnels, noms d’utilisateur, titres et identifiants dans les journaux ou captures.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened? / Que s’est-il passé ?
+      description: Describe the observed and expected behavior. / Décrivez le résultat observé et celui attendu.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce / Étapes pour reproduire
+      description: Include the initial profile, requested operation and readback if relevant. / Précisez le profil initial, la commande demandée et la valeur relue si nécessaire.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Observation context / Contexte d’observation
+      options:
+        - Simulation or demo / Simulation ou démo
+        - Real hardware / Matériel réel
+        - Both / Les deux
+        - Unknown / Inconnu
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Setup and versions / Configuration et versions
+      description: Open Blaster version or revision, distribution, GTK4 and PipeWire versions, card model and driver version if known. / Version ou révision d’Open Blaster, distribution, versions GTK4 et PipeWire, modèle de carte et version du pilote si connus.
+      placeholder: |
+        Open Blaster:
+        Linux:
+        GTK4:
+        PipeWire:
+        Sound card / Carte son:
+        Driver / Pilote:
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional details / Informations complémentaires
+      description: Add a redacted excerpt or screenshot and, if relevant, default output and actual stream destination. / Ajoutez un extrait ou une capture expurgée et, si utile, la sortie par défaut et la destination réelle du flux.
