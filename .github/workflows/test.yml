@@ -67,12 +67,12 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network none openblaster-alpha-ci bash -ec 'apt-get check >&2; dpkg-query -W' > "$RUNNER_TEMP/dependencies.tsv"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: dependency-inventory
           path: ${{ runner.temp }}/dependencies.tsv
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ubuntu-ci-image
           path: ${{ runner.temp }}/openblaster-ci-image.tar
@@ -99,14 +99,14 @@ jobs:
             docker load -i "$RUNNER_TEMP/openblaster-ci-image.tar"
             bash .github/ci/container.sh compile
           } 2>&1 | tee "$RUNNER_TEMP/compile.log"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: compile-log
           path: ${{ runner.temp }}/compile.log
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: compiled-runtime
           path: |
@@ -145,14 +145,14 @@ jobs:
             docker load -i "$RUNNER_TEMP/openblaster-ci-image.tar"
             bash .github/ci/container.sh "$CI_STAGE"
           } 2>&1 | tee "$RUNNER_TEMP/$CI_STAGE.log"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: log-${{ matrix.stage }}
           path: ${{ runner.temp }}/${{ matrix.stage }}.log
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: matrix.stage == 'package' && success()
         with:
           name: open-blaster-alpha-test-package
@@ -184,7 +184,7 @@ jobs:
           tar -czf "$RUNNER_TEMP/openblaster-sources.tar.gz" -C "$destination" .
           cd "$RUNNER_TEMP"
           sha256sum openblaster-sources.tar.gz > openblaster-sources.tar.gz.sha256
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: open-blaster-source-distribution
           path: |
