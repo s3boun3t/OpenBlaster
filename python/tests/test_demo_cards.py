@@ -207,7 +207,7 @@ class DemoCardTest(unittest.TestCase):
         states = window.connector_states("ae9")
         for language in ("fr", "en"):
             i18n.configure(language)
-            for width, height in ((310, 248), (500, 248), (562, 322)):
+            for width, height in ((310, 248), (320, 248), (500, 248), (562, 322)):
                 with self.subTest(language=language, width=width):
                     cr = cairo.Context(cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, None))
                     with patch.object(window, "draw_connector_marker", wraps=window.draw_connector_marker) as marker:
@@ -220,11 +220,14 @@ class DemoCardTest(unittest.TestCase):
                         labels = ae9_acm_labels(cr, width, centers, (display_text(port[1]) for port in group))
                         self.assertEqual(len(labels), len(group))
                         previous_end = 0
-                        for label_x, size, lines in labels:
+                        for port, (label_x, size, lines) in zip(group, labels):
                             self.assertGreaterEqual(label_x, previous_end + 1)
                             previous_end = label_x + size
                             self.assertLessEqual(previous_end, width - 1)
                             self.assertLessEqual(len(lines), 2)
+                            self.assertEqual(" ".join(lines).replace("\u00a0", " "), display_text(port[1]))
+                            self.assertTrue(all(not line.endswith(("3,5", "6,35", "3.5", "6.35"))
+                                                for line in lines))
                     for port, presence, usage in zip(ports, marker.call_args_list[::2], marker.call_args_list[1::2]):
                         self.assertEqual(presence.args[3:], (states[port[0]][2], window.colors["accent"]))
                         self.assertEqual(usage.args[3:], (states[port[0]][3], window.colors["activity"]))

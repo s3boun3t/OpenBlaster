@@ -7,7 +7,7 @@ from weakref import ref
 import gi
 
 gi.require_version("Graphene", "1.0")
-from gi.repository import GLib, Graphene, Gtk  # pyright: ignore[reportAttributeAccessIssue]
+from gi.repository import GLib, Graphene, Gtk, Pango  # pyright: ignore[reportAttributeAccessIssue]
 
 
 PERIOD = 4_000_000  # The four-second cycle in outputs/lecture.gif.
@@ -38,6 +38,7 @@ class SignalPathDiagram(Gtk.Overlay):
             self.grid.attach(stage, 0, 0, 1, 1)
         self.horizontal = None
         self.bounded_cards = None
+        self.layout_width = None
         self.track = self.pulse = None
         self.active = False
         self.tick_id = self.settings_handler = 0
@@ -88,7 +89,31 @@ class SignalPathDiagram(Gtk.Overlay):
         if height_changed:
             self.track_height = track_height
             self.gap.set_size_request(-1, track_height)
-        if horizontal == self.horizontal and bounded_cards == self.bounded_cards:
+        same_layout = horizontal == self.horizontal and bounded_cards == self.bounded_cards
+        if (horizontal and width != self.layout_width) or not same_layout:
+            for index, stage in enumerate(self.stages):
+                chars = 17 if index == 3 else 18
+                if horizontal:
+                    style = stage.get_style_context()
+                    padding, border = style.get_padding(), style.get_border()
+                    icon_width = stage.get_first_child().get_pixel_size()
+                    chrome = padding.left + padding.right + border.left + border.right + icon_width + stage.get_spacing()
+                    slot = (width - 3 * self.grid.get_column_spacing()) // 4
+                for value in (self.titles[index], *self.lines[index]):
+                    label_width = chars if bounded_cards else -1
+                    if horizontal:
+                        context = value.get_pango_context()
+                        metrics = context.get_metrics(None, None)
+                        em = max(metrics.get_approximate_char_width(), metrics.get_approximate_digit_width())
+                        limit = max(1, (slot - chrome) * Pango.SCALE // em)
+                        label_width = min(chars, limit)
+                    if value.get_width_chars() != label_width:
+                        value.set_width_chars(label_width)
+                    maximum = label_width if horizontal else chars
+                    if value.get_max_width_chars() != maximum:
+                        value.set_max_width_chars(maximum)
+        self.layout_width = width
+        if same_layout:
             if height_changed:
                 self.invalidate_geometry()
             return
@@ -108,10 +133,6 @@ class SignalPathDiagram(Gtk.Overlay):
         else:
             place(self.gap, 3, 0, 1, 4)
         for index, stage in enumerate(self.stages):
-            chars = 17 if index == 3 else 18
-            for value in (self.titles[index], *self.lines[index]):
-                value.set_width_chars(chars if bounded_cards else -1)
-                value.set_max_width_chars(chars)
             if horizontal:
                 place(stage, index, 2 * (index % 2), 1, 1)
                 stage.set_valign(Gtk.Align.START if index % 2 else Gtk.Align.END)

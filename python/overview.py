@@ -649,17 +649,28 @@ def ae9_acm_artwork(name, crop):
 
 def ae9_acm_labels(cr, width, anchors, titles):
     """Keep the text boxes in jack order, spreading close neighbors without crossing their guides."""
+    def caption(lines):
+        return tuple(lines), 12 + max(cr.text_extents(line).x_advance for line in lines)
+
     captions = []
+    compact = []
     for title in titles:
-        words = iter(title.replace(" mm", "\u00a0mm").split(" "))
-        lines = [next(words)]
-        for word in words:
+        words = title.replace(" mm", "\u00a0mm").split(" ")
+        lines = [words[0]]
+        for word in words[1:]:
             combined = f"{lines[-1]} {word}"
             if cr.text_extents(combined).x_advance <= 65:
                 lines[-1] = combined
             else:
                 lines.append(word)
-        captions.append((tuple(lines), 12 + max(cr.text_extents(line).x_advance for line in lines)))
+        regular = caption(lines)
+        captions.append(regular)
+        compact.append(min(
+            (regular, *(caption((" ".join(words[:i]), " ".join(words[i:])))
+                        for i in range(1, len(words)))),
+            key=lambda item: item[1]))
+    if sum(size for _, size in captions) + len(captions) - 1 > width - 4:
+        captions = compact
     content = sum(size for _, size in captions)
     gap = min(6, max(0, (width - 4 - content) / (len(captions) - 1)))
     remaining = content + gap * (len(captions) - 1)
@@ -1886,7 +1897,13 @@ class Overview(Gtk.ApplicationWindow):
             self.place_analog_parts()
             self.place_detail_grids()
             if self.path_diagram is not None:
-                self.path_diagram.reflow(self.path_diagram.get_width(), viewport_height=self.scroll.get_height())
+                # The grid can retain its previous minimum after the window shrinks.
+                # Discount any overflow before using its allocation to choose a layout.
+                margin = self.layout.padding + self.layout.inset
+                viewport = min(self.scroll.get_width(), width - self.layout.sidebar - 2 * margin)
+                overflow = max(0, self.workspace.get_width() - viewport)
+                self.path_diagram.reflow(max(0, self.path_diagram.get_width() - overflow),
+                                         viewport_height=self.scroll.get_height())
             self.size_mixer_instruments()
             for display, _ in self.playback_widgets:
                 display.size_rails(width)

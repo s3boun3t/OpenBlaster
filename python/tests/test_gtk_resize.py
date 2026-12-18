@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import audio
+import i18n
 from overview import Gdk, Gio, GLib, Gtk, Overview, RESIZE_QUIET_US, scout_dial
 from recording_meter import MeterDisplay, dbfs
 import test_zxr
@@ -198,6 +199,27 @@ class MeterDisplayTest(unittest.TestCase):
 
 @unittest.skipUnless(PRIVATE_X11 and Gdk.Display.get_default(), "Affichage X11 privé requis")
 class MeterResizeTest(unittest.TestCase):
+    def test_playback_signal_path_fits_viewport_in_french_and_english(self):
+        self.addCleanup(i18n.configure)
+        for language in ("fr", "en"):
+            with self.subTest(language=language), patch.dict(os.environ, {"LANGUAGE": language}):
+                with simulated_window() as (window, _, _), x11_resizer(window) as resize:
+                    window.show_page("playback")
+                    diagram = window.path_diagram
+
+                    def fits():
+                        valid, bounds = diagram.compute_bounds(window.scroll)
+                        return (valid and bounds.get_x() >= 0
+                                and bounds.get_x() + bounds.get_width() <= window.scroll.get_width())
+
+                    for width, height, horizontal in ((1920, 1080, True), (700, 960, False),
+                                                      (1000, 780, False), (1460, 900, True)):
+                        with self.subTest(width=width, height=height):
+                            resize(width, height)
+                            pump_until(lambda: (window.get_width(), window.get_height()) == (width, height)
+                                       and diagram.horizontal == horizontal and fits())
+                            self.assertIs(window.path_diagram, diagram)
+
     def test_playback_signal_path_uses_available_height_without_resetting_phase(self):
         import cairo
 

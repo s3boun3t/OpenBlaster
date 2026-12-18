@@ -26,6 +26,7 @@ jobs:
               gcc libc6-dev binutils pkg-config gettext libpipewire-0.3-dev libspa-0.2-dev \
               libasound2t64 pipewire pipewire-bin pipewire-pulse wireplumber pulseaudio-utils \
               xvfb xauth xdotool x11-xserver-utils dbus-daemon desktop-file-utils \
+              fontconfig fonts-dejavu-core fonts-noto-core \
               && rm -rf /var/lib/apt/lists/* \
               && (getent passwd "$CI_UID" >/dev/null || useradd --uid "$CI_UID" openblaster-ci)
           DOCKERFILE
@@ -52,7 +53,25 @@ jobs:
           ./tools/construire-ecritures-audio
           msgfmt --check -o locale/fr/LC_MESSAGES/openblaster.mo po/openblaster-python-fr.po
           bash python/tests/run-isolated.sh --inside demo
-          bash python/tests/run-isolated.sh --inside gtk discover -s python/tests
+          for font in dejavu noto; do
+            config="/tmp/fontconfig-$font.conf"
+            {
+              printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>'
+              printf '%s\n' '<cachedir>/tmp/openblaster-font-cache</cachedir>' '<dir>/usr/share/fonts/truetype/dejavu</dir>'
+              if [[ "$font" == noto ]]; then
+                printf '%s\n' '<dir>/usr/share/fonts/truetype/noto</dir>'
+                family='Noto Sans'
+              else
+                family='DejaVu Sans'
+              fi
+              printf '<alias><family>sans-serif</family><prefer><family>%s</family></prefer></alias>\n' "$family"
+              printf '%s\n' '</fontconfig>'
+            } > "$config"
+            resolved=$(FONTCONFIG_FILE="$config" fc-match --format '%{family}' 'Noto Sans')
+            test "$resolved" = "$family"
+            printf 'GTK font profile: %s\n' "$resolved"
+            FONTCONFIG_FILE="$config" bash python/tests/run-isolated.sh --inside gtk discover -s python/tests
+          done
           for bench in route mixer rate metadata; do
             bash python/tests/run-isolated.sh --inside pipewire "$bench"
           done
