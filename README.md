@@ -6,6 +6,12 @@ Open Blaster is a native Python and GTK4 port of [SbAe9-SBC](https://github.com/
 
 **Alpha candidate.** `0.1.0-alpha.2` updates the first public alpha.
 
+## Screenshots
+
+<a href="assets/screenshots/overview.png"><img src="assets/screenshots/overview.png" alt="Overview" width="30%"></a>
+<a href="assets/screenshots/mixer.png"><img src="assets/screenshots/mixer.png" alt="Mixer" width="30%"></a>
+<a href="assets/screenshots/sbx.png"><img src="assets/screenshots/sbx.png" alt="SBX effects" width="30%"></a>
+
 ## Compatibility
 
 Hardware checks were carried out on **Linux Mint 27 Cinnamon**. The build and isolated software tests used Python 3.14.4, GTK 4.22.4 and PipeWire 1.6.2. The alpha.1 package was installed through APT in a clean **Ubuntu 26.04.1 LTS** amd64 virtual machine. The GTK regressions fixed in alpha.2 passed in an Ubuntu 26.04.1 virtual machine with DejaVu Sans. Ubuntu desktop and hardware qualification remain separate.
