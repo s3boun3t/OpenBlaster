@@ -4,7 +4,15 @@
 
 ## English
 
-### Proposed 0.1.0-alpha.1 · Unreleased
+### 0.1.0-alpha.2 · Unreleased
+
+- The Sound Blaster AE-9 ACM keeps all six connector labels and their indicators separate in compact layouts with either Noto Sans or DejaVu Sans. Text wraps using the active font's metrics.
+- The playback signal path switches to a vertical layout when the visible area narrows. The horizontal path keeps its 100/52 px heights, and resizing preserves the animation phase.
+- GTK tests wait for actual allocation, reflow, painted nodes and animation progress. The four regression cases passed under Ubuntu 26.04.1 LTS with DejaVu Sans in a virtual machine without network or audio devices.
+- CI uses Node.js 24 actions for checkout and test artifact upload. It still runs the isolated full GTK suite with both fonts and all four private PipeWire benches. The two updated actions and artifact delivery still need a run on GitHub Actions.
+- For the amd64 package, use `sudo apt install ./open-blaster_0.1.0~alpha.2_amd64.deb` on a compatible system. See [installation and dependencies](BUILD.md). Ubuntu desktop and hardware coverage remain separate. Hardware validation covers the documented ZxR paths and selected AE-7 functions. AE-9 remains in observation mode with hardware writes disabled.
+
+### 0.1.0-alpha.1
 
 - Native GTK4 port of SbAe9-SBC with a persistent playback bar, route and PCM observation, a per-stream mixer, meters and model-aware controls.
 - ZxR stereo and optical paths and existing AE-7 stereo controls where the card, driver and route qualify. AE-9 observation and simulated meters with hardware writes disabled. See the [compatibility matrix](README.md#compatibility).
@@ -14,7 +22,7 @@
 #### Installation
 
 - From the source snapshot, run `./install.sh` without administrator privileges. Try `"$HOME/.local/bin/open-blaster" --demo` and use `./uninstall.sh` to remove that installation. See [prerequisites and user installation](BUILD.md#user-installation-and-removal).
-- When the final amd64 package is available, install it with `sudo apt install ./open-blaster_0.1.0~alpha.1_amd64.deb` on a compatible system. Run `open-blaster --version` to check the application version and `sudo apt remove open-blaster` to uninstall it. Install a compatible Sound Core3D driver separately for hardware use.
+- Install the amd64 package with `sudo apt install ./open-blaster_0.1.0~alpha.1_amd64.deb` on a compatible system. Run `open-blaster --version` to check the application version and `sudo apt remove open-blaster` to uninstall it. Install a compatible Sound Core3D driver separately for hardware use.
 
 #### Validation and limits
 
@@ -24,7 +32,15 @@
 
 ## Français
 
-### 0.1.0-alpha.1 proposée · Non publiée
+### 0.1.0-alpha.2 · Non publiée
+
+- Sur le module ACM de la Sound Blaster AE-9, les six libellés de prises et leurs repères restent distincts en largeur compacte avec Noto Sans et DejaVu Sans. Les retours à la ligne s’adaptent aux métriques de la police chargée.
+- Le chemin du signal de Lecture se replie à la verticale lorsque la largeur visible diminue. Le tracé horizontal conserve ses hauteurs de 100 et 52 px, et le redimensionnement préserve la phase de l’animation.
+- Les tests GTK attendent l’allocation, le changement de disposition, les nœuds peints et l’avancement de l’animation. Les quatre cas de régression sont passés sous Ubuntu 26.04.1 LTS avec DejaVu Sans dans une VM sans réseau ni périphérique audio.
+- La CI utilise des actions Node.js 24 pour récupérer les sources et déposer l’artefact de test. Elle exécute toujours la suite GTK4 isolée avec les deux polices et les quatre bancs PipeWire privés. L’exécution des deux actions mises à jour et la remise de l’artefact restent à vérifier sur GitHub Actions.
+- Pour installer le paquet amd64 sur un système compatible, utilisez `sudo apt install ./open-blaster_0.1.0~alpha.2_amd64.deb`. Voir [l’installation et les dépendances](BUILD.md#français). La qualification du bureau et du matériel sous Ubuntu reste distincte. Les essais matériels couvrent les trajets ZxR documentés et certaines fonctions de l’AE-7. L’AE-9 reste en observation, écritures matérielles désarmées.
+
+### 0.1.0-alpha.1
 
 - Portage natif GTK4 de SbAe9-SBC avec barre de lecture permanente, observation des routes et PCM, mixage par flux, vumètres et commandes adaptées au modèle.
 - Parcours ZxR stéréo et optique et commandes stéréo AE-7 existantes lorsque la carte, le pilote et le trajet sont qualifiés. Observation de l’AE-9 et vumètres simulés avec écritures matérielles désarmées. Voir la [matrice de compatibilité](README.fr.md#compatibilité).
@@ -34,7 +50,7 @@
 #### Installation depuis les sources ou le paquet
 
 - Depuis l’instantané source, lancez `./install.sh` sans droits administrateur. Essayez `"$HOME/.local/bin/open-blaster" --demo` et retirez cette installation avec `./uninstall.sh`. Consultez les [prérequis et l’installation utilisateur](BUILD.md#installation-et-désinstallation-utilisateur).
-- Lorsque le paquet amd64 définitif sera disponible, installez-le avec `sudo apt install ./open-blaster_0.1.0~alpha.1_amd64.deb` sur un système compatible. Vérifiez la version applicative avec `open-blaster --version` et désinstallez avec `sudo apt remove open-blaster`. Installez séparément un pilote Sound Core3D compatible pour utiliser une carte réelle.
+- Installez le paquet amd64 avec `sudo apt install ./open-blaster_0.1.0~alpha.1_amd64.deb` sur un système compatible. Vérifiez la version applicative avec `open-blaster --version` et désinstallez avec `sudo apt remove open-blaster`. Installez séparément un pilote Sound Core3D compatible pour utiliser une carte réelle.
 
 #### Validation et limites
 

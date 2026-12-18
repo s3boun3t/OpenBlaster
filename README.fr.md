@@ -4,11 +4,11 @@
 
 Open Blaster est un portage natif Python et GTK4 de [SbAe9-SBC](https://github.com/3xHelix/SbAe9-SBC) pour les cartes Creative Sound Blaster sous Linux. Il réunit lecture, enregistrement, mélangeur, effets et diagnostic matériel dans une seule interface. Le portage est parti de SBC 0.25.0 et de SbAe9-Kit 0.4.2.
 
-**Candidat alpha.** `0.1.0-alpha.1` est la première version proposée.
+**Candidat alpha.** `0.1.0-alpha.2` met à jour la première alpha publique.
 
 ## Compatibilité
 
-Les essais matériels ont été menés sous **Linux Mint 27 Cinnamon**. La compilation et les tests logiciels isolés ont utilisé Python 3.14.4, GTK 4.22.4 et PipeWire 1.6.2. Le paquet Debian a aussi été installé par APT dans une machine virtuelle **Ubuntu 26.04.1 LTS** amd64 propre. Le bureau et le matériel sous Ubuntu restent à qualifier séparément.
+Les essais matériels ont été menés sous **Linux Mint 27 Cinnamon**. La compilation et les tests logiciels isolés ont utilisé Python 3.14.4, GTK 4.22.4 et PipeWire 1.6.2. Le paquet alpha.1 a été installé par APT dans une machine virtuelle **Ubuntu 26.04.1 LTS** amd64 propre. Les régressions GTK corrigées dans alpha.2 ont passé les tests en VM Ubuntu 26.04.1 avec DejaVu Sans. Le bureau et le matériel sous Ubuntu restent à qualifier séparément.
 
 | Carte | Lecture et mélangeur | Capture et vumètres | Traitement et limites |
 | --- | --- | --- | --- |
