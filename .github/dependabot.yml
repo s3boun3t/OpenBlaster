@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     target-branch: codex/public-alpha
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker
     directory: /.github/ci
     schedule:
