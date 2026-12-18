@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch
 
 import audio
-from overview import DRAWING_AVAILABLE, ROOT, Gdk, Gio, GLib, Gtk, Overview
+from overview import DRAWING_AVAILABLE, ROOT, Gdk, Gio, Gtk, Overview
+from test_gtk_resize import pump_until
 from test_widget_lifetime import descendants
 from test_write_safety import state
 
@@ -116,10 +117,28 @@ class SignalPathTest(unittest.TestCase):
         Gtk.StyleContext.add_provider_for_display(display, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.addCleanup(Gtk.StyleContext.remove_provider_for_display, display, style)
 
-        def settle():
-            loop = GLib.MainLoop()
-            GLib.timeout_add(200, loop.quit)
-            loop.run()
+        def wait_for_path(window, diagram, size, horizontal, *, animated=False):
+            def ready():
+                return (diagram.get_mapped()
+                        and (window.get_width(), window.get_height()) == size
+                        and diagram.get_width() > 0 and diagram.get_height() > 0
+                        and diagram.horizontal is horizontal
+                        and diagram.nodes and diagram.nodes[0] is horizontal
+                        and len(diagram.nodes[1]) == 4
+                        and not window.resize_animations_paused
+                        and (not animated or (diagram.tick_id and diagram.phase > 0)))
+
+            try:
+                # The first allocation, reflow and paint can land in different frames.
+                pump_until(ready, timeout=8)
+            except AssertionError as error:
+                raise AssertionError(
+                    f"Signal path at {size}, horizontal={horizontal}, animated={animated} did not settle. "
+                    f"Window={window.get_width()}x{window.get_height()}, mapped={diagram.get_mapped()}, "
+                    f"diagram={diagram.get_width()}x{diagram.get_height()}, horizontal={diagram.horizontal}, "
+                    f"painted nodes={diagram.nodes}, paused={window.resize_animations_paused}, "
+                    f"tick={diagram.tick_id}, phase={diagram.phase}"
+                ) from error
 
         for model in ("ae7", "zxr"):
             with self.subTest(model=model):
@@ -139,13 +158,13 @@ class SignalPathTest(unittest.TestCase):
                 window.show_page("playback")
                 window.present()
                 settings.set_property("gtk-enable-animations", True)
-                settle()
                 diagram = window.path_diagram
+                wait_for_path(window, diagram, (1920, 1080), True)
                 self.assertTrue(diagram.horizontal)
                 bounds = diagram.get_width(), diagram.get_height()
                 nodes = diagram.nodes
                 window.render(playing)
-                settle()
+                wait_for_path(window, diagram, (1920, 1080), True, animated=True)
                 self.assertIs(window.path_diagram, diagram)
                 self.assertEqual((diagram.get_width(), diagram.get_height()), bounds)
                 self.assertEqual(diagram.nodes, nodes)
@@ -199,7 +218,7 @@ class SignalPathTest(unittest.TestCase):
                 self.assertFalse(diagram.tick_id)
                 settings.set_property("gtk-enable-animations", True)
                 window.set_default_size(700, 960)
-                settle()
+                wait_for_path(window, diagram, (700, 960), False, animated=True)
                 self.assertFalse(diagram.horizontal)
                 self.assertTrue(diagram.tick_id)
                 window.show_page("overview")
