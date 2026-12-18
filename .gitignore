@@ -1,0 +1,52 @@
+__pycache__/
+*.py[cod]
+
+# Open Blaster - exclusions locales
+
+# Python et analyseurs
+/.coverage
+/.coverage.*
+/htmlcov/
+/.ruff_cache/
+/.pytest_cache/
+/.venv/
+
+# Données privées et temporaires
+/.aws/
+/.ssh
+/.npmrc
+/.mcp.json
+/client-data
+/.agents/
+/library-read-*/
+/project-handoff/
+/test/
+.env
+.env.*
+*.pem
+*.key
+
+# Configuration Codex locale
+/.codex/
+
+# Serena
+/.serena/
+
+# Artefacts de compilation locaux
+/python/pipewire_writer.so
+/locale/*/LC_MESSAGES/*.mo
+
+# Relevés bruts conservés localement
+/doc/releves/
+
+# Maquettes : conserver uniquement la référence active
+/work/*
+!/work/sb-ui-kit-v19.5/
+!/work/penpot-v19.5/
+/work/penpot-v19.5/*
+!/work/penpot-v19.5/reference.html
+
+# Livrables : conserver les références utiles
+/outputs/*
+!/outputs/Open-Blaster-V19.5.html
+!/outputs/*.md

@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Route/Profile admission against the private lot 1A device and two clients."""
+from contextlib import ExitStack
+import ctypes
+import os
+import sys
+
+from audio_writer import AudioWriter, Operation, WriteRefused
+from banc import Probe, RT, call, env, event, launch, param, wait_socket
+from rate_pipewire import configure_wp, set_default, wait_metadata
+
+
+def main():
+    before_fix = "--a0" in sys.argv
+    configure_wp()
+    writer = AudioWriter()
+    try:
+        with ExitStack() as stack:
+            launch(stack, "pipewire", "pipewire")
+            wait_socket("pipewire-0")
+            assert str(RT).startswith("/tmp/open-blaster-lot1a.") and not os.path.exists("/dev/snd")
+            launch(stack, "wireplumber", "wp")
+            wait_metadata("default")
+            hub = Probe(stack, "hub")
+            node = hub.create("node", "route-sink")
+            device = hub.create("device", "route-device")
+            set_default("route-sink")
+            generation = writer.begin_observation(env)
+            assert generation is not None
+            trace = getattr(writer.lib, "ob_test_route_revision", None)
+            if trace:
+                trace.restype, trace.argtypes = ctypes.c_uint64, [ctypes.c_void_p]
+
+            def deliveries():
+                return (RT / "hub.log").read_text().count("fixture route-device ")
+
+            def mutate(what, index):
+                call("pw-cli", "set-param", str(device[0]), what, f"{{ index: {index}, device: 3 }}")
+                assert param(device[0], what)[0]["index"] == index
+
+            def enqueue(connection, revision, operation, index, values):
+                if before_fix:
+                    writer.enqueue(connection, operation, index, 3, *values)
+                else:
+                    writer.enqueue(connection, revision, operation, index, 3, *values)
+                writer.finish(connection)
+
+            for operation, index, values, concurrent, alternate in (
+                (Operation.ROUTE, 2, (0., 0.), "Route", 7),
+                (Operation.PROFILE, 6, (0., 0.), "Profile", 0),
+                (Operation.VOLUME, 0, (.125, .216), "Profile", 6),
+                (Operation.MUTE, 0, (1., 0.), "Route", 7),
+            ):
+                with writer.bound(generation, *node, *device) as connection:
+                    revision = None if before_fix else writer.watch_route(connection, operation)
+                    # Frequent updates to the sink's own level are unrelated to ACP Route.
+                    call("pw-cli", "set-param", str(node[0]), "Props", "{ mute: true }")
+                    call("pw-cli", "set-param", str(node[0]), "Props", "{ mute: false }")
+                    count = deliveries()
+                    enqueue(connection, revision, operation, index, values)
+                    assert deliveries() == count + 1
+                    event("temoin", operation=operation.name, emissions=1)
+                with writer.bound(generation, *node, *device) as connection:
+                    revision = None if before_fix else writer.watch_route(connection, operation)
+                    mutate(concurrent, alternate)
+                    assert writer.lib.ob_pw_check(connection) == 0
+                    if trace:
+                        assert trace(connection) != revision
+                    count = deliveries()
+                    try:
+                        enqueue(connection, revision, operation, index, values)
+                    except WriteRefused:
+                        assert not before_fix
+                    else:
+                        assert before_fix, f"{operation.name} périmée admise"
+                    delta = deliveries() - count
+                    assert delta == int(before_fix)
+                    if not before_fix:
+                        assert param(device[0], concurrent)[0]["index"] == alternate
+                    event("concurrent", operation=operation.name, emissions=delta,
+                          revision_initiale=revision, revision_recue=trace(connection) if trace else None)
+    finally:
+        writer.close()
+
+
+if __name__ == "__main__":
+    main()

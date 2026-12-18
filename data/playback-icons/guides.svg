@@ -1,0 +1,5 @@
+<!-- Tracé de la zone d’écoute du kit V19.5, speaker-plan.js. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <path d="M50 67 L21 28 Q50 13 79 28 Z" fill="#dce7f6" opacity=".72"/>
+  <path d="M50 9V94" fill="none" stroke="#526176" stroke-opacity=".23" stroke-width=".3" stroke-dasharray="1 1"/>
+</svg>

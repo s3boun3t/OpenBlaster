@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Open Blaster
+Comment=View Creative sound cards and audio diagnostics
+Comment[fr]=Afficher les cartes son Creative et les diagnostics audio
+Exec=open-blaster
+Icon=org.openblaster.OpenBlaster
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+StartupNotify=true

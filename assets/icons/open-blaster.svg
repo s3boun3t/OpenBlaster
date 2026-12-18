@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Open Blaster</title>
+  <rect width="512" height="512" rx="100" fill="#ffc600"/>
+  <g fill="#202020">
+    <path d="M62 258 A194 194 0 0 1 450 258 V280 H410 V258 A154 154 0 0 0 102 258 V280 H62Z"/>
+    <path id="left" d="M38 296 Q38 244 90 244 H102 Q128 244 128 270 V396 Q128 422 102 422 H90 Q38 422 38 370Z"/>
+    <path d="M474 296 Q474 244 422 244 H410 Q384 244 384 270 V396 Q384 422 410 422 H422 Q474 422 474 370Z"/>
+  </g>
+  <g fill="#fff">
+    <rect x="149" y="293" width="30" height="107" rx="15"/>
+    <rect x="195" y="254" width="30" height="146" rx="15"/>
+    <rect x="241" y="204" width="30" height="196" rx="15"/>
+    <rect x="287" y="254" width="30" height="146" rx="15"/>
+    <rect x="333" y="293" width="30" height="107" rx="15"/>
+  </g>
+</svg>

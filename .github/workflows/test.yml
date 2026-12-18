@@ -1,0 +1,77 @@
+name: Alpha build and isolated tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the Ubuntu 26.04 test environment
+        run: |
+          docker build --build-arg "CI_UID=$(id -u)" -t openblaster-alpha-ci - <<'DOCKERFILE'
+          FROM ubuntu:26.04
+          ARG CI_UID
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              python3 python3-gi python3-gi-cairo python3-pil gir1.2-gtk-4.0 \
+              gcc libc6-dev binutils pkg-config gettext libpipewire-0.3-dev libspa-0.2-dev \
+              libasound2t64 pipewire pipewire-bin pipewire-pulse wireplumber pulseaudio-utils \
+              xvfb xauth xdotool x11-xserver-utils dbus-daemon desktop-file-utils \
+              && rm -rf /var/lib/apt/lists/* \
+              && (getent passwd "$CI_UID" >/dev/null || useradd --uid "$CI_UID" openblaster-ci)
+          DOCKERFILE
+      - name: Compile, test and package without host audio
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/openblaster-packages"
+          docker run --interactive --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/app" \
+            --mount "type=bind,source=$RUNNER_TEMP/openblaster-packages,target=/artifacts" \
+            --workdir /app openblaster-alpha-ci bash -se <<'TEST'
+          set -euo pipefail
+          test ! -e /dev/snd
+          mkdir -p /tmp/home /tmp/runtime /tmp/.X11-unix locale/fr/LC_MESSAGES
+          chmod 700 /tmp/runtime
+          export HOME=/tmp/home XDG_RUNTIME_DIR=/tmp/runtime PIPEWIRE_RUNTIME_DIR=/tmp/runtime
+          export PULSE_SERVER=unix:/tmp/no-pulse ALSA_CONFIG_PATH=/dev/null
+          export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/no-bus GIO_USE_VFS=local
+          export GSETTINGS_BACKEND=memory GTK_A11Y=none GSK_RENDERER=cairo GDK_BACKEND=x11
+          export OPENBLASTER_TEST_XVFB=1 PYTHONPATH=/app/python:/app/python/tests PYTHONDONTWRITEBYTECODE=1
+          export LC_ALL=C.UTF-8 LANGUAGE=fr
+          sha256sum --quiet -c SHA256SUMS
+          ./tools/construire-ecritures-audio
+          msgfmt --check -o locale/fr/LC_MESSAGES/openblaster.mo po/openblaster-python-fr.po
+          bash python/tests/run-isolated.sh --inside demo
+          bash python/tests/run-isolated.sh --inside gtk discover -s python/tests
+          for bench in route mixer rate metadata; do
+            bash python/tests/run-isolated.sh --inside pipewire "$bench"
+          done
+          package=$(python3 -B packaging/build-deb.py --output-dir /artifacts | tail -1)
+          python3 -B packaging/build-deb.py --output-dir /artifacts
+          dpkg-deb -f "$package" Package Version Architecture Depends
+          test "$(dpkg-deb -f "$package" Architecture)" = "$(dpkg --print-architecture)"
+          version=$(cat VERSION)
+          test "$(dpkg-deb -f "$package" Version)" = "$(printf '%s' "$version" | sed 's/-/~/')"
+          dpkg-deb -x "$package" /tmp/openblaster-deb
+          desktop-file-validate /tmp/openblaster-deb/usr/share/applications/org.openblaster.OpenBlaster.desktop
+          test "$(/tmp/openblaster-deb/usr/bin/open-blaster --version)" = "Open Blaster $version"
+          /tmp/openblaster-deb/usr/bin/open-blaster --demo --releve | python3 -c \
+            'import json,sys; assert json.load(sys.stdin)["simulated"]'
+          xvfb-run -a env -u PYTHONPATH python3 -B python/tests/check_installed_catalog.py /tmp/openblaster-deb/usr/lib/open-blaster
+          TEST
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-blaster-alpha-test-package
+          path: ${{ runner.temp }}/openblaster-packages/*.deb
+          if-no-files-found: error
+          retention-days: 7

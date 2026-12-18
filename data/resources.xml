@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/org/openblaster/OpenBlaster">
+    <file alias="style.css">data/style.css</file>
+    <file alias="icons/128x128/apps/org.openblaster.OpenBlaster.png">assets/icons/open-blaster-128.png</file>
+    <file alias="cards/ae9.webp">assets/runtime/ae9.webp</file>
+    <file alias="cards/ae7.webp">assets/runtime/ae7.webp</file>
+    <file alias="cards/zxr.webp">assets/runtime/zxr.webp</file>
+    <file alias="cards/conn-ae9.webp">assets/runtime/conn-ae9.webp</file>
+    <file alias="cards/conn-ae7.webp">assets/runtime/conn-ae7.webp</file>
+    <file alias="cards/conn-zxr.webp">assets/runtime/conn-zxr.webp</file>
+  </gresource>
+</gresources>

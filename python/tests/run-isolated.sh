@@ -1,0 +1,83 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+
+if [[ ${1:-} != --inside ]]; then
+    root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+    mounts=()
+    for path in /bin /sbin /lib /lib64; do
+        if [[ -L $path ]]; then
+            mounts+=(--symlink "$(readlink "$path")" "$path")
+        elif [[ -d $path ]]; then
+            mounts+=(--ro-bind "$path" "$path")
+        fi
+    done
+    for config in /etc/pipewire /etc/wireplumber /usr/share/pipewire/pipewire.conf.d; do
+        if [[ -d $config ]]; then
+            mounts+=(--tmpfs "$config")
+        fi
+    done
+    sandbox=(
+        --die-with-parent --unshare-pid --unshare-net --unshare-ipc
+        --ro-bind /usr /usr --ro-bind /etc /etc "${mounts[@]}"
+        --proc /proc --dev /dev --tmpfs /run --tmpfs /tmp
+        --dir /tmp/home --dir /tmp/runtime --dir /tmp/.X11-unix
+        --ro-bind "$root" /app --chdir /app --clearenv
+        --setenv PATH /usr/bin:/bin --setenv LC_ALL C.UTF-8 --setenv LANGUAGE fr
+        --setenv HOME /tmp/home --setenv XDG_RUNTIME_DIR /tmp/runtime
+        --setenv PIPEWIRE_RUNTIME_DIR /tmp/runtime --setenv PULSE_SERVER unix:/tmp/no-pulse
+        --setenv ALSA_CONFIG_PATH /dev/null --setenv DBUS_SYSTEM_BUS_ADDRESS unix:path=/run/no-bus
+        --setenv GIO_USE_VFS local
+        --setenv GSETTINGS_BACKEND memory --setenv GTK_A11Y none --setenv GSK_RENDERER cairo
+        --setenv GDK_BACKEND x11 --setenv OPENBLASTER_TEST_XVFB 1
+        --setenv PYTHONPATH /app/python:/app/python/tests --setenv PYTHONDONTWRITEBYTECODE 1
+    )
+    exec bwrap "${sandbox[@]}" bash python/tests/run-isolated.sh --inside "$@"
+fi
+
+shift
+test ! -e /dev/snd
+test "$HOME" = /tmp/home
+case ${1:-} in
+    gtk)
+        shift
+        export DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/no-session-bus
+        gtk=(xvfb-run -a -s "-screen 0 3600x1600x24 -nolisten tcp")
+        exec "${gtk[@]}" /usr/bin/python3 -B -W ignore::DeprecationWarning -m unittest "$@"
+        ;;
+    demo)
+        ./open-blaster --demo --releve | /usr/bin/python3 -B -c '
+import json, sys
+snapshot = json.load(sys.stdin)
+assert snapshot["simulated"] and snapshot["card"]["key"] == "ae9"
+print("Relevé de simulation AE-9 confirmé.")
+'
+        exec xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" bash -c '
+            set -eu
+            ./open-blaster --demo &
+            app=$!
+            trap "kill -TERM $app 2>/dev/null || true" EXIT
+            timeout 8 xdotool search --sync --onlyvisible --pid "$app" --name "^Open Blaster"
+            kill -TERM "$app"
+            status=0
+            wait "$app" || status=$?
+            test "$status" -eq 143
+            trap - EXIT
+        '
+        ;;
+    pipewire)
+        bench=${2:-}
+        case $bench in
+            route|rate|metadata) probe=probe.c ;;
+            mixer) probe=probe-mixer.c ;;
+            *) printf 'Banc inconnu. Choisir route, rate, metadata ou mixer.\n' >&2; exit 2 ;;
+        esac
+        temp=$(mktemp -d /tmp/open-blaster-lot1a.XXXXXXXX)
+        export HOME=$temp PYTHONPATH=/app/python:/app/python/tests:$temp
+        fixtures=python/tests/fixtures/pipewire
+        install -m 600 "$fixtures/alsa-null.conf" "$fixtures/banc.py" "$temp/"
+        cc -std=gnu11 -O2 "$fixtures/$probe" -o "$temp/probe" $(pkg-config --cflags --libs libpipewire-0.3)
+        exec dbus-run-session -- /usr/bin/python3 -B "python/tests/${bench}_pipewire.py"
+        ;;
+    *) printf 'Usage: %s gtk [options unittest] | demo | pipewire [banc]\n' "$0" >&2; exit 2 ;;
+esac

@@ -1,0 +1,408 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""GTK event-loop adapter for the stereo pw-record meter in SbAe9-SBC 0.25.0."""
+from collections import deque
+import logging
+import math
+import struct
+
+# PyGObject loads these namespaces dynamically from the installed typelibs.
+from gi.repository import Gio, GLib, Gtk, Pango  # pyright: ignore[reportAttributeAccessIssue]
+
+from audio import CaptureTarget, PlaybackMonitor, session_environment
+from i18n import gettext_text as tr
+
+LOG = logging.getLogger("open_blaster.meter")
+HISTORY_US = 12_000_000
+
+
+def block_peaks(block, size, left, right):
+    """Reduce only the complete stereo frames, including the magnitude of -32768."""
+    if not size:
+        return left, right
+    samples = struct.unpack_from(f"<{size // 2}h", block)
+    l_channel, r_channel = samples[::2], samples[1::2]
+    return max(left, max(l_channel), -min(l_channel)), max(right, max(r_channel), -min(r_channel))
+
+
+def load_reducer(path):
+    """Explicit benchmark opt-in. The installed application uses block_peaks."""
+    import ctypes
+
+    try:
+        reduce = ctypes.CDLL(str(path)).ob_peaks_s16le_v1
+        reduce.argtypes = (ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint64)
+        reduce.restype = ctypes.c_uint64
+
+        def peaks(block, size, left, right):
+            if size > len(block) or size < 0 or size % 4:
+                raise ValueError("Invalid stereo block size")
+            try:
+                packed = reduce(block, size, left | right << 32)
+            except ctypes.ArgumentError as error:
+                raise ValueError("Invalid stereo reducer ABI") from error
+            a, b = packed & 0xffffffff, packed >> 32
+            if not (left <= a <= 32768 and right <= b <= 32768):
+                raise ValueError("Invalid stereo peaks")
+            return a, b
+
+        probe = struct.pack("<hhhh", -32768, 0, 123, -200)
+        if peaks(probe, 8, 1, 300) == (32768, 300) and peaks(probe, 8, 0, 0) == (32768, 200):
+            return peaks
+    except (OSError, AttributeError, ValueError, ctypes.ArgumentError):
+        pass
+    return None
+
+
+def meter_arguments(target):
+    # Measuring an output must not by itself keep its playback path running.
+    monitor = ("stream.capture.sink=true stream.dont-remix=true node.passive=true "
+               if isinstance(target, PlaybackMonitor) else "")
+    if isinstance(target, CaptureTarget) and target.model == "ae9":
+        # On the AE-9, follow only a capture already in use.
+        monitor = "stream.dont-remix=true node.passive=true "
+    return [
+        "pw-record", "--target", str(target.serial), "--raw", "--rate", "48000",
+        "--channels", "2", "--channel-map", "FL,FR", "--format", "s16",
+        "-P", '{ node.description="Open Blaster · Vumètre" node.dont-fallback=true '
+              'node.dont-reconnect=true node.dont-move=true openblaster.meter=true ' + monitor + '}', "-",
+    ]
+
+
+class RecordingMeter:
+    def __init__(self, changed):
+        self.changed = changed
+        self.reducer = None
+        self.process = None
+        self.target = None
+        self.trace = deque(maxlen=120)
+        self.trace_target = None
+        self.new_trace_segment = True
+        self.levels = None
+        self.peak = None
+        self.peaks = None
+        self.saturated = False
+        self.message = tr("Measurement stopped")
+        self.buffer = b""
+        self.window = [0, 0]
+        self.sample_interval = 125_000
+        self.sample_time = 0
+        self.last_data = 0
+        self.watchdog = 0
+        self.requested = None
+        self.retry_timer = 0
+        self.retry_delay = 1
+
+    def stop(self, message=None):
+        self.requested = None
+        if self.retry_timer:
+            GLib.source_remove(self.retry_timer)
+            self.retry_timer = 0
+        self.retry_delay = 1
+        self.stop_process(tr("Measurement stopped") if message is None else message)
+
+    def follow(self, target):
+        """Keep observing a qualified playback target until it changes or pauses."""
+        if target != self.requested:
+            self.stop()
+            self.requested = target
+            if target:
+                self.start(target)
+
+    def interrupted(self, message):
+        self.stop_process(message)
+        if self.requested and not self.retry_timer:
+            delay = self.retry_delay
+            self.retry_delay = min(delay * 2, 15)
+            LOG.debug("Mesure de sortie interrompue · nouvelle tentative dans %s s.", delay)
+            self.retry_timer = GLib.timeout_add(delay * 1000, self.retry)
+
+    def retry(self):
+        self.retry_timer = 0
+        if self.requested and not self.process:
+            self.start(self.requested)
+        return GLib.SOURCE_REMOVE
+
+    def stop_process(self, message):
+        process, self.process = self.process, None
+        self.target = None
+        if self.watchdog:
+            GLib.source_remove(self.watchdog)
+            self.watchdog = 0
+        if process:
+            process.force_exit()
+            process.wait_async(None, None)
+        self.levels = None
+        self.new_trace_segment = True
+        self.buffer = b""
+        self.window = [0, 0]
+        self.peak = None
+        self.peaks = None
+        self.saturated = False
+        self.message = message
+        self.changed()
+
+    def clear_peak(self):
+        self.peak = None
+        self.peaks = None
+        self.saturated = False
+        self.changed()
+
+    def start(self, target):
+        if self.process:
+            self.stop_process(tr("Measurement stopped"))
+        self.select_history_target(target)
+        try:
+            launcher = Gio.SubprocessLauncher.new(
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
+            )
+            runtime = session_environment().get("XDG_RUNTIME_DIR")
+            if runtime:
+                launcher.setenv("XDG_RUNTIME_DIR", runtime, True)
+            self.process = launcher.spawnv(meter_arguments(target))
+        except GLib.Error:
+            self.interrupted(tr("Measurement unavailable"))
+            return
+        self.target = target
+        self.buffer = b""
+        self.window = [0, 0]
+        self.sample_time = self.last_data = GLib.get_monotonic_time()
+        self.watchdog = GLib.timeout_add(500, self.check_samples)
+        self.message = tr("Waiting for signal")
+        self.changed()
+        self.read(self.process)
+
+    def check_samples(self):
+        if GLib.get_monotonic_time() - self.last_data < 3_000_000:
+            return GLib.SOURCE_CONTINUE
+        self.watchdog = 0
+        self.interrupted(tr("Measurement unavailable · no samples received"))
+        return GLib.SOURCE_REMOVE
+
+    def read(self, process):
+        process.get_stdout_pipe().read_bytes_async(
+            16384, GLib.PRIORITY_DEFAULT, None, self.received, process,
+        )
+
+    def received(self, stream, result, process):
+        if process is not self.process:
+            return
+        try:
+            data = stream.read_bytes_finish(result).get_data()
+        except GLib.Error:
+            data = b""
+        if not data:
+            self.interrupted(tr("Measurement interrupted or input busy"))
+            return
+        block = self.buffer + data
+        size = len(block) - len(block) % 4
+        self.buffer = block[size:]
+        if not size:
+            self.read(process)
+            return
+        now = self.last_data = GLib.get_monotonic_time()
+        self.retry_delay = 1
+        if self.reducer is not None:
+            try:
+                self.window[:] = self.reducer(block, size, *self.window)
+            except (OSError, ValueError, TypeError):
+                self.reducer = None
+        if self.reducer is None:
+            self.window[:] = block_peaks(block, size, *self.window)
+        if now - self.sample_time >= self.sample_interval:
+            self.levels = tuple(20 * math.log10(value / 32768) if value else -math.inf
+                                for value in self.window)
+            level = max(self.levels)
+            self.peaks = (self.levels if self.peaks is None else
+                          tuple(max(a, b) for a, b in zip(self.peaks, self.levels)))
+            self.peak = max(self.peaks)
+            self.saturated = self.saturated or max(self.window) >= 32767
+            self.trace.append((now, level, self.sample_interval, self.new_trace_segment))
+            self.new_trace_segment = False
+            self.window = [0, 0]
+            self.sample_time = now
+            self.message = tr("Silence measured") if level == -math.inf else tr("Live measurement")
+            self.changed()
+        self.read(process)
+
+    def select_history_target(self, target):
+        if target != self.trace_target:
+            self.trace_target = target
+            self.trace.clear()
+            self.new_trace_segment = True
+
+    def history_paths(self, now):
+        """Return continuous runs in the last 12 seconds on a normalized time axis."""
+        cutoff = now - HISTORY_US
+        while self.trace and self.trace[0][0] < cutoff:
+            self.trace.popleft()
+        paths = []
+        previous = None
+        for timestamp, level, interval, restart in self.trace:
+            if timestamp > now:
+                break
+            if previous is None or restart or timestamp - previous[0] >= 2 * max(previous[1], interval):
+                paths.append([])
+            paths[-1].append(((timestamp - cutoff) / HISTORY_US, level))
+            previous = timestamp, interval
+        return paths
+
+
+def fraction(db):
+    return min(1.0, max(0.0, (db + 60) / 60)) if db is not None else 0.0
+
+
+def dbfs(value):
+    if value is None:
+        return "—"
+    return "−∞ dBFS" if value == -math.inf else f"{value:.0f} dBFS".replace("-", "−")
+
+
+class MeterDisplay(Gtk.Grid):
+    """The V19.5 horizontal instrument: 32 segments, dBFS scale and peak."""
+    def __init__(self, names, drawing, vertical=False):
+        super().__init__(column_spacing=8, row_spacing=6)
+        self.drawing = drawing
+        self.vertical = vertical
+        self.rails = []
+        self.readouts = []
+        self.values = [(None, None)] * len(names)
+        for index, name in enumerate(names):
+            caption = Gtk.Label(label=name, xalign=0)
+            caption.add_css_class("ob-subtle")
+            if drawing:
+                rail = (Gtk.DrawingArea(content_width=12, content_height=104, halign=Gtk.Align.CENTER)
+                        if vertical else Gtk.DrawingArea(content_height=18, hexpand=True))
+                # The rail owns its draw callback. Pass data, so the callback
+                # does not retain the MeterDisplay that owns the rail.
+                rail.set_draw_func(MeterDisplay.draw_rail, (self.values, index, vertical))
+            else:
+                rail = Gtk.LevelBar.new_for_interval(0, 32)
+                rail.set_mode(Gtk.LevelBarMode.DISCRETE)
+                rail.set_hexpand(not vertical)
+                if vertical:
+                    rail.set_orientation(Gtk.Orientation.VERTICAL)
+                    rail.set_inverted(True)
+                    rail.set_size_request(12, 104)
+                rail.add_css_class("meter-segments")
+            # Keep the instrument's cell width independent of the dBFS text.
+            reading = Gtk.Label(label="—", xalign=1, width_chars=9, max_width_chars=9,
+                                single_line_mode=True, ellipsize=Pango.EllipsizeMode.END)
+            reading.add_css_class("meter-reading")
+            if vertical:
+                rail.set_tooltip_text(reading.get_label())
+                self.attach(rail, index, 0, 1, 1)
+                caption.set_xalign(.5)
+                self.attach(caption, index, 1, 1, 1)
+                reading.set_visible(False)
+            else:
+                self.attach(caption, 0, index, 1, 1)
+                self.attach(rail, 1, index, 1, 1)
+                self.attach(reading, 2, index, 1, 1)
+            self.rails.append(rail)
+            self.readouts.append(reading)
+        if vertical:
+            scale = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, homogeneous=True)
+            for db in ("0", "−20", "−40", "−60"):
+                tick = Gtk.Label(label=db)
+                tick.add_css_class("meter-tick")
+                scale.append(tick)
+            self.attach(scale, len(names), 0, 1, 1)
+            return
+        if drawing:
+            ticks = Gtk.DrawingArea(content_height=17, hexpand=True)
+            ticks.set_draw_func(self.draw_ticks)
+        else:
+            ticks = Gtk.Label(label="−60   −40   −20   −10   0", xalign=0, wrap=True)
+            ticks.add_css_class("meter-tick")
+        unit = Gtk.Label(label="dBFS", xalign=1)
+        unit.add_css_class("meter-tick")
+        self.attach(ticks, 1, len(names), 1, 1)
+        self.attach(unit, 2, len(names), 1, 1)
+
+    def set_levels(self, levels, peaks=None):
+        for index, (rail, text) in enumerate(zip(self.rails, self.readouts)):
+            value = levels[index] if levels else None
+            peak = peaks[index] if peaks else None
+            previous_value, previous_peak = self.values[index]
+            if (value, peak) == (previous_value, previous_peak):
+                continue
+            # Keep the latest sample for draws triggered by size or theme changes.
+            self.values[index] = value, peak
+            if value != previous_value:
+                reading = dbfs(value)
+                if reading != text.get_label():
+                    text.set_label(reading)
+                    if self.vertical:
+                        rail.set_tooltip_text(reading)
+            if self.drawing:
+                if (fraction(value), fraction(peak)) != (fraction(previous_value), fraction(previous_peak)):
+                    rail.queue_draw()
+            elif value != previous_value:
+                segments = round(32 * fraction(value))
+                if segments != rail.get_value():
+                    rail.set_value(segments)
+
+    def size_rails(self, width, *, height=None):
+        if self.vertical:
+            return
+        if height is None:
+            height = min(26, max(18, round(width * .016)))
+        for rail in self.rails:
+            if self.drawing and rail.get_content_height() != height:
+                rail.set_content_height(height)
+
+    def size_vertical(self, length, width):
+        for rail in self.rails:
+            if self.drawing:
+                if rail.get_content_height() != length:
+                    rail.set_content_height(length)
+                if rail.get_content_width() != width:
+                    rail.set_content_width(width)
+            elif rail.get_size_request() != (width, length):
+                rail.set_size_request(width, length)
+
+    @staticmethod
+    def draw_rail(_area, cr, width, height, data):
+        values, index, vertical = data
+        segments = (26 if width >= 22 else 22) if vertical else 32
+        if vertical:
+            cr.translate(0, height)
+            cr.rotate(-math.pi / 2)
+            width, height = height, width
+        colors = _area.get_root().colors
+        rgb = colors["rail"]
+        cr.set_source_rgb(*rgb)
+        value, peak = values[index]
+        edge = fraction(value) * width
+        for segment in range(segments):
+            start = segment * width / segments
+            length = max(0, width / segments - 2)
+            cr.set_source_rgb(*rgb)
+            cr.rectangle(start, 0, length, height)
+            cr.fill()
+            stop = min(start + length, edge)
+            if stop > start:
+                if segment / segments >= .95:
+                    cr.set_source_rgb(*colors["red"])
+                elif segment / segments >= .8:
+                    cr.set_source_rgb(*colors["meter_high"])
+                else:
+                    cr.set_source_rgb(*colors["green"])
+                cr.rectangle(start, 0, stop - start, height)
+                cr.fill()
+        if fraction(peak):
+            cr.set_source_rgb(*colors["text"])
+            cr.rectangle(min(width - 2, fraction(peak) * width), 0, 2, height)
+            cr.fill()
+
+    @staticmethod
+    def draw_ticks(area, cr, width, height):
+        cr.set_source_rgb(*area.get_root().colors["muted"])
+        cr.set_font_size(11)
+        for part, text in ((0, "-60"), (1 / 3, "-40"), (2 / 3, "-20"), (5 / 6, "-10"), (1, "0")):
+            if (width < 112 and part in (1 / 3, 5 / 6)) or (width < 66 and part == 2 / 3):
+                continue
+            extent = cr.text_extents(text).width
+            x = max(0, min(width - extent, width * part - extent / 2))
+            cr.move_to(x, min(12, height))
+            cr.show_text(text)

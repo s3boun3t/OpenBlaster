@@ -1,0 +1,4828 @@
+# French translations for Open Blaster (Python).
+# Traductions françaises d’Open Blaster (Python).
+# Copyright (C) 2026 Open Blaster contributors
+# This file is distributed under the same license as Open Blaster.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Open Blaster Python\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 11:11+0100\n"
+"PO-Revision-Date: 2026-12-12 02:10+0100\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: python/overview.py:107 python/audio.py:3219 python/audio.py:3226
+msgid "Headphones"
+msgstr "Casque"
+
+#: python/overview.py:107 python/audio.py:3219 python/audio.py:3226
+msgid "Speakers"
+msgstr "Enceintes"
+
+#: python/overview.py:108 python/overview.py:2706 python/audio.py:3202
+msgid "analog"
+msgstr "analogique"
+
+#: python/overview.py:108 python/audio.py:3202
+msgid "optical"
+msgstr "optique"
+
+#: python/overview.py:109
+msgid "The driver is reloading."
+msgstr "Le pilote est en cours de rechargement."
+
+#: python/overview.py:110
+msgid "Multiple compatible Creative cards detected."
+msgstr "Plusieurs cartes Creative compatibles détectées."
+
+#: python/overview.py:112
+msgid "No active AE-7, AE-9 or ZxR with the Creative driver."
+msgstr "Aucune AE-7, AE-9 ou ZxR active avec le pilote Creative."
+
+#: python/overview.py:113
+msgid "Creative card identity unconfirmed."
+msgstr "Identité de la carte Creative non confirmée."
+
+#: python/overview.py:115
+msgid ""
+"The sound card changed. Detection will run again on the next observation."
+msgstr "La carte audio a changé. Nouvelle détection au prochain relevé."
+
+#: python/overview.py:116
+msgid "Card detected"
+msgstr "Carte détectée"
+
+#: python/overview.py:117
+msgid "Sound card lost. A new observation is required."
+msgstr "Carte audio perdue. Nouveau relevé requis."
+
+#: python/overview.py:118
+msgid "The suggestion changed. Review the new preview before authorizing it."
+msgstr ""
+"La proposition a changé. Vérifie le nouvel aperçu avant d’autoriser le "
+"réglage."
+
+#: python/overview.py:119
+msgid "Clock set · hardware rate to be confirmed on the next playback."
+msgstr ""
+"Horloge réglée · fréquence matérielle à confirmer à la prochaine lecture."
+
+#: python/overview.py:120
+msgid "Could not save the sample rate preference."
+msgstr "Enregistrement de la préférence de fréquence impossible."
+
+#: python/overview.py:121
+msgid "Card · rear"
+msgstr "Carte · arrière"
+
+#: python/overview.py:122
+msgid "Main card"
+msgstr "Carte principale"
+
+#: python/overview.py:123
+msgid "Mic / line"
+msgstr "Micro / ligne"
+
+#: python/overview.py:124
+msgid "Mic"
+msgstr "Micro"
+
+#: python/overview.py:125
+msgid "Front L/R"
+msgstr "Avant G/D"
+
+#: python/overview.py:126
+msgid "Rear L/R"
+msgstr "Arrière G/D"
+
+#: python/overview.py:127
+msgid "Center / subwoofer"
+msgstr "Centre / caisson"
+
+#: python/overview.py:128
+msgid "Center / sub"
+msgstr "Centre / sub"
+
+#: python/overview.py:129
+msgid "Rear"
+msgstr "Arrière"
+
+#: python/overview.py:130
+msgid "RCA L"
+msgstr "RCA G"
+
+#: python/overview.py:131
+msgid "RCA R"
+msgstr "RCA D"
+
+#: python/overview.py:132
+msgid "Input L"
+msgstr "Entrée G"
+
+#: python/overview.py:133
+msgid "Input R"
+msgstr "Entrée D"
+
+#: python/overview.py:134
+msgid "TOSLINK out"
+msgstr "TOSLINK sortie"
+
+#: python/overview.py:135
+msgid "TOSLINK in"
+msgstr "TOSLINK entrée"
+
+#: python/overview.py:136
+msgid "Opt. out"
+msgstr "Opt. sortie"
+
+#: python/overview.py:137
+msgid "Opt. in"
+msgstr "Opt. entrée"
+
+#: python/overview.py:138 python/overview.py:3233 python/overview.py:4881
+msgid "Front left"
+msgstr "Avant gauche"
+
+#: python/overview.py:139 python/overview.py:3233 python/overview.py:4881
+msgid "Front right"
+msgstr "Avant droite"
+
+#: python/overview.py:140 python/overview.py:3233
+msgid "Rear left"
+msgstr "Arrière gauche"
+
+#: python/overview.py:141 python/overview.py:3233
+msgid "Rear right"
+msgstr "Arrière droite"
+
+#: python/overview.py:142 python/overview.py:3233
+msgid "Center speaker"
+msgstr "Centre"
+
+#: python/overview.py:143 python/overview.py:3233
+msgid "Subwoofer"
+msgstr "Caisson"
+
+#: python/overview.py:144
+msgid "RCA line input"
+msgstr "Entrée ligne RCA"
+
+#: python/overview.py:145 python/overview.py:4366
+msgid "Optical input"
+msgstr "Entrée optique"
+
+#: python/overview.py:146
+msgid "Plug detected"
+msgstr "Fiche détectée"
+
+#: python/overview.py:147
+msgid "No plug detected"
+msgstr "Fiche absente"
+
+#: python/overview.py:148
+msgid "Connection unknown"
+msgstr "Branchement inconnu"
+
+#: python/overview.py:149
+msgid "Alt + Shift"
+msgstr "Alt + Maj"
+
+#: python/overview.py:150
+msgid "Ctrl + Shift"
+msgstr "Ctrl + Maj"
+
+#: python/overview.py:151 python/overview.py:3276
+msgid "Not reported"
+msgstr "Non remonté"
+
+#: python/overview.py:152
+msgid "Overview"
+msgstr "Vue d’ensemble"
+
+#: python/overview.py:152
+msgid "Playback"
+msgstr "Lecture"
+
+#: python/overview.py:153
+msgid "Recording"
+msgstr "Enregistrement"
+
+#: python/overview.py:153
+msgid "Mixer"
+msgstr "Mélangeur"
+
+#: python/overview.py:154 python/overview.py:5183 python/overview.py:5192
+#: python/overview.py:5742
+msgid "Equalizer"
+msgstr "Égaliseur"
+
+#: python/overview.py:154 python/overview.py:5311 python/overview.py:5319
+#: python/overview.py:5743
+msgid "SBX effects"
+msgstr "Effets SBX"
+
+#: python/overview.py:155
+msgid "Encoder"
+msgstr "Encodeur"
+
+#: python/overview.py:155
+msgid "Settings"
+msgstr "Paramètres"
+
+#: python/overview.py:155
+msgid "Help"
+msgstr "Aide"
+
+#: python/overview.py:156
+msgid "PROCESSING"
+msgstr "TRAITEMENT"
+
+#: python/overview.py:156
+msgid "SYSTEM"
+msgstr "SYSTÈME"
+
+#: python/overview.py:157
+msgid "Analog playback"
+msgstr "Lecture analogique"
+
+#: python/overview.py:157
+msgid "Connections"
+msgstr "Connectique"
+
+#: python/overview.py:158
+msgid "Playing applications"
+msgstr "Applications en lecture"
+
+#: python/overview.py:159 python/overview.py:1041 python/overview.py:3471
+#: python/overview.py:5751
+msgid "Analog output"
+msgstr "Sortie analogique"
+
+#: python/overview.py:159
+msgid "Signal path"
+msgstr "Chemin du signal"
+
+#: python/overview.py:160
+msgid "Audio format"
+msgstr "Format audio"
+
+#: python/overview.py:160
+msgid "Capture format"
+msgstr "Format de capture"
+
+#: python/overview.py:161
+msgid "Recording source"
+msgstr "Source d’enregistrement"
+
+#: python/overview.py:162
+msgid "Appearance and accessibility"
+msgstr "Apparence et accessibilité"
+
+#: python/overview.py:163
+msgid "Startup"
+msgstr "Ouverture de session"
+
+#: python/overview.py:163
+msgid "Card and routing"
+msgstr "Carte et routage"
+
+#: python/overview.py:164
+msgid "Storage and maintenance"
+msgstr "Sauvegarde et entretien"
+
+#: python/overview.py:165
+msgid "Appearance"
+msgstr "Apparence"
+
+#: python/overview.py:165
+msgid "Interface font"
+msgstr "Police de l’interface"
+
+#: python/overview.py:166
+msgid "System font"
+msgstr "Police du système"
+
+#: python/overview.py:166
+msgid "Animations"
+msgstr "Animations"
+
+#: python/overview.py:167
+msgid "Follow system"
+msgstr "Suivre le système"
+
+#: python/overview.py:167
+msgid "Reduce animations"
+msgstr "Réduire les animations"
+
+#: python/overview.py:168
+msgid "Meter refresh rate"
+msgstr "Actualisation des vumètres"
+
+#: python/overview.py:169
+msgid "Startup page"
+msgstr "Page à l’ouverture"
+
+#: python/overview.py:169
+msgid "Last audio page"
+msgstr "Dernier onglet audio"
+
+#: python/overview.py:170
+msgid "Light"
+msgstr "Clair"
+
+#: python/overview.py:170
+msgid "Dark"
+msgstr "Sombre"
+
+#: python/overview.py:171
+msgid "Configuration"
+msgstr "Configuration"
+
+#: python/overview.py:171
+msgid "Processing"
+msgstr "Traitement"
+
+#: python/overview.py:172
+msgid "Format and rate"
+msgstr "Format et fréquence"
+
+#: python/overview.py:172
+msgid "Playback settings"
+msgstr "Réglages de lecture"
+
+#: python/overview.py:173
+msgid "Recording settings"
+msgstr "Réglages d’enregistrement"
+
+#: python/overview.py:174
+msgid "Automatic startup unavailable."
+msgstr "Démarrage automatique indisponible."
+
+#: python/overview.py:175
+msgid "Real-time encoding"
+msgstr "Encodage temps réel"
+
+#: python/overview.py:176
+msgid "Output conditions"
+msgstr "Conditions de sortie"
+
+#: python/overview.py:177
+msgid "Intended signal path"
+msgstr "Chemin du signal envisagé"
+
+#: python/overview.py:178
+msgid "Support"
+msgstr "Prise en charge"
+
+#: python/overview.py:179 python/help_text.py:35
+msgid "Listening profiles by model"
+msgstr "Profils d’écoute par modèle"
+
+#: python/overview.py:180
+msgid "Presets and output"
+msgstr "Préréglages et sortie"
+
+#: python/overview.py:181
+msgid "SBX settings"
+msgstr "Réglages SBX"
+
+#: python/overview.py:182
+msgid "Game profiles"
+msgstr "Profils de jeux"
+
+#: python/overview.py:183
+msgid "Keyboard shortcut"
+msgstr "Raccourci clavier"
+
+#: python/overview.py:184
+msgid "Playback processing"
+msgstr "Traitements de lecture"
+
+#: python/overview.py:185
+msgid "Availability"
+msgstr "Disponibilité"
+
+#: python/overview.py:186
+msgid "Open Blaster guide"
+msgstr "Guide d’Open Blaster"
+
+#: python/overview.py:187
+msgid "Analog channels"
+msgstr "Canaux analogiques"
+
+#: python/overview.py:188
+msgid "Monitoring"
+msgstr "Retour d’écoute"
+
+#: python/overview.py:189
+msgid "Digital S/PDIF output"
+msgstr "Sortie numérique S/PDIF"
+
+#: python/overview.py:190
+msgid "Local file"
+msgstr "Fichier local"
+
+#: python/overview.py:191
+msgid "Default system output"
+msgstr "Sortie système par défaut"
+
+#: python/overview.py:192
+msgid "PipeWire reference rate"
+msgstr "Fréquence de référence PipeWire"
+
+#: python/overview.py:193 python/overview.py:5750 python/overview.py:5885
+msgid "Not identified"
+msgstr "Non identifiée"
+
+#: python/overview.py:194 python/overview.py:639 python/overview.py:3641
+msgid "Not confirmed"
+msgstr "Non confirmée"
+
+#: python/overview.py:195 python/overview.py:1813 python/overview.py:5282
+msgid "Not observed"
+msgstr "Non relevé"
+
+#: python/overview.py:196 python/overview.py:3936 python/overview.py:4274
+#: python/overview.py:4916 python/overview.py:5203 python/overview.py:5412
+#: python/overview.py:5439 python/overview.py:5677 python/overview.py:5886
+msgid "Unavailable"
+msgstr "Indisponible"
+
+#: python/overview.py:197
+msgid "Source"
+msgstr "Source"
+
+#: python/overview.py:198
+msgid "Format"
+msgstr "Format"
+
+#: python/overview.py:199
+msgid "Destination"
+msgstr "Destination"
+
+#: python/overview.py:200
+msgid "Card"
+msgstr "Carte"
+
+#: python/overview.py:201
+msgid "Requested port"
+msgstr "Port demandé"
+
+#: python/overview.py:202 python/overview.py:6354
+msgid "System"
+msgstr "Système"
+
+#: python/overview.py:203 python/overview.py:634 python/overview.py:3485
+#: python/overview.py:3614
+msgid "Stereo"
+msgstr "Stéréo"
+
+#: python/overview.py:204 python/overview.py:3680 python/overview.py:3773
+msgid "Muted"
+msgstr "Son coupé"
+
+#: python/overview.py:205 python/overview.py:1352 python/overview.py:3689
+msgid "Switch in progress"
+msgstr "Bascule en cours"
+
+#: python/overview.py:206
+msgid "PCM 1 · output unconfirmed"
+msgstr "PCM 1 · sortie non confirmée"
+
+#: python/overview.py:207
+msgid "Smooth · 8/s"
+msgstr "Fluide · 8/s"
+
+#: python/overview.py:208
+msgid "Standard · 4/s"
+msgstr "Standard · 4/s"
+
+#: python/overview.py:209
+msgid "Economy · 2/s"
+msgstr "Économie · 2/s"
+
+#: python/overview.py:214
+msgid "Transition incomplete: clock set, ALSA PCM"
+msgstr "Transition incomplète : horloge réglée, PCM ALSA"
+
+#: python/overview.py:217
+#, python-brace-format
+msgid "{output} · ALSA setting"
+msgstr "{output} · consigne ALSA"
+
+#: python/overview.py:317
+msgid "Headphone test"
+msgstr "Test du casque"
+
+#: python/overview.py:317
+msgid "Speaker layout"
+msgstr "Plan des enceintes"
+
+#: python/overview.py:325
+msgid "Listening position"
+msgstr "Écoute"
+
+#: python/overview.py:341
+msgid "Screen"
+msgstr "Écran"
+
+#: python/overview.py:369
+msgid "Test available channels"
+msgstr "Tester les voies disponibles"
+
+#: python/overview.py:370
+msgid "Stop"
+msgstr "Arrêter"
+
+#: python/overview.py:417
+msgid "Test unavailable for this channel"
+msgstr "Test indisponible pour cette voie"
+
+#: python/overview.py:475
+msgid "Illustration unavailable"
+msgstr "Illustration indisponible"
+
+#: python/overview.py:568
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
+
+#: python/overview.py:572
+msgid "{} kHz"
+msgstr "{} kHz"
+
+#: python/overview.py:577
+msgid "No PCM format observed"
+msgstr "Aucun format PCM observé"
+
+#: python/overview.py:579 python/overview.py:634 python/overview.py:3485
+#: python/overview.py:3614
+#, python-brace-format
+msgid "{count} channel"
+msgid_plural "{count} channels"
+msgstr[0] "{count} canal"
+msgstr[1] "{count} canaux"
+
+#: python/overview.py:631
+msgid "Stereo 2.0 · PCM 1"
+msgstr "Stéréo 2.0 · PCM 1"
+
+#: python/overview.py:638
+#, python-brace-format
+msgid "Speakers {layout} · {stream}"
+msgstr "Enceintes {layout} · {stream}"
+
+#: python/overview.py:638
+#, python-brace-format
+msgid "Speakers {layout}"
+msgstr "Enceintes {layout}"
+
+#: python/overview.py:872
+msgid "Looking for a Creative sound card…"
+msgstr "Recherche de la carte Creative…"
+
+#: python/overview.py:929
+msgid "Audio result unknown after the command was interrupted."
+msgstr "Résultat audio inconnu après interruption de la commande."
+
+#: python/overview.py:936
+msgid "Command complete."
+msgstr "Commande terminée."
+
+#: python/overview.py:979
+msgid "Could not read the audio state."
+msgstr "Relevé audio impossible."
+
+#: python/overview.py:980
+msgid "Audio state temporarily unavailable."
+msgstr "État audio temporairement indisponible."
+
+#: python/overview.py:984 python/audio.py:1610
+msgid "Sound card lost during the command. Result unconfirmed."
+msgstr "Carte audio perdue pendant la commande. Résultat non confirmé."
+
+#: python/overview.py:997 python/overview.py:2997
+msgid "Test stopped."
+msgstr "Test arrêté."
+
+#: python/overview.py:997
+msgid "Test complete."
+msgstr "Test terminé."
+
+#: python/overview.py:1026
+msgid "Saved startup rate"
+msgstr "Fréquence de démarrage mémorisée"
+
+#: python/overview.py:1070
+msgid "Analog volume"
+msgstr "Volume analogique"
+
+#: python/overview.py:1102 python/overview.py:1239
+msgid "Direct suspends SBX, Equalizer and Scout."
+msgstr "Direct suspend SBX, l’Égaliseur et Scout."
+
+#: python/overview.py:1103
+msgid "DSP with the SBX master enabled."
+msgstr "DSP avec le maître SBX actif."
+
+#: python/overview.py:1104
+msgid "DSP with the SBX master disabled."
+msgstr "DSP avec le maître SBX arrêté."
+
+#: python/overview.py:1144
+msgid "input"
+msgstr "entrée"
+
+#: python/overview.py:1144
+msgid "output"
+msgstr "sortie"
+
+#: python/overview.py:1145
+#, python-brace-format
+msgid "Unmute ({scope})"
+msgstr "Rétablir le son ({scope})"
+
+#: python/overview.py:1145
+#, python-brace-format
+msgid "Mute ({scope})"
+msgstr "Couper le son ({scope})"
+
+#: python/overview.py:1147
+#, python-brace-format
+msgid "Mute unavailable ({scope})"
+msgstr "Sourdine indisponible ({scope})"
+
+#: python/overview.py:1195
+msgid ""
+"S/PDIF software volume differs from the system volume. Adjusting it "
+"synchronizes both while preserving software balance."
+msgstr ""
+"Volume logiciel S/PDIF · niveau système différent. Un réglage synchronise "
+"les deux niveaux en conservant la balance logicielle."
+
+#: python/overview.py:1196
+msgid "S/PDIF software volume"
+msgstr "Volume logiciel S/PDIF"
+
+#: python/overview.py:1240
+msgid "DSP · SBX off"
+msgstr "DSP · SBX arrêté"
+
+#: python/overview.py:1240 python/overview.py:3499 python/overview.py:4927
+#: python/overview.py:4931 python/overview.py:5306 python/overview.py:5691
+#: python/audio.py:2493
+msgid "Processing unconfirmed"
+msgstr "Traitement non confirmé"
+
+#: python/overview.py:1245
+msgid " · SBX and equalizer suspended"
+msgstr " · SBX et égaliseur suspendus"
+
+#: python/overview.py:1252
+#, python-brace-format
+msgid "Analog setting only · {processing}"
+msgstr "Consigne analogique uniquement · {processing}"
+
+#: python/overview.py:1256
+#, python-brace-format
+msgid "Analog · {mode}"
+msgstr "Analogique · {mode}"
+
+#: python/overview.py:1257 python/overview.py:3498 python/audio.py:2489
+#, python-brace-format
+msgid "{mode} requested"
+msgstr "{mode} demandé"
+
+#: python/overview.py:1272
+#, python-brace-format
+msgid "Return to Speakers on PCM 0, then select {mode}."
+msgstr "Revenir sur Enceintes PCM 0 puis sélectionner {mode}."
+
+#: python/overview.py:1274
+msgid ""
+"\n"
+"Select Mint’s RCA Direct stereo profile · PCM 1."
+msgstr ""
+"\n"
+"Sélectionner le profil Mint RCA Direct stéréo · PCM 1."
+
+#: python/overview.py:1276
+msgid ""
+"\n"
+"RCA Direct unavailable: PCM 1 profile or port unconfirmed."
+msgstr ""
+"\n"
+"RCA Direct indisponible : profil ou port PCM 1 non confirmé."
+
+#: python/overview.py:1283
+msgid "Optical output available"
+msgstr "Sortie optique disponible"
+
+#: python/overview.py:1283
+msgid "Optical output unavailable"
+msgstr "Sortie optique indisponible"
+
+#: python/overview.py:1286
+msgid "Optical output playing"
+msgstr "Sortie optique en lecture"
+
+#: python/overview.py:1288 python/overview.py:2274 python/overview.py:2411
+msgid " · default"
+msgstr " · par défaut"
+
+#: python/overview.py:1303
+msgid "S/PDIF volume unavailable"
+msgstr "Volume S/PDIF indisponible"
+
+#: python/overview.py:1304
+msgid "RCA Direct software volume"
+msgstr "Volume logiciel RCA Direct"
+
+#: python/overview.py:1305
+msgid "ALSA master scale"
+msgstr "Échelle du maître ALSA"
+
+msgid "ALSA volume for the requested output"
+msgstr "Volume ALSA de la sortie demandée"
+
+msgid "The AE-9 driver reports the requested output before the hardware switches."
+msgstr "Le pilote AE-9 publie la sortie demandée avant la bascule matérielle."
+
+#: python/overview.py:1306 python/overview.py:3940
+msgid "Volume unavailable"
+msgstr "Volume indisponible"
+
+#: python/overview.py:1340
+#, python-brace-format
+msgid "Switching to {mode}…"
+msgstr "Bascule vers {mode}…"
+
+#: python/overview.py:1342
+msgid "Switching…"
+msgstr "Bascule en cours…"
+
+#: python/overview.py:1342
+msgid "Verifying the setting…"
+msgstr "Vérification du réglage…"
+
+#: python/overview.py:1346
+msgid "Writes unavailable · PipeWire connection unconfirmed"
+msgstr "Écritures indisponibles · connexion PipeWire non confirmée"
+
+#: python/overview.py:1348
+msgid "Writes unavailable · route or profile unconfirmed"
+msgstr "Écritures indisponibles · route ou profil non confirmé"
+
+#: python/overview.py:1352
+msgid "Verifying AE-7 output…"
+msgstr "Vérification de la sortie AE-7…"
+
+#: python/overview.py:1354 python/overview.py:1356
+msgid "AE-7 controls unavailable"
+msgstr "Commandes AE-7 indisponibles"
+
+#: python/overview.py:1360
+msgid "Audio connection unavailable"
+msgstr "Connexion audio indisponible"
+
+#: python/overview.py:1365
+#, python-brace-format
+msgid "Compatible {rate} setting in Playback."
+msgstr "Réglage compatible à {rate} dans Lecture."
+
+#: python/overview.py:1367
+msgid "DSP is waiting for a compatible PCM."
+msgstr "Le DSP attend un PCM compatible."
+
+#: python/overview.py:1520 python/overview.py:1601 python/overview.py:1609
+msgid "Setting canceled: the target or audio value changed."
+msgstr "Réglage annulé : la cible ou la valeur audio a changé."
+
+#: python/overview.py:1532 python/audio.py:1304 python/audio.py:1563
+#: python/audio.py:1624 python/audio.py:1827 python/audio.py:3325
+msgid "Setting canceled: the audio value changed before it was sent."
+msgstr "Réglage annulé : la valeur audio a changé avant l’envoi."
+
+#: python/overview.py:1540
+msgid "Setting canceled: the audio target changed."
+msgstr "Réglage annulé : la cible audio a changé."
+
+#: python/overview.py:1556
+msgid "Setting refused: too many commands are pending."
+msgstr "Réglage refusé : trop de commandes en attente."
+
+#: python/overview.py:1560
+msgid "Request ignored: a command is in progress."
+msgstr "Consigne ignorée : une commande est en cours."
+
+#: python/overview.py:1799
+msgid "PCI Express card · ACM module"
+msgstr "Carte PCI Express · module ACM"
+
+#: python/overview.py:1800
+msgid "Connected"
+msgstr "Connectée"
+
+#: python/overview.py:1801
+msgid "unconfirmed"
+msgstr "non confirmée"
+
+#: python/overview.py:1802
+#, python-brace-format
+msgid "· Default output: {output}"
+msgstr "· Sortie par défaut : {output}"
+
+#: python/overview.py:1805
+msgid "ALSA card"
+msgstr "Carte ALSA"
+
+#: python/overview.py:1805
+msgid "PCI address"
+msgstr "Adresse PCI"
+
+#: python/overview.py:1805 python/overview.py:1815
+msgid "PCI ID"
+msgstr "Identifiant PCI"
+
+#: python/overview.py:1806
+msgid "Subsystem ID"
+msgstr "Identifiant de sous-système"
+
+#: python/overview.py:1807
+msgid "Loaded module version"
+msgstr "Version du module chargé"
+
+#: python/overview.py:1953
+msgid "Open Blaster version"
+msgstr "Version d’Open Blaster"
+
+#: python/overview.py:1807
+msgid "Bound module"
+msgstr "Module lié"
+
+#: python/overview.py:1809
+msgid "Running kernel"
+msgstr "Noyau en cours"
+
+#: python/overview.py:1809
+msgid "Observation date"
+msgstr "Date du relevé"
+
+#: python/overview.py:1816
+#, python-brace-format
+msgid "PCI address: {address}"
+msgstr "Adresse PCI : {address}"
+
+#: python/overview.py:1821 python/overview.py:1822
+#, python-brace-format
+msgid "Copy: {field}"
+msgstr "Copier : {field}"
+
+#: python/overview.py:1834
+msgid "Audio state"
+msgstr "État audio"
+
+#: python/overview.py:1837
+msgid "ALSA controls unavailable"
+msgstr "Contrôles ALSA indisponibles"
+
+#: python/overview.py:1840
+msgid "Reference identifiers. Driver and states are simulated."
+msgstr "Identifiants de référence. Pilote et états simulés."
+
+#: python/overview.py:1845
+msgid "Information"
+msgstr "Informations"
+
+#: python/overview.py:2147
+msgid "Request canceled: the output changed."
+msgstr "Consigne annulée : la sortie a changé."
+
+#: python/overview.py:2253
+msgid "S/PDIF playback"
+msgstr "Lecture S/PDIF"
+
+#: python/overview.py:2273
+msgid "Optical output unconfirmed"
+msgstr "Sortie optique non confirmée"
+
+#: python/overview.py:2274 python/overview.py:2411
+msgid " · non-default"
+msgstr " · hors défaut"
+
+#: python/overview.py:2276
+msgid "Analog route unconfirmed"
+msgstr "Route analogique non confirmée"
+
+#: python/overview.py:2278
+msgid " · non-default (S/PDIF is the default)"
+msgstr " · hors défaut (S/PDIF par défaut)"
+
+#: python/overview.py:2290
+msgid "PCM format unconfirmed"
+msgstr "Format PCM non confirmé"
+
+#: python/overview.py:2334
+msgid "Requested bit depth"
+msgstr "Résolution demandée"
+
+#: python/overview.py:2375
+msgid "No confirmed optical PCM stream"
+msgstr "Aucun flux PCM optique confirmé"
+
+#: python/overview.py:2388
+msgid "Output monitor unavailable"
+msgstr "Moniteur de sortie indisponible"
+
+#: python/overview.py:2390
+msgid "No playback signal observed"
+msgstr "Aucun signal de lecture observé"
+
+#: python/overview.py:2408
+msgid "S/PDIF level"
+msgstr "Niveau S/PDIF"
+
+#: python/overview.py:2408
+msgid "Analog level"
+msgstr "Niveau analogique"
+
+#: python/overview.py:2408
+msgid "Output level"
+msgstr "Niveau de sortie"
+
+#: python/overview.py:2413 python/overview.py:3014 python/overview.py:4473
+#: python/overview.py:4741 python/overview.py:4801 python/overview.py:4844
+msgctxt "left channel"
+msgid "L"
+msgstr "G"
+
+#: python/overview.py:2413 python/overview.py:3014 python/overview.py:4473
+#: python/overview.py:4741 python/overview.py:4801 python/overview.py:4844
+msgctxt "right channel"
+msgid "R"
+msgstr "D"
+
+#: python/overview.py:2417 python/overview.py:3699
+msgid "Signal measured in PipeWire, before the converter."
+msgstr "Signal mesuré dans PipeWire, avant le convertisseur."
+
+#: python/overview.py:2427
+msgid "Peak channel level"
+msgstr "Niveau maximal des canaux"
+
+#: python/overview.py:2535
+msgid "Waiting for a compatible card"
+msgstr "En attente d’une carte compatible"
+
+#: python/overview.py:2540
+msgid "Jack connection and usage unverified"
+msgstr "Branchement et utilisation des prises non qualifiés"
+
+#: python/overview.py:2547
+msgid ""
+"Connection next to the jack · Usage next to the name\n"
+"● Yes · ○ No · – Unknown"
+msgstr ""
+"Branchement près de la prise · Utilisation près du nom\n"
+"● Oui · ○ Non · – Inconnu"
+
+#: python/overview.py:2582
+#, python-brace-format
+msgid "ACM headphones · {connection} · Unknown usage"
+msgstr "Casque ACM · {connection} · Utilisation inconnue"
+
+#: python/overview.py:2589
+msgid "Displayed source"
+msgstr "Source affichée"
+
+#: python/overview.py:2589
+msgid "Selected route"
+msgstr "Route sélectionnée"
+
+#: python/overview.py:2590
+msgid "Unknown selection"
+msgstr "Sélection inconnue"
+
+#: python/overview.py:2590
+msgid "Not selected"
+msgstr "Hors sélection"
+
+#: python/overview.py:2591
+msgid "Signal observed"
+msgstr "Signal observé"
+
+#: python/overview.py:2591
+msgid "Unknown signal"
+msgstr "Signal inconnu"
+
+#: python/overview.py:2591 python/overview.py:3647 python/overview.py:3694
+#: python/recording_meter.py:220
+msgid "Silence measured"
+msgstr "Silence mesuré"
+
+#: python/overview.py:2593
+msgid "Used by a stream"
+msgstr "Utilisée par un flux"
+
+#: python/overview.py:2593
+msgid "Unknown usage"
+msgstr "Utilisation inconnue"
+
+#: python/overview.py:2593
+msgid "Unused"
+msgstr "Inutilisée"
+
+#: python/overview.py:2606
+msgid "Digital output settings"
+msgstr "Réglages numériques"
+
+#: python/overview.py:2684
+#, python-brace-format
+msgid "Return to analog, then select {port}."
+msgstr "Revenir à l’analogique puis choisir {port}."
+
+#: python/overview.py:2685
+msgid "Return unavailable: PCM 0 target or port unconfirmed. See Playback."
+msgstr "Retour indisponible : cible ou port PCM 0 non confirmé. Voir Lecture."
+
+#: python/overview.py:2709
+msgid ""
+"The combined profile preserves inputs but may interrupt playback and "
+"capture. "
+msgstr ""
+"Le profil combiné conserve les entrées mais peut interrompre la lecture et "
+"la capture. "
+
+#: python/overview.py:2719
+msgid "Switch canceled: the output or session changed."
+msgstr "Bascule annulée : sortie ou session modifiée."
+
+#: python/overview.py:2725
+#, python-brace-format
+msgid "Set {output} as the default output?"
+msgstr "Choisir la sortie {output} par défaut ?"
+
+#: python/overview.py:2726
+msgid "Volume may differ. Pinned streams keep their destination."
+msgstr "Le niveau peut différer. Les flux épinglés gardent leur destination."
+
+#: python/overview.py:2727 python/overview.py:2757
+msgid "Cancel"
+msgstr "Annuler"
+
+#: python/overview.py:2727
+msgctxt "confirm selection"
+msgid "Select"
+msgstr "Choisir"
+
+#: python/overview.py:2738
+#, python-brace-format
+msgid "Speakers · PCM 0, then {mode}"
+msgstr "Enceintes · PCM 0 puis {mode}"
+
+#: python/overview.py:2749
+msgid "Switch canceled: the output or session has changed."
+msgstr "Bascule annulée : la sortie ou la session a changé."
+
+#: python/overview.py:2755
+#, python-brace-format
+msgid "Switch the Mint profile to {destination}?"
+msgstr "Changer de profil Mint vers {destination} ?"
+
+#: python/overview.py:2756
+msgid ""
+"Playback and capture may be interrupted. The new output may have a different "
+"volume. Open Blaster will leave pinned streams in place."
+msgstr ""
+"La lecture et la capture peuvent être interrompues. Le niveau de la nouvelle "
+"sortie peut différer. Aucun flux épinglé ne sera déplacé par Open Blaster."
+
+#: python/overview.py:2757
+msgid "Switch profile"
+msgstr "Changer de profil"
+
+#: python/overview.py:2820
+#, python-brace-format
+msgid "Saved setting: {value}"
+msgstr "Réglage mémorisé : {value}"
+
+#: python/overview.py:2857
+msgid "Unavailable in this configuration"
+msgstr "Indisponible sur cette configuration"
+
+#: python/overview.py:2864 python/overview.py:4908
+msgid "Value unavailable"
+msgstr "Valeur indisponible"
+
+#: python/overview.py:2866 python/overview.py:5284
+msgid "Manual setting"
+msgstr "Réglage manuel"
+
+#: python/overview.py:2871
+msgid "Read-only in this state"
+msgstr "Lecture seule dans cet état"
+
+#: python/overview.py:2891
+msgid "Headphone gain · ALSA"
+msgstr "Gain casque · ALSA"
+
+#: python/overview.py:2895
+msgid "Headphone gain unavailable"
+msgstr "Gain casque indisponible"
+
+#: python/overview.py:2908
+msgid ""
+"Low, Normal and High are hardware Headphone Gain settings exposed by ALSA. "
+"Choose the setting that matches your headphones."
+msgstr ""
+"Low, Normal, High : réglage matériel Headphone Gain exposé en lecture et "
+"écriture par ALSA. Choisissez selon le casque."
+
+#: python/overview.py:2936
+msgid "Simulated test"
+msgstr "Test simulé"
+
+#: python/overview.py:2936
+msgid "Test running"
+msgstr "Test en cours"
+
+#: python/overview.py:2938
+msgid "Select a channel to test it."
+msgstr "Sélectionne une voie pour la tester."
+
+#: python/overview.py:2939
+msgid "Test unavailable for the selected channel."
+msgstr "Test indisponible pour la voie sélectionnée."
+
+#: python/overview.py:2940
+msgid "Visual simulation."
+msgstr "Simulation visuelle."
+
+#: python/overview.py:2941
+msgid "Audio test on the confirmed stereo output."
+msgstr "Test sonore de la sortie stéréo confirmée."
+
+#: python/overview.py:2942
+msgid "Channel unverified on this output."
+msgstr "Voie à qualifier sur cette sortie."
+
+#: python/overview.py:2971
+msgid "Simulated test complete."
+msgstr "Test simulé terminé."
+
+#: python/overview.py:2991
+msgid "Simulated test stopped."
+msgstr "Test simulé arrêté."
+
+#: python/overview.py:3003 python/overview.py:3011
+msgid "Left/right balance"
+msgstr "Balance gauche/droite"
+
+#: python/overview.py:3012
+msgid "Center"
+msgstr "Centrer"
+
+#: python/overview.py:3053
+msgid "Centered"
+msgstr "Centrée"
+
+#: python/overview.py:3054 python/overview.py:3248 python/overview.py:3289
+msgid "Left"
+msgstr "Gauche"
+
+#: python/overview.py:3054 python/overview.py:3248 python/overview.py:3289
+msgid "Right"
+msgstr "Droite"
+
+#: python/overview.py:3073
+msgid "Raise the volume to adjust the balance."
+msgstr "Montez le volume pour régler la balance."
+
+#: python/overview.py:3074
+msgid "Per-channel balance unconfirmed"
+msgstr "Balance par canal non confirmée"
+
+#: python/overview.py:3188
+msgid "Output · PCM 1"
+msgstr "Sortie · PCM 1"
+
+#: python/overview.py:3188
+msgid "Output"
+msgstr "Sortie"
+
+#: python/overview.py:3190
+msgid "Port selection unavailable · check the PCM 0 port and ALSA setting."
+msgstr ""
+"Choix de port indisponible · vérifier le port PCM 0 et la consigne ALSA."
+
+#: python/overview.py:3203
+msgid "ACM jack detection"
+msgstr "Détection du jack ACM"
+
+#: python/overview.py:3207
+msgid "ACM 600 Ω relay · requested state"
+msgstr "Relais ACM 600 Ω · consigne"
+
+#: python/overview.py:3207 python/overview.py:5059
+msgid "Enabled"
+msgstr "Activé"
+
+#: python/overview.py:3207 python/overview.py:5059
+msgctxt "masculine state"
+msgid "Off"
+msgstr "Coupé"
+
+#: python/overview.py:3211
+msgid "PCM 1 route, profile or channels unconfirmed."
+msgstr "Route, profil ou canaux PCM 1 non confirmés."
+
+#: python/overview.py:3213
+msgid "Effective layout"
+msgstr "Disposition effective"
+
+#: python/overview.py:3213
+msgid "Requested layout"
+msgstr "Disposition demandée"
+
+#: python/overview.py:3214
+msgid "Stereo 2.0 · FL / FR"
+msgstr "Stéréo 2.0 · FL / FR"
+
+#: python/overview.py:3216
+msgid "Software volume · DSP calibration suspended"
+msgstr "Volume logiciel · calibrage DSP suspendu"
+
+#: python/overview.py:3221
+msgid "Speaker configuration"
+msgstr "Disposition des enceintes"
+
+#: python/overview.py:3222
+msgid "Negotiated channels"
+msgstr "Canaux négociés"
+
+#: python/overview.py:3224
+msgid "Speaker calibration"
+msgstr "Calibrage des enceintes"
+
+#: python/overview.py:3227
+msgid "Bass redirection"
+msgstr "Redirection des basses"
+
+#: python/overview.py:3227
+msgid "Cutoff (Hz)"
+msgstr "Coupure (Hz)"
+
+#: python/overview.py:3228
+msgid "Full-range fronts"
+msgstr "Avant large bande"
+
+#: python/overview.py:3228
+msgid "Full-range rears"
+msgstr "Arrière large bande"
+
+#: python/overview.py:3229
+msgid "Speaker equalization"
+msgstr "Égalisation des enceintes"
+
+#: python/overview.py:3229
+msgid "Subwoofer gain"
+msgstr "Gain du caisson"
+
+#: python/overview.py:3236
+msgid "Level (dB)"
+msgstr "Niveau (dB)"
+
+#: python/overview.py:3237
+msgid "Distance (cm)"
+msgstr "Distance (cm)"
+
+#: python/overview.py:3238
+msgid "Inverted polarity"
+msgstr "Polarité inversée"
+
+#: python/overview.py:3246
+msgid "ACM 6.35 mm jack"
+msgstr "Jack ACM 6,35 mm"
+
+#: python/overview.py:3250
+msgid "Configuration for the analog output selected in the control bar."
+msgstr ""
+"Configuration de la sortie analogique choisie dans la barre de commandes."
+
+#: python/overview.py:3262
+msgid "ACM · 3.5 / 6.35 mm"
+msgstr "ACM · 3,5 / 6,35 mm"
+
+#: python/overview.py:3262
+msgid "3.5 mm card jack · ACM possible"
+msgstr "Jack carte 3,5 mm · ACM possible"
+
+#: python/overview.py:3263
+msgid "6.35 mm card jack · ACM possible"
+msgstr "Jack carte 6,35 mm · ACM possible"
+
+#: python/overview.py:3276
+msgid "Hardware gain"
+msgstr "Gain physique"
+
+#: python/overview.py:3277
+msgid "ACM selector positions"
+msgstr "Positions du sélecteur ACM"
+
+#: python/overview.py:3286
+msgid "Set the gain on the ACM. On the AE-9, the 3.5 mm jack takes priority."
+msgstr ""
+"Réglez le gain sur le module ACM. Sur l’AE-9, la prise 3,5 mm est "
+"prioritaire."
+
+#: python/overview.py:3292
+msgid "Headphone profile"
+msgstr "Profil casque"
+
+#: python/overview.py:3293 python/overview.py:4560 python/overview.py:5693
+msgctxt "masculine state"
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: python/overview.py:3295
+msgid "Speaker setup"
+msgstr "Configuration des enceintes"
+
+#: python/overview.py:3296
+msgid "Stereo (2.0)"
+msgstr "Stéréo (2.0)"
+
+#: python/overview.py:3297
+msgid ""
+"Configurations shown in simulation. ALSA capabilities still need "
+"verification."
+msgstr "Configurations proposées en simulation ; capacités ALSA à vérifier."
+
+#: python/overview.py:3307
+msgid "Switch to the 5.1 profile"
+msgstr "Passer au profil 5.1"
+
+#: python/overview.py:3307
+msgid "Return to the stereo profile"
+msgstr "Revenir au profil stéréo"
+
+#: python/overview.py:3338 python/overview.py:3344
+msgid "Analog PCM bit depth"
+msgstr "Résolution PCM analogique"
+
+#: python/overview.py:3338 python/overview.py:3344
+msgid "24 valid bits as set by the driver"
+msgstr "24 bits utiles fixés par le pilote"
+
+#: python/overview.py:3340 python/overview.py:6101
+msgid "Sample rate mode"
+msgstr "Mode d’échantillonnage"
+
+#: python/overview.py:3340
+msgid "Sample rate negotiated by the session"
+msgstr "Fréquence négociée par la session"
+
+#: python/overview.py:3346
+msgid "PipeWire sample rate"
+msgstr "Fréquence PipeWire"
+
+#: python/overview.py:3355 python/overview.py:4425 python/overview.py:4430
+msgid "Rate not negotiated"
+msgstr "Non négociée"
+
+#: python/overview.py:3356
+msgid "PipeWire format"
+msgstr "Format PipeWire"
+
+#: python/overview.py:3356 python/overview.py:4415
+msgid "Not negotiated"
+msgstr "Non négocié"
+
+#: python/overview.py:3357
+msgid "Graph sample rate"
+msgstr "Fréquence du graphe"
+
+#: python/overview.py:3358 python/overview.py:6294
+msgid "No reading"
+msgstr "Non relevée"
+
+#: python/overview.py:3359
+msgid "Analog PCM format"
+msgstr "Format PCM analogique"
+
+#: python/overview.py:3365
+msgid "Headphone virtualization"
+msgstr "Virtualisation casque"
+
+#: python/overview.py:3366 python/overview.py:3400 python/overview.py:3402
+msgctxt "feminine state"
+msgid "Disabled"
+msgstr "Désactivée"
+
+#: python/overview.py:3366
+msgid "Enabled by the driver"
+msgstr "Activée par le pilote"
+
+#: python/overview.py:3367
+msgid "Read-only on the AE-7"
+msgstr "Lecture seule sur l’AE-7"
+
+#: python/overview.py:3371
+msgid "DAC digital filter"
+msgstr "Filtre numérique du DAC"
+
+#: python/overview.py:3372
+msgid "Digital-to-analog converter filter."
+msgstr "Filtre du convertisseur numérique/analogique."
+
+#: python/overview.py:3376
+msgid "Audio processing"
+msgstr "Traitement audio"
+
+#: python/overview.py:3381
+msgid "Independent output · default"
+msgstr "Sortie indépendante · par défaut"
+
+#: python/overview.py:3381
+msgid "Independent output"
+msgstr "Sortie indépendante"
+
+#: python/overview.py:3383
+msgid "No confirmed optical output"
+msgstr "Aucune sortie optique confirmée"
+
+#: python/overview.py:3388
+msgid "Return to analog"
+msgstr "Revenir à l’analogique"
+
+#: python/overview.py:3388
+msgid "Select S/PDIF"
+msgstr "Choisir S/PDIF"
+
+#: python/overview.py:3393
+msgid "WirePlumber not detected"
+msgstr "WirePlumber non détecté"
+
+#: python/overview.py:3394
+msgid "PCM 0 analog port missing or ambiguous"
+msgstr "Port analogique absent ou ambigu sur PCM 0"
+
+#: python/overview.py:3396
+msgid "ZxR combined profile, port or default output unconfirmed"
+msgstr "Profil combiné, port ou défaut ZxR non confirmé"
+
+#: python/overview.py:3399 python/overview.py:3471 python/overview.py:5879
+msgid "Optical output"
+msgstr "Sortie optique"
+
+#: python/overview.py:3400 python/overview.py:3402 python/overview.py:4511
+#: python/overview.py:4898
+msgid "On"
+msgstr "Activée"
+
+#: python/overview.py:3401
+msgid "Analog mirroring"
+msgstr "Duplication de l’analogique"
+
+#: python/overview.py:3417 python/overview.py:4774
+msgid "Analog"
+msgstr "Analogique"
+
+#: python/overview.py:3420
+#, python-brace-format
+msgid "Show the {path} signal path and keep the current output."
+msgstr "Afficher le chemin {path}, sans changer la sortie."
+
+#: python/overview.py:3429
+msgid "Incoming stream"
+msgstr "Flux reçu"
+
+#: python/overview.py:3432 python/overview.py:3491
+msgid "Card and output"
+msgstr "Carte et sortie"
+
+#: python/overview.py:3464 python/overview.py:3472
+msgid "Unknown sample rate"
+msgstr "Fréquence inconnue"
+
+#: python/overview.py:3469 python/overview.py:3661 python/overview.py:3669
+#: python/overview.py:4823
+msgid "Output unconfirmed"
+msgstr "Sortie non confirmée"
+
+#: python/overview.py:3477
+msgid "PCM format not observed"
+msgstr "Format PCM non relevé"
+
+#: python/overview.py:3480
+#, python-brace-format
+msgid ""
+"PCM 4 · {rate}\n"
+"Stereo · {format}"
+msgstr ""
+"PCM 4 · {rate}\n"
+"Stéréo · {format}"
+
+#: python/overview.py:3486 python/overview.py:3615
+msgid "Unknown format"
+msgstr "Format inconnu"
+
+#: python/overview.py:3488
+msgid "S/PDIF unconfirmed"
+msgstr "S/PDIF non confirmé"
+
+#: python/overview.py:3496 python/audio.py:2489
+msgid " · effective path unconfirmed"
+msgstr " · chemin effectif non confirmé"
+
+#: python/overview.py:3497
+msgid "Direct without DSP"
+msgstr "Direct sans DSP"
+
+#: python/overview.py:3497 python/audio.py:2483
+msgid "DSP · SBX active"
+msgstr "DSP · SBX actif"
+
+#: python/overview.py:3498
+msgid "DSP + SBX requested"
+msgstr "DSP + SBX demandé"
+
+#: python/overview.py:3499 python/overview.py:3501
+msgid "Mode unconfirmed"
+msgstr "Mode non confirmé"
+
+#: python/overview.py:3506
+msgid "Headphones requested"
+msgstr "Casque demandé"
+
+#: python/overview.py
+msgid "Speakers requested"
+msgstr "Enceintes demandées"
+
+#: python/overview.py:3510
+msgid "No stream identified"
+msgstr "Aucun flux identifié"
+
+#: python/overview.py:3528
+#, python-brace-format
+msgid "Sample rate mismatch · stream {stream_rate} → PCM {pcm_rate}"
+msgstr "Écart de fréquence · flux {stream_rate} → PCM {pcm_rate}"
+
+#: python/overview.py:3584 python/overview.py:5463
+msgid "Input"
+msgstr "Entrée"
+
+#: python/overview.py:3600
+msgid "Microphone input"
+msgstr "Entrée microphone"
+
+#: python/overview.py:3600
+msgid "Analog input"
+msgstr "Entrée analogique"
+
+#: python/overview.py:3601
+msgid "Digital input"
+msgstr "Entrée numérique"
+
+#: python/overview.py:3601 python/overview.py:4505
+msgid "Internal mix"
+msgstr "Mixage interne"
+
+#: python/overview.py:3603 python/overview.py:4282 python/overview.py:4374
+#: python/overview.py:4522
+msgid "ACM microphone"
+msgstr "Microphone ACM"
+
+#: python/overview.py:3608
+msgid "PCM unconfirmed"
+msgstr "PCM non confirmé"
+
+#: python/overview.py:3617
+#, python-brace-format
+msgid ""
+"{name}\n"
+"Format not negotiated"
+msgstr ""
+"{name}\n"
+"Format non négocié"
+
+#: python/overview.py:3621
+msgid "Format not negotiated"
+msgstr "Format non négocié"
+
+#: python/overview.py:3626
+msgid "Source unconfirmed"
+msgstr "Source non confirmée"
+
+#: python/overview.py:3640
+msgid "Connected application"
+msgstr "Application reliée"
+
+#: python/overview.py:3640
+msgid "Open Blaster level meter"
+msgstr "Vumètre Open Blaster"
+
+#: python/overview.py:3641
+msgid "No link"
+msgstr "Aucune liaison"
+
+#: python/overview.py:3644 python/overview.py:3775
+msgid "Capturing"
+msgstr "En cours de capture"
+
+#: python/overview.py:3647
+msgid "Signal measured in PipeWire"
+msgstr "Signal mesuré dans PipeWire"
+
+#: python/overview.py:3649
+msgid "Capture active · signal not measured"
+msgstr "Capture active · signal non mesuré"
+
+#: python/overview.py:3651 python/overview.py:4183
+msgid "Waiting for measurement"
+msgstr "En attente de la mesure"
+
+#: python/overview.py:3665
+msgid "Optical output disabled"
+msgstr "Sortie optique désactivée"
+
+#: python/overview.py:3669 python/overview.py:3674
+msgid "Mirroring requested · signal not measured"
+msgstr "Miroir demandé · signal non mesuré"
+
+#: python/overview.py:3676
+msgid "Stream activity unknown"
+msgstr "Activité du flux inconnue"
+
+#: python/overview.py:3676
+msgid "No streams playing"
+msgstr "Aucun flux en lecture"
+
+#: python/overview.py:3681
+msgid "Stream active · signal not measured"
+msgstr "Flux actif · signal non mesuré"
+
+#: python/overview.py:3694 python/overview.py:3699
+msgid "Signal measured"
+msgstr "Signal mesuré"
+
+#: python/overview.py:3759
+msgid "Cinnamon default input"
+msgstr "Entrée par défaut de Cinnamon"
+
+#: python/overview.py:3761
+#, python-brace-format
+msgid "Cinnamon default input · {source}"
+msgstr "Entrée par défaut de Cinnamon · {source}"
+
+#: python/overview.py:3762
+msgid "Cinnamon input differs or is unconfirmed"
+msgstr "Entrée Cinnamon différente ou non confirmée"
+
+#: python/overview.py:3771
+msgid "PCM exposed · PipeWire source unconfirmed"
+msgstr "PCM exposé · source PipeWire non confirmée"
+
+#: python/overview.py:3771 python/overview.py:4387
+msgid "Input unavailable"
+msgstr "Entrée indisponible"
+
+#: python/overview.py:3772
+msgid "Error reported by PipeWire"
+msgstr "Erreur signalée par PipeWire"
+
+#: python/overview.py:3774
+msgid "Session muted"
+msgstr "Sourdine de session"
+
+#: python/overview.py:3776
+msgid "Idle"
+msgstr "Au repos"
+
+#: python/overview.py:3776
+msgid "Signal unconfirmed"
+msgstr "Signal non confirmé"
+
+#: python/overview.py:3784
+msgid "No presets provided by the driver"
+msgstr "Aucun préréglage fourni par le pilote"
+
+#: python/overview.py:3787
+msgid "Unavailable on this card"
+msgstr "Indisponible sur cette carte"
+
+#: python/overview.py:3797
+msgid "Preset not observed"
+msgstr "Préréglage non relu"
+
+#: python/overview.py:3810 python/overview.py:4584
+msgid "Microphone equalization"
+msgstr "Égalisation micro"
+
+#: python/overview.py:3811
+msgid "Enables the microphone equalizer."
+msgstr "Active l’égaliseur du microphone."
+
+#: python/overview.py:3823
+#, python-brace-format
+msgid "Band {band}"
+msgstr "Bande {band}"
+
+#: python/overview.py:3834 python/overview.py:5001
+#, python-brace-format
+msgid "{band} · gain in dB"
+msgstr "{band} · gain en dB"
+
+#: python/overview.py:3852 python/overview.py:4982
+msgid "Gain not observed"
+msgstr "Gain non relevé"
+
+#: python/overview.py:3918
+msgid "Unmute input"
+msgstr "Rétablir l’entrée"
+
+#: python/overview.py:3918
+msgid "Mute input"
+msgstr "Sourdine d’entrée"
+
+#: python/overview.py:4134
+msgid "Select What U Hear to measure its signal"
+msgstr "Sélectionnez What U Hear pour mesurer"
+
+#: python/overview.py:4135
+msgid "Input muted"
+msgstr "Entrée muette"
+
+#: python/overview.py:4136 python/overview.py:4166
+#: python/recording_meter.py:160
+msgid "Measurement unavailable"
+msgstr "Mesure indisponible"
+
+#: python/overview.py:4161
+#, python-brace-format
+msgid "Last measurement · {level}"
+msgstr "Dernière mesure · {level}"
+
+#: python/overview.py:4166
+msgid "Input not selected"
+msgstr "Entrée non sélectionnée"
+
+#: python/overview.py:4175
+msgid "Signal present"
+msgstr "Signal présent"
+
+#: python/overview.py:4180
+msgid "Peak  "
+msgstr "Crête  "
+
+#: python/overview.py:4182
+msgid "Clipping detected"
+msgstr "Saturation détectée"
+
+#: python/overview.py:4226
+msgid "Observed value"
+msgstr "Valeur relue"
+
+#: python/overview.py:4242
+msgid "voice processing"
+msgstr "le traitement vocal"
+
+#: python/overview.py:4260
+#, python-brace-format
+msgid "Setting saved. Enable {processing} to apply it."
+msgstr "Réglage mémorisé. Activer {processing} pour l’appliquer."
+
+#: python/overview.py:4281 python/overview.py:4522 python/overview.py:4530
+msgid "Jack"
+msgstr "Prise"
+
+#: python/overview.py:4284 python/overview.py:4536
+msgid "Microphone gain"
+msgstr "Gain micro"
+
+#: python/overview.py:4294
+msgid "Voice processing and advanced settings"
+msgstr "Traitement vocal et réglages avancés"
+
+#: python/overview.py:4304
+msgid "ACM hardware level · "
+msgstr "Niveau matériel ACM · "
+
+#: python/overview.py:4313 python/overview.py:5304 python/overview.py:5415
+#: python/overview.py:5686 python/overview.py:5693
+msgctxt "singular state"
+msgid "Enabled in ALSA"
+msgstr "Activé dans ALSA"
+
+#: python/overview.py:4313 python/overview.py:5305 python/overview.py:5416
+msgctxt "effect state"
+msgid "Off"
+msgstr "Arrêté"
+
+#: python/overview.py:4314 python/overview.py:4558 python/overview.py:5306
+#: python/overview.py:5465
+msgid "State not observed"
+msgstr "État non relevé"
+
+#: python/overview.py:4317
+msgid "Voice processing"
+msgstr "Traitement vocal"
+
+#: python/overview.py:4318
+msgid "Enables voice processing for the microphone input."
+msgstr "Active le traitement vocal de l’entrée microphone."
+
+#: python/overview.py:4324 python/overview.py:4575
+msgid "Noise reduction"
+msgstr "Réduction du bruit"
+
+#: python/overview.py:4324 python/overview.py:4575
+msgid "Reduces ambient noise picked up by the microphone."
+msgstr "Atténue les bruits ambiants captés par le microphone."
+
+#: python/overview.py:4325 python/overview.py:4328
+msgid "Intensity (%)"
+msgstr "Intensité (%)"
+
+#: python/overview.py:4326 python/overview.py:4576
+msgid "Echo cancellation"
+msgstr "Annulation de l’écho"
+
+#: python/overview.py:4326 python/overview.py:4576
+msgid "Reduces echoes picked up by the microphone."
+msgstr "Réduit les échos captés par le microphone."
+
+#: python/overview.py:4327 python/overview.py:4577
+msgid "Smooths out changes in microphone level."
+msgstr "Régule les variations de niveau du microphone."
+
+#: python/overview.py:4329 python/overview.py:4585
+msgid "Voice morph"
+msgstr "Modification de la voix"
+
+#: python/overview.py:4329
+msgid "Enables voice morphing."
+msgstr "Active la transformation vocale."
+
+#: python/overview.py:4330
+msgid "Narrows the pickup area around the voice."
+msgstr "Resserre la zone de capture autour de la voix."
+
+#: python/overview.py:4331
+msgid "Voice Focus angle (°)"
+msgstr "Angle Voice Focus (°)"
+
+#: python/overview.py:4332
+msgid "Hardware mic monitoring"
+msgstr "Retour micro matériel"
+
+#: python/overview.py:4332
+msgid "State read from ALSA. Control unverified in Open Blaster."
+msgstr "État relu dans ALSA. Commande non qualifiée dans Open Blaster."
+
+#: python/overview.py:4333
+msgid "Mic monitoring level (%)"
+msgstr "Niveau du retour micro (%)"
+
+#: python/overview.py:4340
+msgid "Voice preset"
+msgstr "Préréglage de la voix"
+
+#: python/overview.py:4341
+msgid ""
+"The driver supplies these choices. Enable CrystalVoice and then Voice morph "
+"to change the preset. The last observed value stays visible when disabled."
+msgstr ""
+"Les choix viennent du pilote. Activez CrystalVoice puis Modification de la "
+"voix pour changer le préréglage. La dernière valeur relue reste affichée à "
+"l’arrêt."
+
+#: python/overview.py:4364
+msgid "Microphone, ACM, or headset mic"
+msgstr "Microphone, ACM ou micro-casque"
+
+#: python/overview.py:4365 python/overview.py:4861
+msgid "Line input"
+msgstr "Entrée ligne"
+
+#: python/overview.py:4365 python/overview.py:4730
+msgid "Line input selection is not integrated"
+msgstr "Sélection ligne non intégrée"
+
+#: python/overview.py:4366
+msgid "TOSLINK output only"
+msgstr "TOSLINK en sortie uniquement"
+
+#: python/overview.py:4367
+msgid "Internal card mix"
+msgstr "Mixage interne de la carte"
+
+#: python/overview.py:4372
+msgid "DBpro capture PCM not exposed"
+msgstr "PCM de capture DBpro non exposé"
+
+#: python/overview.py:4376
+msgid "ACM mic input · controls not integrated"
+msgstr "Entrée micro ACM · commandes non intégrées"
+
+#: python/overview.py:4376
+msgid "ACM RCA unverified"
+msgstr "RCA ACM à qualifier"
+
+#: python/overview.py:4377
+msgid "Optical capture unverified"
+msgstr "Capture optique à qualifier"
+
+#: python/overview.py:4377
+msgid "Internal mix unverified"
+msgstr "Mixage interne non qualifié"
+
+#: python/overview.py:4416
+#, python-brace-format
+msgid ""
+"PipeWire source · {source}\n"
+"Node format · {format}"
+msgstr ""
+"Source PipeWire · {source}\n"
+"Format du nœud · {format}"
+
+#: python/overview.py:4419
+msgid "PipeWire source"
+msgstr "Source PipeWire"
+
+#: python/overview.py:4424 python/overview.py:4427 python/overview.py:4430
+msgid "PCM bit depth"
+msgstr "Résolution PCM"
+
+#: python/overview.py:4433
+msgid "Sample rate"
+msgstr "Fréquence"
+
+#: python/overview.py:4436
+#, python-brace-format
+msgid ""
+"Effective format: {format}. The session negotiates the stream sample rate."
+msgstr "Format effectif : {format}. La session négocie la fréquence du flux."
+
+#: python/overview.py:4436
+msgid "not negotiated"
+msgstr "non négocié"
+
+#: python/overview.py:4437
+msgid "Creative reference"
+msgstr "Référence Creative"
+
+#: python/overview.py:4440
+msgid ""
+"Capture capabilities depend on the source. Values shown are read from the "
+"open PCM."
+msgstr ""
+"Les capacités de capture dépendent de la source. Les valeurs affichées "
+"proviennent du PCM ouvert."
+
+#: python/overview.py:4441
+msgid ""
+"The selected bit depth applies the next time the PCM opens. The active "
+"stream’s sample rate and format are read separately."
+msgstr ""
+"La résolution choisie s’applique à la prochaine ouverture du PCM. La "
+"fréquence et le format du flux ouvert sont relus séparément."
+
+#: python/overview.py:4446
+msgid "Input level"
+msgstr "Niveau d’entrée"
+
+#: python/overview.py:4459
+msgid "Current level"
+msgstr "Niveau instantané"
+
+#: python/overview.py:4469
+msgid "History · 12 s"
+msgstr "Historique · 12 s"
+
+#: python/overview.py:4469
+msgid "Plot unavailable"
+msgstr "Tracé indisponible"
+
+#: python/overview.py:4476
+msgid "Peak"
+msgstr "Crête"
+
+#: python/overview.py:4478
+msgid "Clear peak"
+msgstr "Effacer la crête"
+
+#: python/overview.py:4482
+msgid "Reset the measured peak level marker."
+msgstr "Remet à zéro le repère du niveau maximal mesuré."
+
+#: python/overview.py:4495
+msgid "Input volume"
+msgstr "Volume d’entrée"
+
+#: python/overview.py:4499
+msgid "Read-only session volume"
+msgstr "Volume de session en lecture seule"
+
+#: python/overview.py:4502
+msgid "Left / right balance"
+msgstr "Balance gauche / droite"
+
+#: python/overview.py:4507 python/overview.py:4516
+msgid "Origin"
+msgstr "Origine"
+
+#: python/overview.py:4508 python/overview.py:4517
+msgid "State"
+msgstr "État"
+
+#: python/overview.py:4510
+msgid "RCA hardware mute"
+msgstr "Sourdine matérielle RCA"
+
+#: python/overview.py:4511 python/overview.py:4898
+msgctxt "feminine state"
+msgid "Off"
+msgstr "Coupée"
+
+#: python/overview.py:4512 python/overview.py:4814 python/overview.py:4899
+#: python/overview.py:5753
+msgid "Control not observed"
+msgstr "Contrôle non relevé"
+
+#: python/overview.py:4514
+msgid "S/PDIF carrier not measured."
+msgstr "Porteuse S/PDIF non mesurée."
+
+#: python/overview.py:4516
+msgid "Internal mix · capture PCM 2"
+msgstr "Mixage interne · PCM de capture 2"
+
+#: python/overview.py:4518
+msgid "Monitoring is unavailable for this mix."
+msgstr "Le retour d’écoute de ce mixage est indisponible."
+
+#: python/overview.py:4523
+msgid ""
+"Gain, CrystalVoice, mic monitoring and 48 V are unverified in Open Blaster."
+msgstr ""
+"Gain, CrystalVoice, retour micro et 48 V à qualifier dans Open Blaster."
+
+#: python/overview.py:4531
+msgid "Mic/line jack · mic mode"
+msgstr "Jack micro/ligne · mode micro"
+
+#: python/overview.py:4532
+msgid "Jack plugged in"
+msgstr "Prise branchée"
+
+#: python/overview.py:4532
+msgid "Jack unplugged"
+msgstr "Prise non branchée"
+
+#: python/overview.py:4533
+msgid "Jack connection not observed"
+msgstr "Branchement non relevé"
+
+#: python/overview.py:4551
+msgid "Hardware voice processing"
+msgstr "Traitement vocal matériel"
+
+#: python/overview.py:4564
+msgid "Master enabled · no effects requested"
+msgstr "Maître activé · aucun effet demandé"
+
+#: python/overview.py:4567
+msgid "Reopening at 48 kHz is required"
+msgstr "Réouverture à 48 kHz nécessaire"
+
+#: python/overview.py:4568
+msgid "Setting active · 48 kHz"
+msgstr "Consigne active · 48 kHz"
+
+#: python/overview.py:4574
+msgid "Enables hardware voice processing."
+msgstr "Active le traitement vocal matériel."
+
+#: python/overview.py:4584
+msgid "Applies an equalizer preset to the microphone."
+msgstr "Applique un préréglage d’égalisation au microphone."
+
+#: python/overview.py:4585
+msgid "Applies a voice morph preset."
+msgstr "Applique un préréglage de transformation de la voix."
+
+#: python/overview.py:4592
+msgid "Effects are remembered while Voice Clarity is off."
+msgstr "Les effets restent mémorisés lorsque Voice Clarity est arrêtée."
+
+#: python/overview.py:4594
+msgid "Voice processing applies to the compatible stream."
+msgstr "Le réglage vocal s’applique au flux compatible."
+
+#: python/overview.py:4597
+msgid "Hardware mic monitoring and 48 V are unavailable on the AE-7."
+msgstr "Retour micro matériel et 48 V indisponibles sur l’AE-7."
+
+#: python/overview.py:4612
+msgid "No playback stream observed"
+msgstr "Aucun flux de lecture observé"
+
+#: python/overview.py:4613
+msgid "PipeWire session unavailable"
+msgstr "Session PipeWire indisponible"
+
+#: python/overview.py:4619
+#, python-brace-format
+msgid "Source · {rate}"
+msgstr "Source · {rate}"
+
+#: python/overview.py:4620
+msgid "Sample rate not observed"
+msgstr "Fréquence non relevée"
+
+#: python/overview.py:4626
+#, python-brace-format
+msgid "Stream {number} · {description}"
+msgstr "Flux {number} · {description}"
+
+#: python/overview.py:4628
+msgid "Destination unconfirmed"
+msgstr "Destination non confirmée"
+
+#: python/overview.py:4631
+msgid "Stream destination"
+msgstr "Destination du flux"
+
+#: python/overview.py:4658
+msgid "Application volume"
+msgstr "Volume de l’application"
+
+#: python/overview.py:4729
+msgid "RCA input unverified"
+msgstr "Entrée RCA à qualifier"
+
+#: python/overview.py:4749
+msgid "Selected"
+msgstr "Sélectionnée"
+
+#: python/overview.py:4750
+msgctxt "select a source"
+msgid "Select"
+msgstr "Sélectionner"
+
+#: python/overview.py:4750
+msgid "Select input"
+msgstr "Sélectionner l’entrée"
+
+#: python/overview.py:4754
+msgid "selected"
+msgstr "sélectionnée"
+
+#: python/overview.py:4754
+msgid "select"
+msgstr "sélectionner"
+
+#: python/overview.py:4762
+#, python-brace-format
+msgid "PCM format: {format}"
+msgstr "Format PCM : {format}"
+
+#: python/overview.py:4794
+msgid "Software volume"
+msgstr "Volume logiciel"
+
+#: python/overview.py:4795
+msgid "ALSA master"
+msgstr "Maître ALSA"
+
+#: python/overview.py:4809
+#, python-brace-format
+msgid "Raw levels L {left} / R {right}"
+msgstr "Niveaux bruts G {left} / D {right}"
+
+#: python/overview.py:4811
+#, python-brace-format
+msgid "Raw level {value}"
+msgstr "Niveau brut {value}"
+
+#: python/overview.py:4813
+msgid "Switch on"
+msgstr "Interrupteur actif"
+
+#: python/overview.py:4813
+msgid "Switch off"
+msgstr "Interrupteur coupé"
+
+#: python/overview.py:4816
+msgid "ALSA hardware master"
+msgstr "Maître matériel ALSA"
+
+#: python/overview.py:4851
+msgid "Software gain · balance preserved"
+msgstr "Gain logiciel · balance conservée"
+
+#: python/overview.py:4852
+msgid "Stereo PCM or software gain unconfirmed"
+msgstr "PCM stéréo ou gain logiciel non confirmé"
+
+#: python/overview.py:4853
+msgid "Volume and balance are unavailable for this output"
+msgstr "Volume et balance indisponibles pour cette sortie"
+
+#: python/overview.py:4863
+msgid "DBpro RCA"
+msgstr "RCA DBpro"
+
+#: python/overview.py:4863
+msgid "DBpro TOSLINK"
+msgstr "TOSLINK DBpro"
+
+#: python/overview.py:4873
+msgid "Attenuation relative to the main volume"
+msgstr "Atténuation par rapport au volume général"
+
+#: python/overview.py:4886
+msgid "Reset channels"
+msgstr "Réinitialiser les canaux"
+
+#: python/overview.py:4892
+msgid "Per-channel adjustment unavailable on this route"
+msgstr "Réglage par canal indisponible sur cette route"
+
+#: python/overview.py:4897
+msgid "Mic monitoring setting"
+msgstr "Consigne du retour micro"
+
+#: python/overview.py:4901
+msgid "Hardware mic monitoring unverified on the AE-9"
+msgstr "Retour micro matériel à qualifier sur l’AE-9"
+
+#: python/overview.py:4902
+msgid "Hardware mic monitoring is unavailable on the AE-7."
+msgstr "Retour micro matériel indisponible sur l’AE-7."
+
+#: python/overview.py:4908
+msgid "Inactive · value unavailable"
+msgstr "Inactif · valeur indisponible"
+
+#: python/overview.py:4922
+msgid "Suspended in Direct"
+msgstr "Suspendu en Direct"
+
+#: python/overview.py:4925 python/overview.py:5303
+msgid "Controlled by Scout Mode"
+msgstr "Piloté par Scout Mode"
+
+#: python/overview.py:4929 python/overview.py:5414 python/overview.py:5684
+msgid "Inactive"
+msgstr "Inactif"
+
+#: python/overview.py:4933 python/overview.py:5248
+msgid "Enabled in ALSA"
+msgstr "Activé dans ALSA"
+
+#: python/overview.py:4933
+msgid "Disabled in ALSA"
+msgstr "Arrêté dans ALSA"
+
+#: python/overview.py:4934
+msgid "Active"
+msgstr "Actif"
+
+#: python/overview.py:4934
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: python/overview.py:5038
+msgid "Positive gain reduces headroom."
+msgstr "Une amplification positive réduit la marge."
+
+#: python/overview.py:5174
+msgid "Graphic equalizer"
+msgstr "Égalisation graphique"
+
+#: python/overview.py:5179
+msgid "10 bands · 31 Hz to 16 kHz · gain from −12 to +12 dB"
+msgstr "10 bandes · 31 Hz à 16 kHz · gain de −12 à +12 dB"
+
+#: python/overview.py:5202
+msgid "Local profile"
+msgstr "Profil local"
+
+#: python/overview.py:5207
+msgid "Hardware preset"
+msgstr "Préréglage matériel"
+
+#: python/overview.py:5208
+msgid "Pre-gain"
+msgstr "Pré-gain"
+
+#: python/overview.py:5209
+msgid "Flatten"
+msgstr "À plat"
+
+#: python/overview.py:5211
+msgid "Reset all ten bands to 0 dB and retain pre-gain."
+msgstr "Remet les dix bandes à 0 dB et conserve le pré-gain."
+
+#: python/overview.py:5231
+#, python-brace-format
+msgid ""
+"Estimated maximum gain: +{gain:g} dB. Allow the same headroom on the input "
+"signal."
+msgstr ""
+"Gain maximal indicatif : +{gain:g} dB. Prévoir une marge équivalente sur le "
+"signal d’entrée."
+
+#: python/overview.py:5232
+msgid "This model’s curve has no positive gain."
+msgstr "Courbe sans amplification positive dans ce modèle."
+
+#: python/overview.py:5237
+msgid "Select DSP in Playback."
+msgstr "Sélectionnez DSP dans Lecture."
+
+#: python/overview.py:5239
+msgid "Scout uses its own curve. Personal settings are saved."
+msgstr ""
+"Scout utilise sa propre courbe. Les réglages personnels sont mémorisés."
+
+#: python/overview.py:5242
+msgid "Scout Mode state unavailable. Equalizer settings are locked."
+msgstr ""
+"État de Scout Mode indisponible. Les réglages de l’égaliseur sont "
+"verrouillés."
+
+#: python/overview.py:5246
+msgid "Curve unavailable"
+msgstr "Courbe indisponible"
+
+#: python/overview.py:5248
+msgid "Active processing"
+msgstr "Traitement actif"
+
+#: python/overview.py:5250
+msgid "Stored settings"
+msgstr "Réglages hors traitement"
+
+#: python/overview.py:5251
+msgid "Estimated curve"
+msgstr "Courbe indicative"
+
+#: python/overview.py:5266
+msgid "Gain in dB · frequency in Hz. Interpolated across octaves."
+msgstr ""
+"Gain en dB · fréquence en Hz. Interpolation sur les octaves, non mesurée."
+
+#: python/overview.py:5272
+msgid ""
+"The sliders can be adjusted with the keyboard. “Flatten” preserves pre-gain."
+msgstr ""
+"Les curseurs sont réglables au clavier. « À plat » conserve le pré-gain."
+
+#: python/overview.py:5276
+msgid "Listening profiles unavailable."
+msgstr "Profils d’écoute indisponibles."
+
+#: python/overview.py:5287
+msgid "Hardware setting read back"
+msgstr "Réglage matériel relu"
+
+#: python/overview.py:5287
+msgid "Last hardware preset"
+msgstr "Dernier préréglage matériel"
+
+#: python/overview.py:5289
+msgid "Manual adjustments can change the curve of the last preset."
+msgstr "Les réglages manuels peuvent modifier la courbe du dernier préréglage."
+
+#: python/overview.py:5304 python/overview.py:5415 python/overview.py:5693
+msgctxt "singular state"
+msgid "Active"
+msgstr "Actif"
+
+#: python/overview.py:5328 python/overview.py:5352
+msgid "Processing profile"
+msgstr "Profil de traitement"
+
+#: python/overview.py:5334
+msgid "Default"
+msgstr "Par défaut"
+
+#: python/overview.py:5334
+msgid "Gaming"
+msgstr "Jeu"
+
+#: python/overview.py:5334
+msgid "Movie"
+msgstr "Cinéma"
+
+#: python/overview.py:5335
+msgid "Music"
+msgstr "Musique"
+
+#: python/overview.py:5335
+msgctxt "preset"
+msgid "Night"
+msgstr "Nuit"
+
+#: python/overview.py:5335 python/overview.py:5472
+msgid "Manual settings"
+msgstr "Réglage manuel"
+
+#: python/overview.py:5358
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: python/overview.py:5364
+msgid "Direct bypasses DSP. Switch back to DSP in Playback to adjust SBX."
+msgstr ""
+"Le chemin Direct contourne le DSP. Revenez en DSP dans Lecture pour régler "
+"SBX."
+
+#: python/overview.py:5367
+msgid "Scout Mode controls processing. SBX settings are locked."
+msgstr "Scout Mode pilote le traitement. Les réglages SBX sont verrouillés."
+
+#: python/overview.py:5371
+msgid ""
+"Values are preserved when SBX is disabled. SBC presets include their EQ "
+"curve."
+msgstr ""
+"Les valeurs sont conservées lorsque SBX est désactivé. Les préréglages SBC "
+"incluent leur courbe EQ."
+
+#: python/overview.py:5383
+msgid "Processing unconfirmed."
+msgstr "Traitement non confirmé."
+
+#: python/overview.py:5383
+msgid "Effects suspended."
+msgstr "Effets suspendus."
+
+#: python/overview.py:5386
+msgid "Widens the soundstage and adds virtualization."
+msgstr "Élargissement de la scène sonore et virtualisation."
+
+#: python/overview.py:5387
+msgid "Enhances detail, transients and contrast."
+msgstr "Accentuation des détails, des transitoires et du contraste."
+
+#: python/overview.py:5388
+msgid "Boosts low frequencies according to the output."
+msgstr "Renforcement du registre grave selon la sortie."
+
+#: python/overview.py:5389
+msgid "Manages dynamics and listening mode."
+msgstr "Gestion de la dynamique et mode d’écoute."
+
+#: python/overview.py:5390
+msgid "Enhances dialogue and voices."
+msgstr "Mise en avant des dialogues et des voix."
+
+#: python/overview.py:5413
+msgid "Controlled by Scout"
+msgstr "Piloté par Scout"
+
+#: python/overview.py:5416
+msgid "Ready"
+msgstr "Prêt"
+
+#: python/overview.py:5424
+msgid "Intensity "
+msgstr "Intensité "
+
+#: python/overview.py:5440
+msgid "Disable"
+msgstr "Désactiver"
+
+#: python/overview.py:5440
+msgid "Enable"
+msgstr "Activer"
+
+#: python/overview.py:5442
+#, python-brace-format
+msgid "Toggle {effect}"
+msgstr "Activer ou désactiver {effect}"
+
+#: python/overview.py:5448
+msgid "Smart Volume mode"
+msgstr "Mode Smart Volume"
+
+#: python/overview.py:5449
+msgid "Loud"
+msgstr "Loud · Fort"
+
+#: python/overview.py:5449
+msgctxt "Smart Volume"
+msgid "Night"
+msgstr "Night · Nuit"
+
+#: python/overview.py:5451
+msgid "X-Bass cutoff (Hz)"
+msgstr "Coupure X-Bass (Hz)"
+
+#: python/overview.py:5453
+msgid "requested"
+msgstr "demandés"
+
+#: python/overview.py:5453
+msgid "active"
+msgstr "actifs"
+
+#: python/overview.py:5458
+msgid "Bass is available with headphones or stereo (2.0) speakers."
+msgstr "Bass disponible au casque ou avec des enceintes stéréo (2.0)."
+
+#: python/overview.py:5460
+msgid "Processing chain and personal profiles"
+msgstr "Chaîne de traitement et profils personnels"
+
+#: python/overview.py:5462
+msgid "Processing chain"
+msgstr "Chaîne de traitement"
+
+#: python/overview.py:5463
+msgid "Playback stream"
+msgstr "Flux de lecture"
+
+#: python/overview.py:5464
+msgid "Effects"
+msgstr "Traitements"
+
+#: python/overview.py:5465
+msgid "No effects selected"
+msgstr "Aucun effet sélectionné"
+
+#: python/overview.py:5465
+msgid "SBX bypassed"
+msgstr "SBX contourné"
+
+#: python/overview.py:5467
+msgid "Analog destination"
+msgstr "Destination analogique"
+
+#: python/overview.py:5470
+msgid "Current settings"
+msgstr "Réglage courant"
+
+#: python/overview.py:5471
+msgid "Profile"
+msgstr "Profil"
+
+#: python/overview.py:5473
+msgid "Profile name"
+msgstr "Nom du profil"
+
+#: python/overview.py:5476
+msgid "Save SBX profile"
+msgstr "Enregistrer le profil SBX"
+
+#: python/overview.py:5481
+msgid "Remove personal profile"
+msgstr "Retirer le profil personnel"
+
+#: python/overview.py:5493
+msgid "Could not remove the profile."
+msgstr "Suppression du profil impossible."
+
+#: python/overview.py:5508
+msgid "Game profiles are not available yet."
+msgstr "Les profils de jeu ne sont pas encore disponibles."
+
+#: python/overview.py:5528
+msgid "Choose a unique profile name."
+msgstr "Choisissez un nom de profil distinct."
+
+#: python/overview.py:5541 python/overview.py:5546
+msgid "Some profile controls could not be read."
+msgstr "Les contrôles du profil ne sont pas tous lisibles."
+
+#: python/overview.py:5554
+msgid "Could not save the profile."
+msgstr "Enregistrement du profil impossible."
+
+#: python/overview.py:5605
+msgid "Toggle Scout Mode from any tab."
+msgstr "Activer ou désactiver Scout Mode depuis n’importe quel onglet."
+
+#: python/overview.py:5606
+msgid "Enable shortcut"
+msgstr "Activer le raccourci"
+
+#: python/overview.py:5618
+msgid "Could not save the shortcut."
+msgstr "Enregistrement du raccourci impossible."
+
+#: python/overview.py:5626
+msgid "Modifiers"
+msgstr "Modificateurs"
+
+#: python/overview.py:5627
+msgid "Key"
+msgstr "Touche"
+
+#: python/overview.py:5642
+msgid "Assigned shortcut"
+msgstr "Raccourci attribué"
+
+#: python/overview.py:5649
+msgid ""
+"The shortcut works when Open Blaster has keyboard focus and the cursor is "
+"outside a text field."
+msgstr ""
+"Le raccourci agit uniquement quand Open Blaster reçoit le clavier, hors des "
+"champs de saisie."
+
+#: python/overview.py:5677
+msgid "The Scout Mode control was not observed."
+msgstr "Le contrôle Scout Mode n’a pas été relevé."
+
+#: python/overview.py:5680
+msgid "The ALSA control is present. The command needs a readable value."
+msgstr "Le contrôle ALSA est présent. La commande attend une valeur lisible."
+
+#: python/overview.py:5682
+msgid "Unavailable (Direct)"
+msgstr "Indisponible (Direct)"
+
+#: python/overview.py:5682
+msgid "Scout Mode is unavailable in Direct mode."
+msgstr "Scout Mode est indisponible en mode Direct."
+
+#: python/overview.py:5684
+msgid "The saved value is readable. The ALSA control is inactive."
+msgstr "La valeur mémorisée est lisible. Le contrôle ALSA est inactif."
+
+#: python/overview.py:5687
+msgid ""
+"Scout is still requested. You can turn it off if the output is confirmed."
+msgstr ""
+"Scout est toujours demandé. Vous pouvez l’arrêter si la sortie est confirmée."
+
+#: python/overview.py:5689
+msgid "SBX off"
+msgstr "SBX arrêté"
+
+#: python/overview.py:5689
+msgid "Enable the master switch in SBX effects to use Scout."
+msgstr "Activez le maître dans Effets SBX pour utiliser Scout."
+
+#: python/overview.py:5691
+msgid "The output and processing mode must be confirmed."
+msgstr "La sortie et le traitement doivent être confirmés."
+
+#: python/overview.py:5694
+msgid "Scout temporarily controls the equalizer and Smart Volume."
+msgstr "Scout pilote temporairement l’égaliseur et Smart Volume."
+
+#: python/overview.py:5695
+msgid ""
+"Controls are waiting for confirmation of the output and processing mode."
+msgstr "Les commandes attendent la confirmation de la sortie et du traitement."
+
+#: python/overview.py:5710
+msgid "Highlights certain sounds in games."
+msgstr "Met en avant certains sons en jeu."
+
+#: python/overview.py:5711
+msgid "Scout Mode unavailable"
+msgstr "Scout Mode indisponible"
+
+#: python/overview.py:5712
+msgid "Disable Scout Mode"
+msgstr "Désactiver Scout Mode"
+
+#: python/overview.py:5712
+msgid "Enable Scout Mode"
+msgstr "Activer Scout Mode"
+
+#: python/overview.py:5735
+msgid ""
+"Scout uses the SBX master switch and temporarily takes over EQ and Smart "
+"Volume."
+msgstr ""
+"Scout utilise le maître SBX. Il remplace temporairement l’EQ et Smart Volume."
+
+#: python/overview.py:5738
+msgctxt "plural state"
+msgid "Enabled in ALSA"
+msgstr "Activés dans ALSA"
+
+#: python/overview.py:5738
+msgctxt "plural state"
+msgid "Active"
+msgstr "Actifs"
+
+#: python/overview.py:5739
+msgctxt "alternate wording"
+msgid "Unavailable"
+msgstr "Indisponibles"
+
+#: python/overview.py:5739
+msgctxt "plural state"
+msgid "Disabled"
+msgstr "Désactivés"
+
+#: python/overview.py:5746
+msgid "When Scout is turned off, the driver restores EQ and Smart Volume."
+msgstr "À la sortie de Scout, le pilote restaure l’EQ et Smart Volume."
+
+#: python/overview.py:5750
+msgid "Selected card"
+msgstr "Carte sélectionnée"
+
+#: python/overview.py:5752
+msgid "Manufacturer feature"
+msgstr "Fonction constructeur"
+
+#: python/overview.py:5752
+msgid "Documented"
+msgstr "Documentée"
+
+#: python/overview.py:5753
+msgid "Linux support"
+msgstr "Support Linux"
+
+#: python/overview.py:5753
+msgid "ALSA control observed"
+msgstr "Contrôle ALSA relevé"
+
+#: python/overview.py:5756
+msgid "Creative references"
+msgstr "Références Creative"
+
+#: python/overview.py:5761
+msgid "Product guide"
+msgstr "Guide du produit"
+
+#: python/overview.py:5765
+msgid "Sound Blaster Command guide"
+msgstr "Guide Sound Blaster Command"
+
+#: python/overview.py:5806
+msgid "Search help"
+msgstr "Rechercher dans l’aide"
+
+#: python/overview.py:5807
+msgid "E.g. Direct, 48 V, game profile, AE-7"
+msgstr "Ex. Direct, 48 V, profil de jeu, AE-7"
+
+#: python/overview.py:5812
+msgid "Clear search"
+msgstr "Effacer la recherche"
+
+#: python/overview.py:5833
+msgid "Open related tab"
+msgstr "Ouvrir l’onglet associé"
+
+#: python/overview.py:5838
+msgid "Tab unavailable"
+msgstr "Onglet indisponible"
+
+#: python/overview.py:5850
+msgid "Help is available offline, even without a card."
+msgstr "Guide disponible hors connexion, y compris sans carte."
+
+#: python/overview.py:5864
+#, python-brace-format
+msgid "{count} topic available"
+msgid_plural "{count} topics available"
+msgstr[0] "{count} rubrique disponible"
+msgstr[1] "{count} rubriques disponibles"
+
+#: python/overview.py:5865
+msgid "No topics match this search."
+msgstr "Aucune rubrique ne correspond à cette recherche."
+
+#: python/overview.py:5876
+msgid "Encoding control is not integrated for AE-7."
+msgstr "Commande d’encodage non intégrée pour l’AE-7."
+
+#: python/overview.py:5877
+msgid "Encoding capability is not confirmed."
+msgstr "Capacité d’encodage non confirmée."
+
+#: python/overview.py:5880
+msgid "No confirmed route"
+msgstr "Aucune route confirmée"
+
+#: python/overview.py:5882
+msgid "Encoded stream"
+msgstr "Flux encodé"
+
+#: python/overview.py:5882
+msgid "No output"
+msgstr "Aucune émission"
+
+#: python/overview.py:5883
+msgid "S/PDIF optical output"
+msgstr "Sortie optique S/PDIF"
+
+#: python/overview.py:5895
+msgid "Invalid preferences format"
+msgstr "Format des préférences invalide"
+
+#: python/overview.py:5912
+msgid "Could not read Open Blaster preferences."
+msgstr "Préférences Open Blaster illisibles."
+
+#: python/overview.py:5931
+msgid "Could not save Open Blaster preferences."
+msgstr "Enregistrement des préférences Open Blaster impossible."
+
+#: python/overview.py:5961
+msgid ""
+"Apply is unavailable: rate and quantum controls are unverified on PCM 1."
+msgstr ""
+"Appliquer indisponible : commande de fréquence et de quantum non qualifiée "
+"sur PCM 1."
+
+#: python/overview.py:5963
+msgid " External or inherited override preserved."
+msgstr " Forçage externe ou hérité conservé."
+
+#: python/overview.py:5966
+msgid "Persistent configuration unavailable."
+msgstr "Configuration permanente indisponible."
+
+#: python/overview.py:5970
+msgid "Authorization needs renewal"
+msgstr "Autorisation à renouveler"
+
+#: python/overview.py:5971
+msgid "Persistent management authorized"
+msgstr "Gestion persistante autorisée"
+
+#: python/overview.py:5971
+msgid "Management disabled"
+msgstr "Gestion désactivée"
+
+#: python/overview.py:5974
+#, python-brace-format
+msgid "{state} · clock unconfirmed"
+msgstr "{state} · horloge non confirmée"
+
+#: python/overview.py:5976
+msgid "Authorization revoked · file removal still pending"
+msgstr "Autorisation révoquée · retrait du fichier à reprendre"
+
+#: python/overview.py:5978
+msgid " · change needs confirmation"
+msgstr " · modification à confirmer"
+
+#: python/overview.py:5979
+#, python-brace-format
+msgid "forced {quantum}"
+msgstr "forcé {quantum}"
+
+#: python/overview.py:5980
+msgid "not observed"
+msgstr "non relevé"
+
+#: python/overview.py:5981
+#, python-brace-format
+msgid "{mode} · limit {rate} · quantum {quantum}"
+msgstr "{mode} · plafond {rate} · quantum {quantum}"
+
+#: python/overview.py:5981
+msgid "Unknown mode"
+msgstr "Mode inconnu"
+
+#: python/overview.py:5983
+msgid "Conflicting configuration · file retained"
+msgstr "Configuration concurrente · fichier conservé"
+
+#: python/overview.py:5986
+#, python-brace-format
+msgid "External or inherited override · {rate} Hz · quantum {quantum}"
+msgstr "Forçage externe ou hérité · {rate} Hz · quantum {quantum}"
+
+#: python/overview.py:5989
+msgid "Values match the saved authorization · source unverified."
+msgstr "Valeurs conformes à l’autorisation mémorisée · origine non prouvée."
+
+#: python/overview.py:5991
+#, python-brace-format
+msgid "One-time override needs confirmation · {rate} Hz · quantum {quantum}"
+msgstr "Remplacement ponctuel à confirmer · {rate} Hz · quantum {quantum}"
+
+#: python/overview.py:5993
+msgid "PCM 0 route or clock revision unconfirmed."
+msgstr "Route PCM 0 ou révision de l’horloge non confirmée."
+
+#: python/overview.py:5995
+msgid "Choose different compatible values that preserve the existing override."
+msgstr ""
+"Choisissez des valeurs compatibles différentes sans libérer un forçage "
+"existant."
+
+#: python/overview.py:5997
+msgid "Route or clock unconfirmed"
+msgstr "Route ou horloge non confirmée"
+
+#: python/overview.py:6001
+msgid "Observed setting"
+msgstr "Réglage relu"
+
+#: python/overview.py:6001
+msgid "Suggested setting"
+msgstr "Proposition"
+
+#: python/overview.py:6004
+msgid " when PipeWire next starts"
+msgstr " au prochain démarrage de PipeWire"
+
+#: python/overview.py:6006
+msgid " · needs confirmation"
+msgstr " · à confirmer"
+
+#: python/overview.py:6009
+msgid "Setting incompatible with the current graph"
+msgstr "Réglage incompatible avec le graphe actuel"
+
+#: python/overview.py:6015
+msgid ""
+"These settings affect the entire PipeWire graph. They may interrupt or "
+"change audio for other applications and devices.\n"
+"\n"
+msgstr ""
+"Ces réglages concernent tout le graphe PipeWire. Ils peuvent interrompre ou "
+"modifier le son des autres applications et périphériques audio.\n"
+"\n"
+
+#: python/overview.py:6017
+msgid ""
+"Revoke restoration for this card. Only overrides still owned by Open Blaster "
+"will be released."
+msgstr ""
+"Révoquer la restauration pour cette carte. Seuls les forçages encore détenus "
+"seront libérés."
+
+#: python/overview.py:6019
+msgid " Overrides will stay as they are."
+msgstr " Aucun forçage ne sera modifié."
+
+#: python/overview.py:6023
+msgid " The Open Blaster rate list will be removed if no other card uses it."
+msgstr ""
+" La liste Open Blaster sera retirée si aucune autre carte ne l’utilise."
+
+#: python/overview.py:6025
+#, python-brace-format
+msgid ""
+"ZxR · {address} · {mode} · {output}\n"
+"Request · {rate} Hz · quantum {quantum}\n"
+"Persistent authorization for this card and these values. The settings are "
+"restored at startup and after PipeWire restarts if the output, mode and "
+"clock permit it."
+msgstr ""
+"ZxR · {address} · {mode} · {output}\n"
+"Demande · {rate} Hz · quantum {quantum}\n"
+"Autorisation persistante pour cette carte et ces valeurs. Restauration au "
+"lancement et après redémarrage de PipeWire si la sortie, le mode et "
+"l’horloge le permettent."
+
+#: python/overview.py:6035
+#, python-brace-format
+msgid ""
+"\n"
+"The effective sample rate is limited to {rate}."
+msgstr ""
+"\n"
+"La fréquence applicable est limitée à {rate}."
+
+#: python/overview.py:6037
+#, python-brace-format
+msgid ""
+"\n"
+"At 192 kHz, the minimum quantum is {quantum} samples."
+msgstr ""
+"\n"
+"À 192 kHz, le quantum minimal est de {quantum} échantillons."
+
+#: python/overview.py:6039
+msgid ""
+"\n"
+"Create 90-openblaster-rates.conf to allow 44.1 / 48 / 88.2 / 96 / 192 kHz."
+msgstr ""
+"\n"
+"Créer 90-openblaster-rates.conf pour autoriser 44,1 / 48 / 88,2 / 96 / 192 "
+"kHz."
+
+#: python/overview.py:6041
+msgid ""
+"\n"
+"Persistent rate list preserved."
+msgstr ""
+"\n"
+"Liste permanente des fréquences conservée."
+
+#: python/overview.py:6043
+msgid ""
+"\n"
+"This setting will apply when PipeWire next starts."
+msgstr ""
+"\n"
+"Application différée au prochain démarrage de PipeWire."
+
+#: python/overview.py:6048
+msgid ""
+"\n"
+"0 lets PipeWire decide."
+msgstr ""
+"\n"
+"0 laisse PipeWire décider."
+
+#: python/overview.py:6070
+msgid "Revoke persistent management"
+msgstr "Révoquer la gestion persistante"
+
+#: python/overview.py:6109 python/overview.py:6131 python/overview.py:6173
+msgid "Automatic"
+msgstr "Automatique"
+
+#: python/overview.py:6110
+msgid "Fixed"
+msgstr "Fixe"
+
+#: python/overview.py:6125 python/overview.py:6126
+msgid "Requested sample rate"
+msgstr "Fréquence demandée"
+
+#: python/overview.py:6129 python/overview.py:6130
+msgid "Requested quantum"
+msgstr "Quantum demandé"
+
+#: python/overview.py:6134
+msgid "Apply…"
+msgstr "Appliquer…"
+
+#: python/overview.py:6134
+msgid "Session setting"
+msgstr "Réglage de session"
+
+#: python/overview.py:6142
+msgid "Revoke…"
+msgstr "Révoquer…"
+
+#: python/overview.py:6142
+msgid "Clear selection"
+msgstr "Effacer le choix"
+
+#: python/overview.py:6162
+#, python-brace-format
+msgid ""
+"External override or override inherited from a previous session. {clock}"
+msgstr "Forçage externe ou hérité d’une session précédente. {clock}"
+
+#: python/overview.py:6164
+msgid "DSP waiting · no shared sample rate confirmed with the graph."
+msgstr "DSP en attente · aucune fréquence commune confirmée avec le graphe."
+
+#: python/overview.py:6168
+msgid "No preference saved. PipeWire keeps the session setting."
+msgstr "Aucune préférence enregistrée. PipeWire garde le réglage de session."
+
+#: python/overview.py:6169
+msgid ""
+"Preference saved · no suggested setting for the current graph or profile."
+msgstr ""
+"Préférence mémorisée · proposition indisponible pour le graphe ou le profil "
+"actuel."
+
+#: python/overview.py:6172
+msgid "The suggested setting is already active in PipeWire."
+msgstr "Réglage proposé déjà observé dans PipeWire."
+
+#: python/overview.py:6175
+#, python-brace-format
+msgid ""
+"Suggested setting: {rate}. Clock control is authorized for this session."
+msgstr ""
+"Réglage proposé : {rate}. Pilotage de l’horloge autorisé pour cette session."
+
+#: python/overview.py:6176
+#, python-brace-format
+msgid ""
+"Suggested setting: {rate}. Clock control requires authorization for this "
+"session."
+msgstr ""
+"Réglage proposé : {rate}. Pilotage de l’horloge à autoriser pour cette "
+"session."
+
+#: python/overview.py:6184
+msgid "Suggested PipeWire setting"
+msgstr "Réglage proposé pour PipeWire"
+
+#: python/overview.py:6198
+#, python-brace-format
+msgid ""
+"This authorization applies to this output for the current Open Blaster "
+"session. Rate and quantum changes affect the entire PipeWire graph, "
+"including other streams and devices.\n"
+"\n"
+"clock.force-rate: {old_rate} → {rate}\n"
+"clock.force-quantum: {old_quantum} → {quantum}\n"
+"\n"
+"0 lets PipeWire decide. The list of allowed sample rates is preserved."
+msgstr ""
+"L’autorisation vaut pour cette sortie dans la session Open Blaster en cours. "
+"Les changements de fréquence et de quantum concernent tout le graphe "
+"PipeWire, y compris les autres flux et périphériques.\n"
+"\n"
+"clock.force-rate : {old_rate} → {rate}\n"
+"clock.force-quantum : {old_quantum} → {quantum}\n"
+"\n"
+"0 laisse PipeWire décider. La liste des fréquences autorisées reste intacte."
+
+#: python/overview.py:6211
+msgid ""
+"\n"
+"\n"
+"DSP or SBX activation is waiting for a compatible PCM."
+msgstr ""
+"\n"
+"\n"
+"L’activation du DSP ou de SBX attend un PCM compatible."
+
+#: python/overview.py:6213
+msgid ""
+" Authorizing here leaves the clock unchanged. Select DSP or SBX again to "
+"adjust the clock to the conditions observed at that time."
+msgstr ""
+" Autoriser ici ne change pas l’horloge. Sélectionne à nouveau DSP ou SBX "
+"pour adapter l’horloge aux conditions relues à ce moment."
+
+#: python/overview.py:6215
+msgid " Also select Automatic or a fixed sample rate in Playback."
+msgstr " Choisis aussi Automatique ou une fréquence fixe dans Lecture."
+
+#: python/overview.py:6222
+msgid "Authorize for this session"
+msgstr "Autoriser pour cette session"
+
+#: python/overview.py:6226
+msgid "Replace the current override once?"
+msgstr "Remplacer le forçage actuel pour cette fois ?"
+
+#: python/overview.py:6227
+msgid "Replace once"
+msgstr "Remplacer une fois"
+
+#: python/overview.py:6228
+#, python-brace-format
+msgid ""
+"This instance does not own the external or inherited override. The change "
+"affects the entire PipeWire graph and may interrupt other streams.\n"
+"\n"
+"Forced sample rate · {old_rate} → {rate} Hz\n"
+"Forced quantum · {old_quantum} → {quantum}\n"
+"\n"
+"This change is temporary. Existing authorizations are preserved."
+msgstr ""
+"Ce forçage externe ou hérité n’appartient pas à cette instance. Le "
+"changement concerne tout le graphe PipeWire et peut interrompre les autres "
+"flux.\n"
+"\n"
+"Fréquence forcée · {old_rate} → {rate} Hz\n"
+"Quantum forcé · {old_quantum} → {quantum}\n"
+"\n"
+"Aucune mémorisation ni restauration automatique de ce changement. Les "
+"autorisations existantes restent inchangées."
+
+#: python/overview.py:6241
+msgid "Revoke"
+msgstr "Révoquer"
+
+#: python/overview.py:6241
+msgid "Authorize and save"
+msgstr "Autoriser et mémoriser"
+
+#: python/overview.py:6275
+msgid "Close"
+msgstr "Fermer"
+
+#: python/overview.py:6295
+msgid ""
+"The session’s reference or forced sample rate. Each output may negotiate a "
+"different format."
+msgstr ""
+"Fréquence de référence ou forcée de la session. Chaque sortie peut négocier "
+"un autre format."
+
+#: python/overview.py:6298 python/overview.py:6299
+msgid "Preferred quantum"
+msgstr "Quantum préféré"
+
+#: python/overview.py:6300
+#, python-brace-format
+msgid "{count} samples"
+msgstr "{count} échantillons"
+
+#: python/overview.py:6300
+msgid "Let PipeWire decide"
+msgstr "PipeWire décide"
+
+#: python/overview.py:6305 python/overview.py:6309
+msgid "Suggest the sample rate at startup"
+msgstr "Proposer la fréquence au démarrage"
+
+#: python/overview.py:6336 python/overview.py:6363
+msgid "Could not save preferences."
+msgstr "Enregistrement des préférences impossible."
+
+#: python/overview.py:6355 python/overview.py:6365
+msgid "Language"
+msgstr "Langue"
+
+#: python/overview.py:6359
+msgid "Restart Open Blaster to apply the language."
+msgstr "Redémarrez Open Blaster pour appliquer la langue."
+
+#: python/overview.py:6388
+msgid "Open Blaster, a Creative audio interface"
+msgstr "Open Blaster, interface audio Creative"
+
+#: python/overview.py:6389
+msgid "show a simulated sound card and audio session (AE-9 by default)"
+msgstr "afficher une carte et une session audio simulées (AE-9 par défaut)"
+
+#: python/overview.py:6390
+msgid "print the audio snapshot as JSON"
+msgstr "imprimer le relevé en JSON"
+
+#: python/overview.py:6391
+msgid "enable detailed audio logging"
+msgstr "afficher les journaux audio détaillés"
+
+#: python/overview.py
+msgid "Simulated card"
+msgstr "Carte simulée"
+
+#: python/overview.py
+msgid "Simulated default output"
+msgstr "Sortie par défaut simulée"
+
+#: python/overview.py
+msgid "Changes in demonstration mode are temporary."
+msgstr "Les changements en mode démo sont temporaires."
+
+#: python/overview.py:6407
+msgid "No GTK4 display available."
+msgstr "Aucun affichage GTK4 disponible."
+
+#: python/audio.py:1308
+msgid "Request canceled: the input or stream is no longer confirmed."
+msgstr "Consigne annulée : l’entrée ou le flux n’est plus confirmé."
+
+#: python/audio.py:1326
+msgid "Setting unavailable on this mixer strip."
+msgstr "Réglage indisponible sur cette tranche."
+
+#: python/audio.py:1336
+msgid "The level, mute state, or target changed in the meantime."
+msgstr "Le niveau, la sourdine ou la cible a changé entre-temps."
+
+#: python/audio.py:1346
+msgid "The target changed after the command was sent. Result unknown."
+msgstr "La cible a changé après l’envoi. Résultat inconnu."
+
+#: python/audio.py:1350
+msgid "The observed level or mute state differs from the expected values."
+msgstr "Le niveau ou la sourdine relus diffèrent des valeurs attendues."
+
+#: python/audio.py:1362
+msgid "Audio connection unconfirmed."
+msgstr "Connexion audio non confirmée."
+
+#: python/audio.py:1369
+msgid "AE-7 route unconfirmed."
+msgstr "Route AE-7 non confirmée."
+
+#: python/audio.py:1375
+msgid "The card, route or setting changed before the ALSA command."
+msgstr "La carte, la route ou le réglage a changé avant l’envoi ALSA."
+
+#: python/audio.py:1400
+msgid "ALSA control unavailable."
+msgstr "Contrôle ALSA indisponible."
+
+#: python/audio.py:1431 python/audio.py:1445
+msgid "The target or ALSA setting changed in the meantime."
+msgstr "La cible ou le réglage ALSA a changé entre-temps."
+
+#: python/audio.py:1433 python/audio.py:1635
+msgid "Request canceled: the card changed."
+msgstr "Consigne annulée : la carte a changé."
+
+#: python/audio.py:1437
+msgid "The ALSA control changed or is unavailable."
+msgstr "Le contrôle ALSA a changé ou est indisponible."
+
+#: python/audio.py:1439
+msgid "The ALSA port changed before the command was sent."
+msgstr "Le port ALSA a changé avant l’envoi."
+
+#: python/audio.py:1447
+msgid "The ALSA output changed in the meantime."
+msgstr "La sortie ALSA a changé entre-temps."
+
+#: python/audio.py:1462
+msgid "ALSA write refused."
+msgstr "Écriture ALSA refusée."
+
+#: python/audio.py:1467
+msgid "The target changed after the command was sent. Command unconfirmed."
+msgstr "La cible a changé après l’envoi. Commande non confirmée."
+
+#: python/audio.py:1469
+msgid "The observed ALSA value differs from the request."
+msgstr "La valeur ALSA relue diffère de la consigne."
+
+#: python/audio.py:1539 python/audio.py:1833 python/audio.py:3328
+msgid "Request canceled: the output changed or is no longer confirmed."
+msgstr "Consigne annulée : la sortie a changé ou n’est plus confirmée."
+
+#: python/audio.py:1541 python/audio.py:1557
+msgid "Level control unavailable."
+msgstr "Commande de niveau indisponible."
+
+#: python/audio.py:1566
+msgid "Request canceled: the ACM microphone is no longer confirmed."
+msgstr "Consigne annulée : le micro ACM n’est plus confirmé."
+
+#: python/audio.py:1592 python/audio.py:1630
+msgid "Microphone setting unavailable."
+msgstr "Réglage micro indisponible."
+
+#: python/audio.py:1627
+msgid "Request canceled: the input is no longer confirmed."
+msgstr "Consigne annulée : l’entrée n’est plus confirmée."
+
+#: python/audio.py:1641
+msgid "The microphone setting changed in the meantime."
+msgstr "Le réglage micro a changé entre-temps."
+
+#: python/audio.py:1653
+msgid "Microphone control write refused."
+msgstr "Écriture du contrôle micro refusée."
+
+#: python/audio.py:1655
+msgid "Setting unavailable for this input."
+msgstr "Réglage indisponible sur cette entrée."
+
+#: python/audio.py:1660
+msgid "The input changed during adjustment."
+msgstr "L’entrée a changé pendant le réglage."
+
+#: python/audio.py:1667
+msgid "The requested value could not be confirmed."
+msgstr "La valeur demandée n’a pas été confirmée."
+
+#: python/audio.py:1805
+msgid "Write unavailable: PipeWire connection or identity unconfirmed."
+msgstr "Écriture indisponible : transport ou identité PipeWire non confirmé."
+
+#: python/audio.py:1813
+msgid "Request canceled: the route, profile or setting changed."
+msgstr "Consigne annulée : la route, le profil ou le réglage a changé."
+
+#: python/audio.py:1865
+msgid "Control unavailable for this output."
+msgstr "Commande indisponible sur cette sortie."
+
+#: python/audio.py:1878
+msgid "The output changed during adjustment. Check the displayed value."
+msgstr "La sortie a changé pendant le réglage. Vérifiez la valeur affichée."
+
+#: python/audio.py:1881
+msgid "The observed volume differs from the request."
+msgstr "La valeur de volume relue diffère de la consigne."
+
+#: python/audio.py:1885
+msgid "PipeWire did not confirm the requested balance."
+msgstr "La balance demandée n’a pas été confirmée par PipeWire."
+
+#: python/audio.py:1887
+msgid "Volume or mute changed while adjusting balance."
+msgstr "Le volume ou la sourdine a changé pendant le réglage de balance."
+
+#: python/audio.py:1890
+msgid ""
+"The RCA software mute or observed gains differ from the expected values."
+msgstr ""
+"La sourdine logicielle RCA ou les gains relus diffèrent des valeurs "
+"attendues."
+
+#: python/audio.py:1892
+msgid "The requested mute state could not be confirmed."
+msgstr "La sourdine demandée n’a pas été confirmée."
+
+#: python/audio.py:2129
+msgid "PipeWire target or clock unconfirmed."
+msgstr "Cible ou horloge PipeWire non confirmée."
+
+#: python/audio.py:2133
+msgid "PipeWire clock changed concurrently."
+msgstr "Modification concurrente de l’horloge PipeWire."
+
+#: python/audio.py:2143
+msgid "The PipeWire clock changed since the last Open Blaster adjustment."
+msgstr "L’horloge PipeWire a changé depuis le dernier réglage Open Blaster."
+
+#: python/audio.py:2145
+msgid "A sample rate or quantum is forced outside Open Blaster."
+msgstr "Une fréquence ou un quantum est imposé hors d’Open Blaster."
+
+#: python/audio.py:2163
+msgid "PipeWire clock unavailable."
+msgstr "Horloge PipeWire indisponible."
+
+#: python/audio.py:2164
+#, python-brace-format
+msgid "Clock read back · forced rate {rate} Hz · forced quantum {quantum}."
+msgstr "Horloge relue · débit forcé {rate} Hz · quantum forcé {quantum}."
+
+#: python/audio.py:2216
+msgid ""
+"Capabilities, profile or requested Direct mode changed before the write."
+msgstr "Capacités, profil ou consigne Direct modifiés avant l’écriture."
+
+#: python/audio.py:2225
+msgid "Clock write unconfirmed or changed concurrently."
+msgstr "Écriture de l’horloge non confirmée ou modification concurrente."
+
+#: python/audio.py:2248
+msgid "The ZxR mode or port changed during adjustment."
+msgstr "Le mode ou le port ZxR a changé pendant le réglage."
+
+#: python/audio.py:2250
+msgid "The requested Direct mode changed during the sample rate adjustment."
+msgstr "La consigne Direct a changé pendant le réglage de fréquence."
+
+#: python/audio.py:2270
+msgid "unavailable"
+msgstr "indisponible"
+
+#: python/audio.py:2362
+msgid "Replacing the override once requires separate confirmation."
+msgstr ""
+"Le remplacement ponctuel du forçage nécessite une confirmation distincte."
+
+#: python/audio.py:2367
+msgid "Conflicting PipeWire configuration or missing authorization."
+msgstr "Configuration PipeWire concurrente ou autorisation absente."
+
+#: python/audio.py:2375
+msgid ""
+"Authorization revoked. The clock was left as it was because ownership was "
+"unconfirmed."
+msgstr ""
+"Autorisation révoquée. Horloge laissée intacte faute de propriété confirmée."
+
+#: python/audio.py:2388
+msgid "The current graph does not allow this sample rate."
+msgstr "Fréquence non autorisée par le graphe actuel."
+
+#: python/audio.py:2389
+msgid "Preference saved. Waiting for PipeWire to next start."
+msgstr "Préférence enregistrée. En attente du prochain démarrage de PipeWire."
+
+#: python/audio.py:2402
+msgid "One-time override confirmed. Persistent authorizations are unchanged."
+msgstr "Remplacement ponctuel confirmé. Autorisations persistantes inchangées."
+
+#: python/audio.py:2406
+msgid "Closing."
+msgstr "Fermeture en cours."
+
+#: python/audio.py:2417
+msgid "Authorization revoked. "
+msgstr "Autorisation révoquée. "
+
+#: python/audio.py:2419
+msgid "Local revocation unconfirmed. "
+msgstr "Révocation locale non confirmée. "
+
+#: python/audio.py:2422
+#, python-brace-format
+msgid ""
+"{status}Adjustment interrupted; settings may have been partially applied. "
+"{error} {clock}"
+msgstr "{status}Réglage interrompu, état partiel possible. {error} {clock}"
+
+#: python/audio.py:2432 python/audio.py:2445
+msgid "Sample rate adjustment unavailable for this output."
+msgstr "Réglage de fréquence indisponible sur cette sortie."
+
+#: python/audio.py:2440
+msgid "The clock changed since confirmation. The session setting is preserved."
+msgstr ""
+"Horloge modifiée depuis la confirmation. Le réglage de session est conservé."
+
+#: python/audio.py:2455
+#, python-brace-format
+msgid ""
+"Adjustment interrupted; settings may have been partially applied. {error} "
+"{clock}"
+msgstr "Réglage interrompu, état partiel possible. {error} {clock}"
+
+#: python/audio.py:2476
+msgid "Direct enabled in ALSA"
+msgstr "Direct activé dans ALSA"
+
+#: python/audio.py:2476
+msgid "Direct off in ALSA"
+msgstr "Direct coupé dans ALSA"
+
+#: python/audio.py:2478
+msgid " · SBX state unknown"
+msgstr " · état SBX inconnu"
+
+#: python/audio.py:2479
+msgid " · SBX enabled"
+msgstr " · SBX activé"
+
+#: python/audio.py:2479
+msgid " · SBX off"
+msgstr " · SBX coupé"
+
+#: python/audio.py:2480
+#, python-brace-format
+msgid "{state} · effective path unconfirmed"
+msgstr "{state} · chemin effectif non confirmé"
+
+#: python/audio.py:2485
+msgid "DSP · SBX state unknown"
+msgstr "DSP · état SBX inconnu"
+
+#: python/audio.py:2492
+msgid "Direct requested · effective path unconfirmed"
+msgstr "Direct demandé · chemin effectif non confirmé"
+
+#: python/audio.py:2537
+#, python-brace-format
+msgid ""
+"Switch interrupted; changes may have been partially applied: {error} {clock}"
+msgstr "Bascule interrompue, état partiel possible : {error} {clock}"
+
+#: python/audio.py:2556
+msgid "Return to Speakers on PCM 0 needs confirmation."
+msgstr "Retour sur Enceintes PCM 0 à confirmer."
+
+#: python/audio.py:2559
+msgid ""
+"Direct on speakers requires confirmation of the RCA Direct profile · PCM 1."
+msgstr ""
+"Direct sur enceintes nécessite la confirmation du profil RCA Direct · PCM 1."
+
+#: python/audio.py:2561
+msgid "ZxR switching unavailable for this output."
+msgstr "Bascule ZxR indisponible sur cette sortie."
+
+#: python/audio.py:2566
+msgid ""
+"Select and confirm a sample rate of 96 kHz or less before leaving Direct."
+msgstr ""
+"Choisissez et confirmez une fréquence de 96 kHz au plus avant de quitter "
+"Direct."
+
+#: python/audio.py:2568
+msgid "Requested value already observed · PCM 0 path unconfirmed."
+msgstr "Consigne déjà relue · chemin PCM 0 non confirmé."
+
+#: python/audio.py:2575
+msgid "Switch canceled: PCM 0 and active stereo links are unconfirmed."
+msgstr "Bascule annulée : PCM 0 et liens stéréo actifs non confirmés."
+
+#: python/audio.py:2579
+msgid "Switch canceled: ALSA port unconfirmed."
+msgstr "Bascule annulée : port ALSA non confirmé."
+
+#: python/audio.py:2595
+msgid "Direct read back · headphone selection unconfirmed."
+msgstr "Direct relu · sélection casque non confirmée."
+
+#: python/audio.py:2599
+#, python-brace-format
+msgid "Direct read back · headphone selection unconfirmed. {error}"
+msgstr "Direct relu · sélection casque non confirmée. {error}"
+
+#: python/audio.py:2610 python/audio.py:2717
+msgid "Switch interrupted: closing."
+msgstr "Bascule interrompue : fermeture en cours."
+
+#: python/audio.py:2614
+msgid "ALSA command read back · target changed while resuming."
+msgstr "Commande ALSA relue · cible modifiée pendant la reprise."
+
+#: python/audio.py:2624
+msgid "ALSA command read back · PCM restart unconfirmed."
+msgstr "Commande ALSA relue · redémarrage du PCM non confirmé."
+
+#: python/audio.py:2630
+msgid "PCM reopened and restarted · "
+msgstr "PCM rouvert puis redémarré · "
+
+#: python/audio.py:2630
+msgid "PCM restarted · "
+msgstr "PCM redémarré · "
+
+#: python/audio.py:2632
+msgid "stream replaced · "
+msgstr "flux remplacé · "
+
+#: python/audio.py:2636
+msgid "Output read back · SBX master became unavailable."
+msgstr "Sortie relue · maître SBX devenu indisponible."
+
+#: python/audio.py:2640
+#, python-brace-format
+msgid "ALSA command read back · {state}SBX master preserved."
+msgstr "Commande ALSA relue · {state}maître SBX conservé."
+
+#: python/audio.py:2653
+#, python-brace-format
+msgid "Output read back · SBX master unconfirmed. {error}"
+msgstr "Sortie relue · maître SBX non confirmé. {error}"
+
+#: python/audio.py:2657
+msgid "SBX master read back · PCM or stream continuity unconfirmed."
+msgstr "Maître SBX relu · continuité du PCM ou du flux non confirmée."
+
+#: python/audio.py:2658
+msgid "PCM still playing · "
+msgstr "PCM toujours en lecture · "
+
+#: python/audio.py:2659
+#, python-brace-format
+msgid "ALSA command read back · {state}effective path not measured."
+msgstr "Commande ALSA relue · {state}chemin effectif non mesuré."
+
+#: python/audio.py:2666
+msgid "Switch canceled: AE-7 output or PipeWire connection unconfirmed."
+msgstr "Bascule annulée : sortie AE-7 ou connexion PipeWire non confirmée."
+
+#: python/audio.py:2668
+msgid "Switch unavailable: check the Direct switch, SBX master and Scout."
+msgstr ""
+"Bascule indisponible : vérifiez le commutateur Direct, le maître SBX et "
+"Scout."
+
+#: python/audio.py:2674
+msgid "Switch canceled: the card or session is unavailable."
+msgstr "Bascule annulée : carte ou session indisponible."
+
+#: python/audio.py:2686
+msgid "Rate adaptation unavailable: stereo PCM unconfirmed."
+msgstr "Adaptation de fréquence indisponible : PCM stéréo non confirmé."
+
+#: python/audio.py:2712
+msgid "The output changed during the switch."
+msgstr "La sortie a changé pendant la bascule."
+
+#: python/audio.py:2715
+msgid "The Direct switch changed during the transition."
+msgstr "Le commutateur Direct a changé pendant la bascule."
+
+#: python/audio.py:2728
+msgid "Direct reported by ALSA · DAC confirmation unavailable."
+msgstr "Direct signalé par ALSA · confirmation du DAC indisponible."
+
+#: python/audio.py:2732
+#, python-brace-format
+msgid ""
+"{mode} requested · observed path: {path}. The driver is waiting for a "
+"compatible PCM to be prepared."
+msgstr ""
+"{mode} demandé · chemin observé : {path}. Le pilote attend la préparation "
+"d’un PCM compatible."
+
+#: python/audio.py:2736
+#, python-brace-format
+msgid ""
+"{mode} requested · switch read back, effective path unconfirmed. The driver "
+"did not report the switch."
+msgstr ""
+"{mode} demandé · commutateur relu, chemin effectif non confirmé. Le pilote "
+"n’a pas signalé la bascule."
+
+#: python/audio.py:2755
+msgid "The output changed during the SBX adjustment."
+msgstr "La sortie a changé pendant le réglage de SBX."
+
+#: python/audio.py:2761
+#, python-brace-format
+msgid ""
+"{mode} requested · the driver did not confirm the processed path and SBX "
+"master."
+msgstr ""
+"{mode} demandé · le pilote n’a pas confirmé le chemin traité et le maître "
+"SBX."
+
+#: python/audio.py:2898
+msgid "Profile incompatible with the mode or output."
+msgstr "Profil incompatible avec le mode ou la sortie."
+
+#: python/audio.py:2900
+msgid "Profile canceled: the card became unavailable."
+msgstr "Profil annulé : carte devenue indisponible."
+
+#: python/audio.py:2904
+#, python-brace-format
+msgid "Profile partially applied · {count} write(s)."
+msgstr "Profil partiellement appliqué · {count} envoi(s)."
+
+#: python/audio.py:2905 python/audio.py:2948
+msgid "Profile interrupted."
+msgstr "Profil interrompu."
+
+#: python/audio.py:2917
+msgid "Profile canceled: the settings changed."
+msgstr "Profil annulé : les réglages ont changé."
+
+#: python/audio.py:2924
+msgid "A control became unavailable."
+msgstr "Un contrôle est devenu indisponible."
+
+#: python/audio.py:2938
+msgid "The requested value remains unconfirmed."
+msgstr "La valeur envoyée reste non confirmée."
+
+#: python/audio.py:2945
+msgid "Check the observed values."
+msgstr "Vérifiez les valeurs relues."
+
+#: python/audio.py:2948
+msgid "Profile partially confirmed."
+msgstr "Profil partiellement confirmé."
+
+#: python/audio.py:2949
+#, python-brace-format
+msgid "{progress} The output changed while applying the profile."
+msgstr "{progress} La sortie a changé pendant l’application du profil."
+
+#: python/audio.py:2952
+msgid "Only part of the SBX profile was confirmed."
+msgstr "Le profil SBX n’a été confirmé que partiellement."
+
+#: python/audio.py:2994
+msgid "ALSA write canceled: a single matching target could not be confirmed."
+msgstr "Écriture ALSA annulée : cible unique et concordante non confirmée."
+
+#: python/audio.py:3012
+msgid "ALSA SBX write canceled: the DSP path is no longer confirmed."
+msgstr "Écriture ALSA SBX annulée : le chemin DSP n’est plus confirmé."
+
+#: python/audio.py:3043
+msgid "ZxR setting became unavailable."
+msgstr "Réglage ZxR devenu indisponible."
+
+#: python/audio.py:3078
+msgid ""
+"Scout read back as active · Smart Volume and equalizer readings incomplete."
+msgstr "Scout relu actif · relevé Smart Volume et égaliseur incomplet."
+
+#: python/audio.py:3082
+msgid ""
+"Scout read back as active · Smart Volume or the equalizer switch differs "
+"from the expected state."
+msgstr ""
+"Scout relu actif · état Smart Volume ou interrupteur de l’égaliseur "
+"différent de l’attendu."
+
+#: python/audio.py:3087
+msgid "Scout read back as off · pre-Scout values unavailable for comparison."
+msgstr ""
+"Scout relu arrêté · valeurs d’avant Scout indisponibles pour comparaison."
+
+#: python/audio.py:3089
+msgid ""
+"Scout read back as off · Smart Volume or equalizer values differ from their "
+"initial readings."
+msgstr ""
+"Scout relu arrêté · les valeurs Smart Volume ou égaliseur diffèrent du "
+"relevé initial."
+
+#: python/audio.py:3090
+msgid ""
+"Scout off · Smart Volume and equalizer returned to their initial values."
+msgstr ""
+"Scout arrêté · valeurs Smart Volume et égaliseur relues à leur valeur "
+"initiale."
+
+#: python/audio.py:3113
+msgid "PipeWire target unavailable."
+msgstr "Cible PipeWire indisponible."
+
+#: python/audio.py:3119
+msgid "Target, profile or level changed before the command was sent."
+msgstr "Cible, profil ou niveau modifié avant l’envoi."
+
+#: python/audio.py:3132
+msgid "S/PDIF volume unavailable or changed."
+msgstr "Volume S/PDIF indisponible ou modifié."
+
+#: python/audio.py:3145
+msgid "S/PDIF volume unconfirmed on the original target."
+msgstr "Volume S/PDIF non confirmé sur la cible initiale."
+
+msgid "S/PDIF mute unavailable or changed."
+msgstr "Sourdine S/PDIF indisponible ou modifiée."
+
+msgid "S/PDIF mute unconfirmed on the original target."
+msgstr "Sourdine S/PDIF non confirmée sur la cible initiale."
+
+msgid "This RCA Direct profile removes the S/PDIF output. "
+msgstr "Ce profil RCA Direct retire la sortie S/PDIF. "
+
+msgid "Select Mint’s RCA Direct stereo profile · PCM 1."
+msgstr "Sélectionner le profil stéréo RCA Direct de Mint · PCM 1."
+
+msgid "Forced sample rate incompatible with DSP ({rate} Hz). Confirm a compatible rate up to {limit} kHz."
+msgstr "Fréquence forcée incompatible avec le DSP ({rate} Hz). Validez une fréquence compatible jusqu’à {limit} kHz."
+
+msgid "Speakers layout: {rate} Hz read back, limit {limit} Hz. Confirm a compatible clock before switching."
+msgstr "Disposition des enceintes · {rate} Hz relus, limite {limit} Hz. Validez une horloge compatible avant la bascule."
+
+msgid "Confirm a quantum of at least {quantum} frames for {rate} Hz before switching."
+msgstr "Avant la bascule, validez un quantum d’au moins {quantum} trames pour {rate} Hz."
+
+msgid "Quantum readback unconfirmed at {rate} Hz. At least {quantum} frames are required."
+msgstr "Quantum relu non confirmé à {rate} Hz. Au moins {quantum} trames sont nécessaires."
+
+msgid "The speakers layout changed during the switch."
+msgstr "La disposition des enceintes a changé pendant la bascule."
+
+msgid "nominal {quantum}"
+msgstr "nominal {quantum}"
+
+msgid "Requested · {rate} · quantum {quantum}"
+msgstr "Demandé · {rate} · quantum {quantum}"
+
+msgid "PCM read back · {rate}"
+msgstr "PCM relu · {rate}"
+
+msgid "PipeWire quantum read back · {quantum}"
+msgstr "Quantum PipeWire relu · {quantum}"
+
+msgid "On PCM 1, adjust the override from the client that controls it."
+msgstr "Sur PCM 1, ajustez le forçage depuis le client qui le contrôle."
+
+#: python/audio.py:3155
+msgid "Output changed since confirmation."
+msgstr "Sortie modifiée depuis la confirmation."
+
+#: python/audio.py:3163
+msgid "Profile requested. "
+msgstr "Profil demandé. "
+
+#: python/audio.py:3170
+msgid "New S/PDIF node unconfirmed."
+msgstr "Nouveau nœud S/PDIF non confirmé."
+
+#: python/audio.py:3175
+msgid "Device or default output changed during the switch."
+msgstr "Périphérique ou défaut modifié pendant la bascule."
+
+#: python/audio.py:3180
+msgid "Analog port or capture changed during the switch."
+msgstr "Port analogique ou capture modifié pendant la bascule."
+
+#: python/audio.py:3203
+#, python-brace-format
+msgid "Target changed. Default read back: {output}. No port change requested."
+msgstr "Cible modifiée. Défaut relu : {output}. Aucun port demandé."
+
+#: python/audio.py:3204 python/audio.py:3227
+msgid "unconfirmed output"
+msgstr "non confirmé"
+
+#: python/audio.py:3209
+msgid "Analog default read back. "
+msgstr "Défaut analogique relu. "
+
+#: python/audio.py:3215
+msgid "Analog mode changed. No port change requested."
+msgstr "Mode analogique modifié, port non commandé."
+
+#: python/audio.py:3220
+#, python-brace-format
+msgid "{port} unavailable. Observed port: {observed}."
+msgstr "{port} indisponible. Port relu : {observed}."
+
+#: python/audio.py:3228
+#, python-brace-format
+msgid "Observed port: {port}. "
+msgstr "Port relu : {port}. "
+
+#: python/audio.py:3231
+msgid "PCM 0 target unverified. Port unchanged."
+msgstr "Cible PCM 0 non qualifiée, port inchangé."
+
+#: python/audio.py:3232
+msgid "Default output requested but unconfirmed by WirePlumber."
+msgstr "Défaut demandé mais non confirmé par WirePlumber."
+
+#: python/audio.py:3260
+msgid "The card changed during the switch."
+msgstr "Carte modifiée pendant la bascule."
+
+#: python/audio.py:3262
+msgid "The default output changed during the switch."
+msgstr "Sortie par défaut modifiée pendant la bascule."
+
+#: python/audio.py:3266
+msgid "The device was replaced during the switch."
+msgstr "Périphérique remplacé pendant la bascule."
+
+#: python/audio.py:3269
+msgid "The node or profile was replaced during the switch."
+msgstr "Nœud ou profil remplacé pendant la bascule."
+
+#: python/audio.py:3271
+msgid "The profile changed during the switch."
+msgstr "Profil modifié pendant la bascule."
+
+#: python/audio.py:3274
+msgid "The new profile or replacement node is unconfirmed."
+msgstr "Le nouveau profil ou le remplacement du nœud n’est pas confirmé."
+
+#: python/audio.py:3283
+msgid "Switch unconfirmed: check the profile, port and default output in Mint."
+msgstr ""
+"Bascule non confirmée : vérifier le profil, le port et la sortie par défaut "
+"dans Mint."
+
+#: python/audio.py:3290
+#, python-brace-format
+msgid "Return to PCM 0 incomplete. {error}"
+msgstr "Retour PCM 0 incomplet. {error}"
+
+#: python/audio.py:3294
+msgid "Speakers profile read back. Switch incomplete. "
+msgstr "Profil Enceintes relu, bascule incomplète. "
+
+#: python/audio.py:3298
+msgid "PCM 0 target replaced or unconfirmed."
+msgstr "Cible PCM 0 remplacée ou non confirmée."
+
+#: python/audio.py:3304
+msgid "The clock changed during the switch."
+msgstr "Horloge modifiée pendant la bascule."
+
+#: python/audio.py:3307
+msgid "SBX master changed or unconfirmed."
+msgstr "Maître SBX modifié ou non confirmé."
+
+#: python/audio.py:3311
+msgid "The SBX master control is unavailable on PCM 0."
+msgstr "Commande du maître SBX indisponible sur PCM 0."
+
+#: python/audio.py:3314
+#, python-brace-format
+msgid "{mode} unconfirmed."
+msgstr "{mode} non confirmé."
+
+#: python/audio.py:3323
+msgid "Switch canceled: the session changed since confirmation."
+msgstr "Bascule annulée : la session a changé depuis la confirmation."
+
+#: python/audio.py:3333 python/audio.py:3366
+msgid "Setting unavailable for this output."
+msgstr "Réglage indisponible sur cette sortie."
+
+#: python/audio.py:3336
+msgid "Mint profile change needs confirmation."
+msgstr "Changement de profil Mint à confirmer."
+
+#: python/audio.py:3351
+msgid "Flattening interrupted: a band changed."
+msgstr "Remise à plat interrompue : une bande a changé."
+
+#: python/audio.py:3354
+#, python-brace-format
+msgid "Partially flattened. {error}"
+msgstr "Remise à plat partielle. {error}"
+
+#: python/audio.py:3359
+msgid "SBX master unchanged: playback PCM is closed or unconfirmed."
+msgstr "Maître SBX non modifié : le PCM de lecture est fermé ou non confirmé."
+
+#: python/audio.py:3361
+msgid "SBX master unchanged: the DSP path or requested Direct mode changed."
+msgstr "Maître SBX non modifié : le chemin DSP ou la consigne Direct a changé."
+
+#: python/audio.py:3388
+msgid "Flattening interrupted. Bands show their observed values."
+msgstr "Remise à plat interrompue. Les bandes affichent leurs valeurs relues."
+
+#: python/audio.py:3389
+msgid "Command refused or output became unavailable."
+msgstr "Commande refusée ou sortie devenue indisponible."
+
+#: python/audio.py:3401
+msgid "The card changed during adjustment."
+msgstr "La carte a changé pendant le réglage."
+
+#: python/audio.py:3432
+msgid "The requested setting could not be confirmed."
+msgstr "Le réglage demandé n’a pas été confirmé."
+
+#: python/audio.py:3442
+msgid ""
+"Channel test unavailable: the stream destination could not be guaranteed."
+msgstr "Test de canal indisponible : destination du flux non garantie."
+
+#: python/audio_writer.py:148 python/audio_writer.py:197
+#: python/audio_writer.py:243
+msgid "Audio connection renewed. Request canceled."
+msgstr "Connexion audio renouvelée. Consigne annulée."
+
+#: python/audio_writer.py:203
+msgid "PipeWire identity refused. Request canceled."
+msgstr "Identité PipeWire refusée. Consigne annulée."
+
+#: python/audio_writer.py:229
+msgid "Command refused: PipeWire route, profile or permissions changed."
+msgstr "Envoi refusé : route, profil ou permissions PipeWire modifiés."
+
+#: python/audio_writer.py:236
+msgid "Result unknown: the server did not confirm the command."
+msgstr ""
+"Résultat inconnu : le serveur n’a pas confirmé le traitement de l’envoi."
+
+#: python/audio_writer.py:238
+#, python-brace-format
+msgid "Write refused by PipeWire ({error})."
+msgstr "Écriture refusée par PipeWire ({error})."
+
+#: python/audio_writer.py:247
+msgid "PipeWire target, profile or level changed before the ALSA write."
+msgstr "Cible, profil ou niveau PipeWire modifiés avant l’écriture ALSA."
+
+#: python/audio_writer.py:252
+msgid "Clock unconfirmed before the ALSA switch."
+msgstr "Horloge non confirmée avant la bascule ALSA."
+
+#: python/audio_writer.py:259
+msgid "Audio connection renewed or closed."
+msgstr "Connexion audio renouvelée ou fermée."
+
+#: python/audio_writer.py:288
+msgid "Output, profile or route changed before the command was sent."
+msgstr "Sortie, profil ou route modifiés avant l’envoi."
+
+#: python/audio_writer.py:289
+msgid "Clock changed before the command was sent."
+msgstr "Horloge modifiée avant l’envoi."
+
+#: python/audio_writer.py:298
+msgid "PipeWire setting monitoring unavailable."
+msgstr "Surveillance du réglage PipeWire indisponible."
+
+#: python/audio_writer.py:314
+msgid "Setting refused: stream, route, level or permissions changed."
+msgstr "Réglage refusé : flux, route, niveau ou permissions modifiés."
+
+#: python/recording_meter.py:81 python/recording_meter.py:98
+#: python/recording_meter.py:149
+msgid "Measurement stopped"
+msgstr "Mesure à l’arrêt"
+
+#: python/recording_meter.py:167
+msgid "Waiting for signal"
+msgstr "En attente du signal"
+
+#: python/recording_meter.py:175
+msgid "Measurement unavailable · no samples received"
+msgstr "Mesure indisponible · aucun échantillon reçu"
+
+#: python/recording_meter.py:191
+msgid "Measurement interrupted or input busy"
+msgstr "Mesure interrompue ou entrée occupée"
+
+#: python/recording_meter.py:220
+msgid "Live measurement"
+msgstr "Mesure en direct"
+
+#: python/rate_preferences.py:159
+msgid "Custom PipeWire configuration unconfirmed."
+msgstr "Configuration PipeWire personnalisée non confirmée."
+
+#: python/rate_preferences.py:202
+msgid "Could not read the PipeWire configuration."
+msgstr "Configuration PipeWire illisible."
+
+#: python/rate_preferences.py:209
+msgid "Preferences file unconfirmed."
+msgstr "Fichier de préférences non confirmé."
+
+#: python/rate_preferences.py:212
+msgid "Unreadable preferences"
+msgstr "Préférences illisibles"
+
+#: python/rate_preferences.py:225
+msgid "Configuration changed while reading it."
+msgstr "Configuration modifiée pendant la lecture."
+
+#: python/rate_preferences.py:260
+msgid "Preferences or PipeWire configuration changed."
+msgstr "Préférences ou configuration PipeWire modifiées."
+
+#: python/rate_preferences.py:281
+msgid "Persistent management unconfirmed."
+msgstr "Gestion persistante non confirmée."
+
+#: python/rate_preferences.py:290
+msgid "Persistent PipeWire rate list unconfirmed."
+msgstr "Liste permanente PipeWire non confirmée."
+
+#: python/cards/zxr.py:313
+msgid "PipeWire clock unconfirmed."
+msgstr "Horloge PipeWire non confirmée."
+
+#: python/cards/zxr.py:315
+#, python-brace-format
+msgid "Forced sample rate incompatible with DSP ({rate} Hz)."
+msgstr "Fréquence imposée incompatible avec le DSP ({rate} Hz)."
+
+#: python/cards/zxr.py:318
+msgid "Turn Scout off before switching."
+msgstr "Arrêtez Scout avant la bascule."
+
+#: python/cards/zxr.py:318
+msgid "Scout state unconfirmed."
+msgstr "État Scout non confirmé."
+
+#: python/cards/zxr.py:320
+msgid "Mint profile or Speakers PCM 0 port unconfirmed."
+msgstr "Profil Mint ou port Enceintes PCM 0 non confirmé."
+
+#: python/cards/ae7.py:165
+msgid "observed path: Direct"
+msgstr "chemin observé : Direct"
+
+#: python/cards/ae7.py:166
+msgid "effective path unconfirmed"
+msgstr "chemin effectif non confirmé"
+
+#: python/cards/ae7.py:167
+#, python-brace-format
+msgid ""
+"{mode} requested · {path}. Stereo PCM at {rate} kHz requires Direct on this "
+"driver. Returning to DSP requires a new PCM at {allowed} kHz."
+msgstr ""
+"{mode} demandé · {path}. Le PCM stéréo à {rate} kHz exige Direct sur ce "
+"pilote. Le retour au DSP nécessite un nouveau PCM à {allowed} kHz."
+
+#: python/cards/ae7.py:171
+msgid ""
+"Direct requested · the PCM has six channels. Direct requires stereo PCM."
+msgstr "Direct demandé · le PCM a six canaux. Direct nécessite un PCM stéréo."
+
+#: python/cards/ae7.py:187
+#, python-brace-format
+msgid " The SBX master stays set to on. Select {mode} after DSP returns."
+msgstr ""
+" Le maître SBX reste mémorisé sur marche. Sélectionnez {mode} après le "
+"retour du DSP."
+
+#: python/cards/ae7.py:188
+#, python-brace-format
+msgid " The SBX master stays off. Select {mode} after DSP returns."
+msgstr ""
+" Le maître SBX reste arrêté. Sélectionnez {mode} après le retour du DSP."
+
+#: python/help_text.py:10
+msgid "Getting started and interface"
+msgstr "Démarrage et interface"
+
+#: python/help_text.py:11
+msgid "Getting started and detection"
+msgstr "Premiers pas et détection"
+
+#: python/help_text.py:11
+msgid ""
+"Open Blaster automatically detects a compatible Creative card. The card "
+"panel on the left shows its identity and loaded driver. Controls require a "
+"single card and a confirmed route."
+msgstr ""
+"Open Blaster détecte automatiquement une carte Creative compatible. La fiche "
+"de gauche présente son identité et le module chargé. Les commandes attendent "
+"une seule carte et une route confirmée."
+
+#: python/help_text.py:12
+msgid "Overview and levels"
+msgstr "Vue d’ensemble et niveaux"
+
+#: python/help_text.py:12
+msgid ""
+"The overview shows the analog output level, applications and selected input. "
+"Meters use dBFS. 0 dBFS is the digital maximum and −∞ is measured silence."
+msgstr ""
+"La vue d’ensemble réunit le niveau de la sortie analogique, les applications "
+"et l’entrée sélectionnée. Les vumètres utilisent les dBFS. 0 dBFS est le "
+"maximum numérique et −∞ représente le silence mesuré."
+
+#: python/help_text.py:13
+msgid "Connections and jack colours"
+msgstr "Connectique et couleurs des prises"
+
+#: python/help_text.py:13
+msgid ""
+"The marker by the name indicates use by an observed stream. The marker by "
+"the jack indicates the physical connection. A filled dot means yes, an empty "
+"circle no and a dash unknown. The tooltip describes the route and measured "
+"signal."
+msgstr ""
+"Le repère près du nom indique l’utilisation par un flux observé. Celui près "
+"de la prise indique le branchement. Un point plein signifie oui, un cercle "
+"vide non et un tiret inconnu. L’infobulle précise la route et le signal "
+"mesuré."
+
+#: python/help_text.py:14
+msgid "ACM module: display, Auto Switch and RCA"
+msgstr "Module ACM : écran, Auto Switch et RCA"
+
+#: python/help_text.py:14
+msgid ""
+"The AE-7 ACM is passive. Its jack connections are not detected. Display, "
+"automatic switching and RCA settings concern the AE-9 and remain to be "
+"qualified in Open Blaster."
+msgstr ""
+"L’ACM de l’AE-7 est passif. Les branchements de ses propres prises ne sont "
+"pas détectés. Les réglages écran, commutation automatique et RCA concernent "
+"l’AE-9 et restent à qualifier dans Open Blaster."
+
+#: python/help_text.py:15
+msgid "Permanent bar: DSP, SBX and Direct"
+msgstr "Barre permanente : DSP, SBX et Direct"
+
+#: python/help_text.py:15
+msgid ""
+"DSP uses the hardware processor. SBX enables its effects master. Direct "
+"bypasses DSP and suspends SBX, Equalizer and Scout. On AE-7, switching back "
+"to DSP may reopen output at 48 kHz during playback. A short interruption may "
+"be audible."
+msgstr ""
+"DSP utilise le processeur matériel. SBX active son maître d’effets. Direct "
+"contourne le DSP et suspend SBX, l’Égaliseur et Scout. Sur l’AE-7, le retour "
+"vers le DSP peut rouvrir la sortie à 48 kHz pendant la lecture. Une brève "
+"coupure peut être audible."
+
+#: python/help_text.py:16
+msgid "Detected card, default output and destinations"
+msgstr "Carte détectée, sortie par défaut et destinations"
+
+#: python/help_text.py:16
+msgid ""
+"The detected card, Cinnamon default device and each application destination "
+"are distinct. The signal path follows observed PipeWire links."
+msgstr ""
+"La carte détectée, le périphérique par défaut de Cinnamon et la destination "
+"de chaque application sont distincts. Le chemin du signal suit les liaisons "
+"PipeWire observées."
+
+#: python/help_text.py:18
+msgid "Playback and formats"
+msgstr "Lecture et formats"
+
+#: python/help_text.py:19
+msgid "Headphones, speakers, volume and balance"
+msgstr "Casque, enceintes, volume et balance"
+
+#: python/help_text.py:19
+msgid ""
+"Headphones and Speakers select the confirmed analog output. Volume, mute and "
+"balance are shared with the Mixer. On AE-7, start at low volume before "
+"changing headphone gain."
+msgstr ""
+"Casque et Enceintes sélectionnent la sortie analogique confirmée. Volume, "
+"sourdine et balance sont partagés avec le Mélangeur. Sur AE-7, commencer à "
+"faible volume avant de changer le gain du casque."
+
+#: python/help_text.py:20
+msgid "Speaker layout, tests and subwoofer"
+msgstr "Plan des enceintes, tests et caisson"
+
+#: python/help_text.py:20
+msgid ""
+"The layout reflects the configuration read back. Channel tests are limited "
+"to qualified channels on a confirmed, unmuted output. Multichannel paths and "
+"their settings depend on driver capabilities."
+msgstr ""
+"Le plan reprend la configuration relue. Les tests de voies sont limités aux "
+"canaux qualifiés, sur une sortie confirmée et non muette. Les voies "
+"multicanales et leurs réglages suivent les capacités du pilote."
+
+#: python/help_text.py:21
+msgid "PCM format, rate and DAC filter"
+msgstr "Format PCM, fréquence et filtre DAC"
+
+#: python/help_text.py:21
+msgid ""
+"The signal path distinguishes the incoming stream, PipeWire, the open ALSA "
+"PCM and the output. The graph rate and PCM rate are separate readings and "
+"may differ. The DAC filter adjusts the converter using exposed options."
+msgstr ""
+"Le chemin du signal distingue le flux reçu, PipeWire, le PCM ALSA ouvert et "
+"la sortie. La fréquence du graphe est distincte de celle du PCM. Le filtre "
+"DAC règle le convertisseur selon les options exposées."
+
+#: python/help_text.py:22
+msgid "Native DSD64 on AE-9"
+msgstr "DSD64 natif AE-9"
+
+#: python/help_text.py:22
+msgid ""
+"Native DSD64 requires a compatible ALSA player, driver and the AE-9 Direct "
+"output. The graph rate alone cannot identify it. This scenario remains to be "
+"validated in Open Blaster."
+msgstr ""
+"Le DSD64 natif dépend d’un lecteur ALSA compatible, du pilote et de la "
+"sortie Direct de l’AE-9. La fréquence du graphe ne suffit pas à "
+"l’identifier. Ce scénario reste à valider dans Open Blaster."
+
+#: python/help_text.py:23
+msgid "S/PDIF, PCM, independent playback and mirror"
+msgstr "S/PDIF, PCM, lecture indépendante et miroir"
+
+#: python/help_text.py:23
+msgid ""
+"An independent optical output has its own destination. Mirroring duplicates "
+"analog output when driver and format permit it. Available controls depend on "
+"the route and loaded driver."
+msgstr ""
+"Une sortie optique indépendante possède sa propre destination. Le miroir "
+"duplique l’analogique lorsque le pilote et le format le permettent. Les "
+"commandes disponibles dépendent de la route et du pilote chargés."
+
+#: python/help_text.py:25
+msgid "Recording and mixer"
+msgstr "Enregistrement et mélangeur"
+
+#: python/help_text.py:26
+msgid "Microphone, line, optical and What U Hear"
+msgstr "Microphone, entrée ligne, optique et What U Hear"
+
+#: python/help_text.py:26
+msgid ""
+"Selection in Open Blaster leaves the Cinnamon default input unchanged. On "
+"AE-7, the combined line/microphone jack depends on the driver and line mode "
+"selection remains to be implemented. On ZxR, DBpro RCA and TOSLINK inputs "
+"and What U Hear depend on exposed PCMs and sources."
+msgstr ""
+"La sélection dans Open Blaster laisse l’entrée par défaut de Cinnamon en "
+"place. Sur l’AE-7, le combo ligne/micro dépend du pilote et le choix du mode "
+"ligne reste à intégrer. Sur la ZxR, les entrées RCA et TOSLINK de la DBpro "
+"et What U Hear dépendent des PCM et des sources exposés."
+
+#: python/help_text.py:27
+msgid "Microphone gain, 48 V phantom power and settings"
+msgstr "Gain micro, alimentation fantôme 48 V et réglages"
+
+#: python/help_text.py:27
+msgid ""
+"Microphone gain affects the hardware input. The ZxR ACM microphone volume "
+"uses both ALSA channels. The AE-9 48 V setting remains to be qualified in "
+"Open Blaster."
+msgstr ""
+"Le gain micro agit sur l’entrée matérielle. Le volume du micro ACM ZxR "
+"utilise les deux canaux ALSA. Le réglage du 48 V de l’AE-9 reste à qualifier "
+"dans Open Blaster."
+
+#: python/help_text.py:28
+msgid "CrystalVoice and hardware monitoring"
+msgstr "CrystalVoice et retour matériel"
+
+#: python/help_text.py:28
+msgid ""
+"On AE-7, Voice Clarity applies effects to a compatible 48 kHz stream. On "
+"ZxR, CrystalVoice groups equalization and microphone effects. The voice menu "
+"is adjustable when CrystalVoice and Voice Morph are active and the control "
+"is writable."
+msgstr ""
+"Sur AE-7, Voice Clarity applique les effets au flux compatible à 48 kHz. Sur "
+"ZxR, CrystalVoice regroupe l’égalisation et les effets micro. Le menu de "
+"voix est réglable lorsque CrystalVoice et Modification de la voix sont "
+"actifs et que le contrôle est inscriptible."
+
+#: python/help_text.py:29
+msgid "Capture format, mono/stereo and peak"
+msgstr "Format de capture, mono/stéréo et crête"
+
+#: python/help_text.py:29
+msgid ""
+"The requested resolution applies when the PCM opens. Measurements start on "
+"the confirmed input and remain in memory. Clearing the peak resets its "
+"marker."
+msgstr ""
+"La résolution demandée s’applique à l’ouverture du PCM. Les mesures "
+"commencent sur l’entrée confirmée et restent en mémoire. Effacer la crête "
+"remet son repère à zéro."
+
+#: python/help_text.py:30
+msgid "Mixer: levels, mutes and per-application playback"
+msgstr "Mélangeur : niveaux, sourdines et lecture par application"
+
+#: python/help_text.py:30
+msgid ""
+"Each fader controls its output, input or application volume. The meter shows "
+"the observed signal. The mute button to the left of the fader retains the "
+"stored level."
+msgstr ""
+"Chaque fader commande le volume de sa sortie, de son entrée ou de son "
+"application. Le vumètre indique le signal observé. La sourdine à gauche du "
+"fader garde le niveau mémorisé."
+
+#: python/help_text.py:31
+msgid "Monitoring and feedback"
+msgstr "Retour d’écoute et larsen"
+
+#: python/help_text.py:31
+msgid ""
+"On ZxR, hardware microphone monitoring is shown when its control is "
+"readable. Its control remains to be qualified. Routing What U Hear back to "
+"its own output would create a loop."
+msgstr ""
+"Sur ZxR, le retour matériel du microphone est affiché lorsque son contrôle "
+"est lisible. Son pilotage reste à qualifier. Renvoyer What U Hear sur sa "
+"propre sortie créerait une boucle."
+
+#: python/help_text.py:33
+msgid "Hardware processing and profiles"
+msgstr "Traitements matériels et profils"
+
+#: python/help_text.py:34
+msgid "Equalizer, pre-gain and listening profiles"
+msgstr "Égaliseur, pré-gain et profils d’écoute"
+
+#: python/help_text.py:34
+msgid ""
+"The equalizer can work in DSP with SBX off when the driver exposes an active "
+"control. Direct bypasses the equalizer. Scout temporarily replaces the "
+"personal curve. On ZxR, Custom reports a manual curve. Resetting to flat "
+"preserves pre-gain."
+msgstr ""
+"L’égaliseur peut fonctionner en DSP avec SBX arrêté lorsque le pilote expose "
+"un contrôle actif. Le mode Direct contourne l’égaliseur. Scout remplace "
+"temporairement la courbe personnelle. Sur ZxR, Custom indique une courbe "
+"manuelle. À plat conserve le pré-gain."
+
+#: python/help_text.py:35
+msgid ""
+"Hardware presets are separate from future per-model JSON listening profiles. "
+"Image import and the listening library in the mockup remain to be ported."
+msgstr ""
+"Les préréglages matériels sont séparés des futurs profils d’écoute JSON par "
+"modèle. L’import d’images et la bibliothèque d’écoute de la maquette restent "
+"à porter."
+
+#: python/help_text.py:36
+msgid "Acoustic Engine: the five effects"
+msgstr "Acoustic Engine : les cinq effets"
+
+#: python/help_text.py:36
+msgid ""
+"Surround affects space, Crystalizer detail, Bass low frequencies, Smart "
+"Volume dynamics and Dialog+ voices. The SBX master enables effects on a "
+"compatible DSP path."
+msgstr ""
+"Surround agit sur l’espace, Crystalizer sur les détails, Bass sur les "
+"graves, Smart Volume sur la dynamique et Dialog+ sur les voix. Le maître SBX "
+"autorise les effets sur un chemin DSP compatible."
+
+#: python/help_text.py:37
+msgid "SBX/EQ game profiles, import and editing"
+msgstr "Profils de jeux SBX/EQ, import et édition"
+
+#: python/help_text.py:37
+msgid ""
+"SBC presets and personal profiles store processing settings. JSON game "
+"profiles with Steam AppID, their import and editing remain to be ported."
+msgstr ""
+"Les préréglages SBC et profils personnels enregistrent des réglages de "
+"traitement. Les profils de jeux JSON avec AppID Steam, leur import et leur "
+"édition restent à porter."
+
+#: python/help_text.py:38
+msgid "Automatic activation and profile priority"
+msgstr "Activation automatique et priorité des profils"
+
+#: python/help_text.py:38
+msgid ""
+"Automatically activating a game profile requires reliable stream "
+"identification, a compatible route and an associated profile. It remains to "
+"be ported. Scout can temporarily take over processing."
+msgstr ""
+"L’activation automatique d’un profil de jeu demande une identification "
+"fiable du flux, une route compatible et un profil associé. Elle reste à "
+"porter. Scout peut prendre temporairement la main sur le traitement."
+
+#: python/help_text.py:39
+msgid "Scout Mode and keyboard shortcut"
+msgstr "Scout Mode et raccourci clavier"
+
+#: python/help_text.py:39
+msgid ""
+"With DSP and SBX active, Scout temporarily replaces Equalizer and Smart "
+"Volume. When enabled, the shortcut works in Open Blaster outside text fields."
+msgstr ""
+"Sous DSP avec SBX actif, Scout remplace temporairement l’Égaliseur et Smart "
+"Volume. Le raccourci agit dans Open Blaster lorsqu’il est activé, hors des "
+"champs de saisie."
+
+#: python/help_text.py:40
+msgid "Dolby Digital Live, DTS Connect and passthrough"
+msgstr "Dolby Digital Live, DTS Connect et passthrough"
+
+#: python/help_text.py:40
+msgid ""
+"Dolby Digital Live and DTS Connect encoding depend on the card and driver. "
+"They are unavailable on AE-7 in this port. PCM output and passthrough have "
+"different requirements."
+msgstr ""
+"L’encodage Dolby Digital Live et DTS Connect dépend de la carte et du "
+"pilote. Il est indisponible sur AE-7 dans le portage. La sortie PCM et le "
+"passthrough répondent à des conditions distinctes."
+
+#: python/help_text.py:42
+msgid "Diagnostics and configuration"
+msgstr "Diagnostic et configuration"
+
+#: python/help_text.py:43
+msgid "AE-9, AE-7 and ZxR compatibility"
+msgstr "AE-9, AE-7 et ZxR : compatibilités"
+
+#: python/help_text.py:43
+msgid ""
+"AE-7 and ZxR have controls on qualified paths. AE-9 is under observation. "
+"Controls are locked if several Creative cards are detected."
+msgstr ""
+"L’AE-7 et la ZxR disposent de commandes sur les trajets qualifiés. L’AE-9 "
+"est en observation. Les commandes se verrouillent si plusieurs cartes "
+"Creative sont reconnues."
+
+#: python/help_text.py:44
+msgid "Diagnostics: PCIe, driver, ALSA and audio services"
+msgstr "Diagnostic : PCIe, pilote, ALSA et services audio"
+
+#: python/help_text.py:44
+msgid ""
+"The Information panel shows ALSA and PCI identifiers, the bound module "
+"version, its srcversion and Build ID when available. Debug logs detail "
+"observations and commands."
+msgstr ""
+"La fiche Informations indique les identifiants ALSA et PCI, la version du "
+"module lié, sa srcversion et son Build ID lorsque disponibles. Les journaux "
+"du mode debug détaillent les observations et les commandes."
+
+#: python/help_text.py:45
+msgid "Restarting the sound card and logs"
+msgstr "Redémarrer la carte audio et journaux"
+
+#: python/help_text.py:45
+msgid ""
+"Reloading the driver may interrupt streams. The mockup restart command is "
+"outside the current port. Running with --debug prints the log in the "
+"terminal."
+msgstr ""
+"Le rechargement du pilote peut interrompre les flux. La commande de "
+"redémarrage de la maquette reste hors du portage actuel. Le lancement avec --"
+"debug affiche le journal dans le terminal."
+
+#: python/help_text.py:46
+msgid "Preferences, system default and simulations"
+msgstr "Préférences, défaut système et simulations"
+
+#: python/help_text.py:46
+msgid ""
+"Appearance follows the system by default. Choose Light or Dark to change "
+"Open Blaster only. Settings stores this choice, startup page, meter rate and "
+"animation preferences locally. System routing is configured in Cinnamon. "
+"Language changes apply after restarting Open Blaster. With --demo, the theme "
+"change is temporary."
+msgstr ""
+"Apparence suit le système par défaut. Choisis Clair ou Sombre pour changer "
+"uniquement Open Blaster. Paramètres conserve localement ce choix, la page "
+"d’ouverture, la cadence des vumètres et les préférences d’animation. Le "
+"routage système se règle dans Cinnamon. Le changement de langue prend effet "
+"après le redémarrage d’Open Blaster. Avec --demo, le changement de thème "
+"reste temporaire."
+
+#: python/help_text.py:48
+msgid "Advanced diagnostics"
+msgstr "Diagnostic avancé"
+
+#: python/help_text.py:49
+msgid "ALSA inventory, permissions, values and settings"
+msgstr "Inventaire ALSA, droits, valeurs et réglages"
+
+#: python/help_text.py:49
+msgid ""
+"ALSA exposes controls as readable, writable or temporarily inactive. Open "
+"Blaster checks availability and reads back requested values. The interactive "
+"inventory remains to be ported."
+msgstr ""
+"ALSA expose des contrôles en lecture, en écriture ou temporairement "
+"inactifs. Open Blaster vérifie leur disponibilité et relit les valeurs "
+"demandées. L’inventaire interactif reste à porter."
+
+#: python/help_text.py:50
+msgid "Session, PCM, firmware and reports"
+msgstr "Session, PCM, firmware et rapports"
+
+#: python/help_text.py:50
+msgid ""
+"An open PCM, a linked stream and a default route describe distinct states. "
+"Advanced reports and driver traces remain outside the current port."
+msgstr ""
+"Un PCM ouvert, un flux lié et une route par défaut décrivent des états "
+"distincts. Les rapports avancés et les traces du pilote restent hors du "
+"portage actuel."
+
+#: python/overview.py:6306
+msgid ""
+"Speaker layout is locked while playback exceeds 96 kHz. Confirm a "
+"compatible clock or stop playback until PCM 0 is released."
+msgstr ""
+"La disposition est verrouillée tant que la lecture dépasse 96 kHz. "
+"Confirmez une cadence compatible ou arrêtez la lecture pour libérer le PCM 0."
+
+#: python/overview.py:6308
+msgid "Review compatible sample rate…"
+msgstr "Examiner la cadence compatible…"
+
+#: python/audio.py:2422
+msgid "The ALSA speaker layout control is unconfirmed or read-only."
+msgstr "Le contrôle ALSA de disposition des enceintes est incertain ou en lecture seule."
+
+#: python/audio.py:2426
+msgid "Clock consent unavailable for the current configuration."
+msgstr "L’autorisation de régler l’horloge est indisponible avec la configuration actuelle."
+
+#: python/audio.py:2434
+msgid "The current graph and rate policy share no supported rate up to 96 kHz."
+msgstr "Le graphe et les fréquences autorisées n’ont aucune cadence compatible à 96 kHz ou moins."
+
+#: python/audio.py:2436
+msgid "The quantum is outside the current PipeWire bounds."
+msgstr "Le quantum est hors des bornes PipeWire actuelles."
+
+#: python/audio.py:2439
+msgid "A compatible clock is already set. Waiting for PCM 0 to follow."
+msgstr "L’horloge est déjà réglée sur une cadence compatible. En attente de la relecture du PCM 0."
+
+#: python/audio.py:2550
+msgid "Compatible rate read back. Choose the speaker layout now."
+msgstr "Cadence compatible relue. Vous pouvez choisir la disposition des enceintes."
+
+#: python/overview.py:6430
+msgid "This instance does not own the external or inherited override. "
+msgstr "Cette instance ne possède pas le forçage externe ou hérité. "
+
+#: python/overview.py:6308
+msgid "At {rate}, {quantum} frames is below the recommended value. A low quantum may cause crackling or dropouts."
+msgstr "À {rate}, {quantum} trames sont en dessous de la valeur recommandée. Un quantum bas peut provoquer des grésillements ou des coupures."
+
+#: python/overview.py:6377
+msgid "Prepare a speaker layout change?"
+msgstr "Préparer le changement de disposition des enceintes ?"
+
+#: python/overview.py:6431
+msgid "The change affects the entire PipeWire graph and may interrupt other streams.\n\nForced sample rate · {old_rate} → {rate} Hz\nForced quantum · {old_quantum} → {quantum}\n\nThis change is temporary. Existing authorizations are preserved."
+msgstr "Ce changement touche tout le graphe PipeWire et peut interrompre d’autres flux.\n\nFréquence forcée · {old_rate} → {rate} Hz\nQuantum forcé · {old_quantum} → {quantum}\n\nCe changement est temporaire. Les autorisations existantes sont conservées."
+
+#: python/overview.py:6442
+msgid "Choose the layout separately after PCM 0 confirms a compatible rate or is released."
+msgstr "Choisissez la disposition après confirmation d’une cadence compatible par le PCM 0 ou après sa libération."
+
+#: python/overview.py:6121
+msgid "PipeWire nominal quantum · {quantum}"
+msgstr "Quantum nominal PipeWire · {quantum}"
+
+#: python/overview.py:6191
+msgid "Recommended automatic quantum · {quantum} frames."
+msgstr "Quantum automatique recommandé · {quantum} trames."
+
+#: python/overview.py:3341
+msgid "5.1 requires a confirmed six-channel profile. The current profile is stereo."
+msgstr "Le 5.1 exige un profil à six canaux confirmé. Le profil actuel est stéréo."
+
+#: python/overview.py:131
+msgid "ACM · front and rear"
+msgstr "ACM · avant et arrière"
+
+#: python/overview.py:132
+msgid "ACM link"
+msgstr "Liaison ACM"
+
+#: python/overview.py:133
+msgid "3.5 mm microphone"
+msgstr "Micro 3,5 mm"
+
+#: python/overview.py:134
+msgid "3.5 mm headphones"
+msgstr "Casque 3,5 mm"
+
+#: python/overview.py:135
+msgid "6.35 mm headphones"
+msgstr "Casque 6,35 mm"
+
+#: python/overview.py:3426
+msgid "ALSA output request"
+msgstr "Sortie demandée dans ALSA"
+
+#: python/overview.py:3428 python/overview.py:4739 python/overview.py:5918
+msgid "AE-9 observations · hardware controls are read-only."
+msgstr "Observations AE-9 · commandes matérielles en lecture seule."
+
+#: python/overview.py:3585
+msgid "Optical output · PCM 4"
+msgstr "Sortie optique · PCM 4"
+
+#: python/overview.py:3431
+msgid "ACM display"
+msgstr "Écran de l’ACM"
+
+#: python/overview.py:3431
+msgid "ACM automatic switching"
+msgstr "Bascule automatique de l’ACM"
+
+#: python/overview.py:3432
+msgid "ACM 3.5 mm headphone jack"
+msgstr "Prise casque ACM 3,5 mm"
+
+#: python/overview.py:3433
+msgid "ALSA master level"
+msgstr "Niveau Master relu dans ALSA"
+
+#: python/overview.py:3433
+msgid "ALSA playback switch"
+msgstr "Interrupteur de lecture ALSA"
+
+#: python/overview.py:3436
+msgid "ACM readback"
+msgstr "Relevé de l’ACM"
+
+#: python/overview.py:3554
+msgid "Playback bit depth on next open"
+msgstr "Résolution de lecture à la prochaine ouverture"
+
+#: python/overview.py:3555
+msgid "RCA virtualization"
+msgstr "Virtualisation RCA"
+
+#: python/overview.py:4585 python/overview.py:4727
+msgid "ACM RCA input · PCM 3"
+msgstr "Entrée RCA ACM · PCM 3"
+
+#: python/overview.py:4586 python/overview.py:4727
+msgid "S/PDIF input · PCM 1"
+msgstr "Entrée S/PDIF · PCM 1"
+
+#: python/overview.py:4585
+msgid "ACM microphone · PCM 0"
+msgstr "Microphone ACM · PCM 0"
+
+#: python/overview.py:4741
+msgid "ACM 3.5 mm microphone jack"
+msgstr "Prise micro ACM 3,5 mm"
+
+#: python/overview.py:4742
+msgid "Capture bit depth on next open"
+msgstr "Résolution de capture à la prochaine ouverture"
+
+#: python/overview.py:4743
+msgid "48 V phantom power · ALSA readback"
+msgstr "Alimentation fantôme 48 V · valeur ALSA relue"
+
+#: python/overview.py
+msgid "Playback on PCM 0 · front RCA"
+msgstr "Lecture sur PCM 0 · RCA avant"
+
+#: python/overview.py
+msgid "Playback on PCM 0 · ACM headphones · jack unconfirmed"
+msgstr "Lecture sur PCM 0 · casque ACM · prise non confirmée"
+
+#: python/overview.py
+msgid "Playback on PCM 0 · physical output unconfirmed"
+msgstr "Lecture sur PCM 0 · sortie physique non confirmée"
+
+#: python/overview.py
+msgid "Capture on PCM 0 · ACM microphone · jack unconfirmed"
+msgstr "Capture sur PCM 0 · micro ACM · prise non confirmée"
+
+#: python/overview.py
+msgid "Default output"
+msgstr "Sortie par défaut"

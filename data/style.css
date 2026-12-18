@@ -1,0 +1,807 @@
+/* Light palette and radii from the common V19.5 kit. */
+@define-color ob_bg #f2f4f7;
+@define-color ob_panel #ffffff;
+@define-color ob_side #e9edf2;
+@define-color ob_text #253248;
+@define-color ob_muted #526176;
+@define-color ob_line #ccd4de;
+@define-color ob_blue #285fac;
+@define-color ob_accent @ob_blue;
+@define-color ob_meter_high @ob_blue;
+@define-color ob_accent_soft #eaf1fb;
+@define-color ob_green #47e10c;
+@define-color ob_control #ffffff;
+@define-color ob_rail #e1e6ed;
+@define-color ob_red #b42318;
+@define-color ob_red_soft #fce9e7;
+@define-color ob_activity #21832a;
+@define-color ob_route1 #b04f1f;
+@define-color ob_route2 #734aad;
+@define-color ob_route3 #147363;
+@define-color ob_pulse @ob_blue;
+
+@media (prefers-color-scheme: dark) {
+  @define-color ob_bg #0b0d10;
+  @define-color ob_side #101318;
+  @define-color ob_panel #161b22;
+  @define-color ob_control #202732;
+  @define-color ob_text #e8edf4;
+  @define-color ob_muted #a8b4c4;
+  @define-color ob_line #303a46;
+  @define-color ob_rail @ob_line;
+  @define-color ob_blue #72adff;
+  @define-color ob_green #54df39;
+  @define-color ob_available mix(@ob_muted, @ob_green, .38);
+  @define-color ob_accent @ob_available;
+  @define-color ob_meter_high #f5bf63;
+  @define-color ob_accent_soft mix(@ob_panel, @ob_accent, .18);
+  @define-color ob_red #ff6876;
+  @define-color ob_red_soft mix(@ob_panel, @ob_red, .10);
+  @define-color ob_activity @ob_green;
+  @define-color ob_route1 @ob_accent;
+  @define-color ob_route2 mix(@ob_accent, @ob_text, .32);
+  @define-color ob_route3 @ob_accent;
+  @define-color ob_pulse @ob_green;
+}
+
+
+/* These surfaces also exist outside the window's content hierarchy. */
+window.background, window.dialog, headerbar, .ob-shell {
+  color: @ob_text;
+  background: @ob_bg;
+}
+headerbar, popover > contents, popover > arrow, tooltip, list, listview,
+dialog .dialog-action-area, .overview-footer {
+  color: @ob_text;
+  background: @ob_panel;
+  border-color: @ob_line;
+}
+tooltip label, popover label { text-shadow: none; }
+button, entry, spinbutton, searchentry, textview, textview text {
+  color: @ob_text;
+  background: @ob_control;
+  border-color: @ob_line;
+  box-shadow: none;
+  text-shadow: none;
+}
+button:hover, row:hover, modelbutton:hover {
+  background: @ob_accent_soft;
+  border-color: @ob_accent;
+}
+button:active, button:checked, row:selected, selection {
+  background: @ob_accent_soft;
+  color: @ob_accent;
+}
+button:disabled, entry:disabled, switch:disabled { color: @ob_muted; }
+button:focus-visible, switch:focus-visible, checkbutton:focus-visible, scale:focus-visible, entry:focus-within,
+searchentry:focus-within, modelbutton:focus-visible, expander > title:focus-visible {
+  outline: 2px solid @ob_accent;
+  outline-offset: -2px;
+}
+link, button.link, label link { color: @ob_accent; }
+scale trough, progressbar trough, switch { background: @ob_rail; border-color: @ob_line; }
+scale highlight, scale slider, progressbar progress { background: @ob_blue; border-color: @ob_blue; }
+switch slider { background: @ob_panel; border-color: @ob_muted; }
+switch:checked { background: @ob_green; }
+scrollbar { background: transparent; }
+scrollbar slider { background: alpha(@ob_muted, .72); }
+scrollbar slider:hover { background: @ob_muted; }
+separator { background: @ob_line; }
+.ob-subtle.ob-error { color: @ob_red; }
+.ob-header { min-height: 36px; }
+.ob-sidebar { padding: 8px 12px; }
+.ob-shell.horizontal .ob-sidebar { padding: 20px 12px; }
+.ob-brand { margin: 0 4px 20px; }
+.ob-brand-name, .ob-nav-heading, .ob-footer-name, .ob-value { font-weight: bold; }
+.ob-caption, .ob-nav-heading { font-size: .88em; }
+.ob-nav-heading { margin: 12px 8px 2px; opacity: .8; }
+.ob-nav-button {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 1.07em;
+  font-weight: bold;
+  background: none;
+  box-shadow: none;
+}
+.ob-nav-button:hover { background-color: alpha(currentColor, .07); }
+.ob-nav-button:disabled { opacity: .58; }
+.ob-nav-button.selected {
+  background-color: alpha(currentColor, .10);
+  box-shadow: inset 3px 0 @ob_accent;
+}
+.ob-card {
+  border: 1px solid alpha(currentColor, .18);
+  border-radius: 12px;
+  padding: 18px;
+  background-color: alpha(currentColor, .025);
+}
+.ob-heading { font-size: 1.24em; font-weight: bold; }
+.ob-device { font-size: 1.52em; font-weight: bold; }
+.ob-subtle { opacity: .8; }
+.ob-footer { padding: 12px 18px; }
+.ob-footer.wide > .ob-bar-zone + .ob-bar-zone {
+  border-left: 1px solid alpha(currentColor, .18);
+  padding-left: 14px;
+}
+.ob-volume-large { font-size: 1.95em; font-weight: bold; }
+.ob-playback-icon { color: @ob_accent; }
+.ob-volume-value { font-weight: bold; }
+.ob-volume-fader trough { min-height: 8px; border-radius: 2px; }
+.ob-volume-fader highlight { border-radius: 2px; }
+.ob-volume-fader slider {
+  min-width: 13px;
+  min-height: 21px;
+  margin: -7px 0;
+  border-radius: 2px;
+}
+.ob-stage {
+  border: 1px solid alpha(currentColor, .18);
+  border-radius: 8px;
+  padding: 10px;
+  background-color: alpha(currentColor, .04);
+}
+.ob-indicator {
+  min-width: 7px;
+  min-height: 7px;
+  border: 1px solid alpha(currentColor, .36);
+  border-radius: 100px;
+  background-color: @ob_green;
+}
+
+@media (prefers-color-scheme: light) {
+  .ob-shell { color: @ob_text; background-color: @ob_bg; }
+  .ob-header { color: @ob_text; background: @ob_panel; box-shadow: none; }
+  .ob-sidebar { background-color: @ob_side; }
+  .ob-card { background-color: @ob_panel; border-color: @ob_line; }
+  .ob-stage { background-color: @ob_bg; border-color: @ob_line; }
+  .ob-shell separator { background-color: @ob_line; }
+  .ob-nav-button { color: @ob_text; }
+  .ob-nav-button.selected {
+    color: @ob_accent;
+    background-color: #dce7f6;
+    border-color: #b6cce7;
+  }
+  .ob-subtle, .ob-nav-heading { color: @ob_muted; opacity: 1; }
+  .ob-volume-fader trough { background-color: @ob_rail; }
+  .ob-volume-fader highlight,
+  .ob-volume-fader slider { background: @ob_blue; }
+  .ob-volume-value { color: @ob_blue; }
+}
+
+scale.ob-volume-fader:disabled highlight { background-color: @ob_line; }
+scale.ob-volume-fader:disabled slider {
+  background-color: @ob_line;
+  border-color: @ob_muted;
+}
+
+/* Overview proportions use the V19.5 workspace and navigation breakpoints. */
+.overview-header { min-height: 39px; padding: 0 20px; border-bottom: 1px solid alpha(currentColor, .18); }
+.overview-sidebar { padding: 24px 12px; }
+.overview-sidebar-scroll { border-right: 1px solid alpha(currentColor, .18); }
+.overview-sidebar-scroll.compact .overview-sidebar { padding: 12px 6px; }
+.overview-sidebar-scroll.compact .ob-brand { margin: 0 0 10px; }
+.overview-sidebar-scroll.compact .ob-nav-button { min-height: 26px; padding: 3px 6px; }
+.overview-identity { padding: 20px; }
+.identity-disclosure {
+  padding: 4px 0;
+  color: @ob_accent;
+  font-weight: bold;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.identity-disclosure:hover { text-decoration: underline; }
+.identity-details { border-top: 1px solid @ob_line; padding-top: 15px; }
+.identity-code { font-family: monospace; }
+.identity-copy {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 1px solid @ob_line;
+  border-radius: 8px;
+  color: @ob_muted;
+  background: none;
+  box-shadow: none;
+}
+.identity-copy:hover { color: @ob_accent; background: @ob_accent_soft; }
+.overview-panel { padding: 16px; }
+.overview-summary { margin: 4px 0; }
+.overview-app-row { min-height: 34px; }
+.overview-status { font-size: .88em; }
+.overview-footer { padding: 10px 18px; }
+.overview-footer.footer-compact { padding-top: 8px; padding-bottom: 8px; }
+.footer-wide .output-choice { font-size: 1.1em; }
+.overview-footer .output-choice {
+  min-height: 28px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  font-weight: 600;
+  border: 1px solid @ob_line;
+}
+.overview-footer.footer-compact .output-choice { min-height: 24px; padding: 2px 6px; }
+.overview-footer .output-choice.selected {
+  color: @ob_accent;
+  background: @ob_accent_soft;
+  border-color: @ob_accent;
+  box-shadow: none;
+}
+.overview-footer .output-choice:disabled { opacity: .65; }
+@media (prefers-color-scheme: light) {
+  .overview-footer .output-choice:not(.selected):not(:hover):not(:active) {
+    background: @ob_panel;
+    border-color: @ob_line;
+    box-shadow: none;
+  }
+}
+.overview-volume image { color: @ob_accent; }
+.overview-volume progress { background-color: @ob_blue; }
+
+@media (prefers-color-scheme: light) {
+  .overview-header, .overview-sidebar-scroll { border-color: @ob_line; }
+  .overview-sidebar-scroll { background-color: @ob_side; }
+}
+.overview-footer.footer-wide { min-height: 50px; }
+.overview-footer .footer-divided { border-left: 1px solid alpha(currentColor, .18); padding-left: 12px; }
+.overview-volume progressbar,
+.overview-volume progressbar trough { min-width: 24px; }
+.overview-volume scale.ob-volume-fader { min-width: 24px; padding: 6px 4px; }
+.overview-volume button { min-width: 26px; min-height: 26px; padding: 2px 6px; border-radius: 8px; }
+.overview-identity.overview-identity-compact { padding: 12px; }
+.overview-identity-compact .ob-device { font-size: 1.24em; }
+
+.playback-path-stage {
+  border: 1px solid @ob_line;
+  border-radius: 8px;
+  padding: 10px;
+}
+.signal-path-icon { color: @ob_accent; }
+.signal-path-toggle button { min-width: 7em; }
+
+.playback-diagram, .playback-inspector, .playback-badge {
+  border: 1px solid alpha(currentColor, .18);
+  border-radius: 12px;
+  background-color: alpha(currentColor, .04);
+}
+.playback-inspector { padding: 12px; }
+.playback-speakers {
+  background-image: linear-gradient(90deg, alpha(@ob_line, .32) 1px, transparent 1px),
+                    linear-gradient(alpha(@ob_line, .32) 1px, transparent 1px);
+  background-size: 19px 19px;
+}
+.playback-test-dot {
+  min-width: 7px;
+  min-height: 7px;
+  border: 1px solid alpha(currentColor, .55);
+  border-radius: 100px;
+  background-color: @ob_line;
+}
+.playback-test-dot.testing { background-color: @ob_green; }
+.playback-badge {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: .88em;
+  font-weight: 600;
+}
+.playback-button, .playback-select > button { border-radius: 8px; min-height: 28px; }
+.playback-button { padding: 5px 12px; font-weight: 600; }
+.playback-select > button { padding: 5px 12px; }
+.rate-mode .playback-button.selected { color: @ob_accent; border-color: @ob_accent; background: @ob_accent_soft; }
+
+scale.playback-balance { padding: 4px; min-width: 24px; }
+.playback-channel {
+  min-width: 56px;
+  min-height: 66px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+}
+.playback-channel-icon {
+  padding: 3px;
+  border: 1px solid alpha(currentColor, .18);
+  border-radius: 9px;
+  background-color: @ob_panel;
+}
+.playback-marker label, .playback-test-status { font-size: .88em; font-weight: 600; }
+.playback-channel:hover { border-color: alpha(currentColor, .18); }
+.playback-channel.selected { color: @ob_accent; border-color: @ob_accent; background: @ob_accent_soft; }
+.playback-channel.testing { border-color: @ob_green; }
+@media (prefers-color-scheme: light) {
+  .playback-diagram, .playback-inspector, .playback-badge {
+    border-color: @ob_line;
+    background-color: @ob_bg;
+  }
+  .playback-button, .playback-select > button {
+    color: @ob_accent;
+    border-color: @ob_line;
+    background: @ob_panel;
+    box-shadow: none;
+  }
+  .playback-select > button { color: @ob_text; font-weight: 600; }
+  .playback-button:hover, .playback-select > button:hover:hover,
+  .playback-gain listview row:selected { background: @ob_accent_soft; }
+  .playback-gain listview row:selected { color: @ob_accent; font-weight: 600; }
+  .playback-button:disabled { color: @ob_muted; }
+}
+
+.overview-volume .ob-volume-value { font-variant-numeric: tabular-nums; }
+.capture-console {
+  border: 1px solid @ob_line;
+  border-radius: 12px;
+  padding: 10px;
+}
+.capture-source, .capture-effect {
+  min-height: 28px;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.capture-selected, .capture-effect.capture-selected {
+  color: @ob_accent;
+  background: @ob_accent_soft;
+  border-color: @ob_accent;
+  box-shadow: none;
+}
+.capture-muted { color: @ob_red; background: @ob_red_soft; border-color: @ob_red; }
+@media (prefers-color-scheme: light) {
+  .capture-console { background: @ob_bg; }
+  .capture-source:not(.capture-selected):not(:hover):not(:disabled),
+  .capture-effect:not(.capture-master):not(.capture-selected):not(:hover) {
+    background: @ob_panel; border-color: @ob_line; box-shadow: none;
+  }
+}
+.playback-path-stage { min-height: 52px; }
+.meter-tick { font-size: .79em; }
+.meter-segments block {
+  min-height: 8px;
+  min-width: 1px;
+  margin-right: 2px;
+  border-radius: 2px;
+  border: none;
+  box-shadow: none;
+}
+.meter-segments block.empty { background: @ob_rail; }
+.meter-segments block.filled { background: @ob_accent; }
+.capture-effect.capture-master {
+  background: @ob_accent_soft;
+  border-color: @ob_accent;
+}
+.capture-switch {
+  min-width: 36px;
+  min-height: 20px;
+  border: 1px solid @ob_muted;
+  border-radius: 12px;
+  background: @ob_rail;
+}
+.capture-switch.on { background: @ob_green; }
+.capture-switch-thumb {
+  min-width: 14px;
+  min-height: 14px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: @ob_muted;
+}
+.capture-switch.on .capture-switch-thumb { background: @ob_text; }
+.scout-hero { border-top: 3px solid @ob_line; }
+.scout-hero.active { border-top-color: @ob_red; }
+.scout-illustration {
+  background-image: linear-gradient(90deg, alpha(@ob_muted, .08) 1px, transparent 1px),
+                    linear-gradient(0deg, alpha(@ob_muted, .08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.scout-toggle { margin-top: 4px; }
+.capture-console.overview-meter { padding: 8px; }
+
+.meter-reading { color: @ob_muted; font-size: .86em; font-variant-numeric: tabular-nums; }
+.meter-segments.vertical block { margin: 0 0 2px 0; min-height: 1px; min-width: 8px; }
+.mixer-strip, .mixer-app-row { border: 1px solid @ob_line; border-radius: 12px; padding: 10px; }
+.mixer-instrument { padding: 6px 0; }
+scale.ob-volume-fader.mixer-fader trough { min-width: 8px; }
+scale.ob-volume-fader.mixer-fader slider {
+  min-width: 21px;
+  min-height: 13px;
+  margin: 0 -7px;
+}
+@media (prefers-color-scheme: light) {
+  .mixer-strip { background: @ob_bg; }
+  .mixer-app-row { background: @ob_panel; }
+}
+scale.ob-volume-fader.mixer-fader:disabled slider {
+  background: @ob_line;
+  border-color: @ob_muted;
+}
+.mixer-strip .playback-button { min-height: 23px; padding: 3px 6px; font-size: .9em; }
+
+/* Common V19.5 selectors, including an explicit state for the open choices. */
+popover.audio-options > contents {
+  padding: 4px;
+  border: 1px solid alpha(currentColor, .22);
+  border-radius: 8px;
+}
+.audio-option {
+  min-height: 24px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  box-shadow: none;
+  background: none;
+}
+.audio-option:hover, .audio-option.selected {
+  color: @ob_accent;
+  background: @ob_accent_soft;
+}
+.audio-option:focus-visible, .playback-select > button:focus-visible {
+  outline: 1px solid @ob_accent;
+  outline-offset: -2px;
+}
+.audio-option:disabled { opacity: .48; }
+@media (prefers-color-scheme: light) {
+  popover.audio-options > contents {
+    color: @ob_text;
+    background: @ob_panel;
+    border-color: @ob_line;
+  }
+}
+
+
+.sbx-master {
+  margin-bottom: 1px;
+}
+.sbx-master.selected { color: @ob_accent; border-color: @ob_accent; background: @ob_accent_soft; }
+.sbx-effect.selected { border-color: @ob_accent; }
+.sbx-icon {
+  padding: 7px;
+  border: 1px solid @ob_line;
+  border-radius: 8px;
+  color: @ob_accent;
+}
+
+.sbx-level {
+  color: @ob_blue;
+  font-size: 1.65em;
+  font-weight: 650;
+  opacity: 1;
+}
+.sbx-level:disabled { color: @ob_muted; }
+.sbx-status-dot {
+  min-height: 7px;
+  min-width: 7px;
+  border-radius: 50%;
+  border: 1px solid @ob_muted;
+  background: @ob_muted;
+}
+.sbx-status-dot.active { background: @ob_green; }
+
+.eq-console .ob-value { font-size: .94em; }
+.eq-band {
+  padding: 8px 3px 10px;
+  border: 1px solid @ob_line;
+  border-radius: 12px;
+}
+.eq-band-value {
+  min-height: 20px;
+  min-width: 0;
+  padding: 0 2px;
+  border: 1px solid @ob_line;
+  border-radius: 4px;
+  box-shadow: none;
+  color: @ob_blue;
+  font-size: .88em;
+  font-weight: 650;
+}
+.eq-band-value:disabled { color: @ob_muted; }
+.mic-eq-value {
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  border: none;
+  box-shadow: inset 0 0 0 1px @ob_line;
+}
+.mic-eq-zero-line {
+  background-image: linear-gradient(transparent 49.5%, @ob_muted 49.5%,
+                                    @ob_muted 50.5%, transparent 50.5%);
+}
+scale.ob-volume-fader.mic-eq-fader:disabled highlight { background: alpha(@ob_muted, .35); }
+scale.ob-volume-fader.mic-eq-fader:disabled slider {
+  background: @ob_line;
+  border-color: @ob_muted;
+}
+scale.mic-eq-unread slider { opacity: 0; }
+.eq-band-label { font-size: .88em; font-weight: 600; }
+scale.ob-volume-fader.eq-band-fader { padding: 4px 8px; }
+scale.ob-volume-fader.eq-band-fader trough { min-width: 7px; }
+scale.ob-volume-fader.eq-band-fader slider {
+  min-width: 20px;
+  min-height: 12px;
+  margin: 0 -7px;
+}
+@media (prefers-color-scheme: light) {
+  .eq-band { background: @ob_bg; }
+  .eq-band-value { background: @ob_panel; }
+  .eq-band-value:disabled { background: none; border-color: transparent; }
+}
+.eq-margin {
+  padding: 6px 10px;
+  border-left: 3px solid @ob_line;
+  font-size: .88em;
+}
+.eq-margin-warning {
+  color: @ob_red;
+  border-color: @ob_red;
+  background: @ob_red_soft;
+}
+
+.mute-icon-button {
+  min-height: 24px;
+  min-width: 24px;
+  padding: 3px;
+  border-radius: 7px;
+}
+.mute-icon-button image { color: @ob_accent; }
+.footer-optical .sbx-status-dot.active { background-color: @ob_red; }
+.volume-with-mute scale { min-width: 18px; }
+.overview-footer.footer-ultrawide { padding-top: 6px; padding-bottom: 6px; }
+.overview-footer.footer-ultrawide .output-choice { min-height: 24px; padding-top: 3px; padding-bottom: 3px; }
+
+.capture-source { min-height: 51px; padding: 9px 12px; }
+.capture-source:disabled { background: @ob_bg; border-color: @ob_line; }
+.capture-source.capture-selected { color: @ob_text; box-shadow: inset 3px 0 @ob_accent; }
+.capture-source-icon {
+  padding: 8px;
+  border-radius: 8px;
+  background: @ob_bg;
+  color: @ob_muted;
+}
+.capture-selected .capture-source-icon { background: @ob_accent; color: white; }
+.capture-source-indicator {
+  min-width: 13px;
+  min-height: 13px;
+  border: 1px solid @ob_muted;
+  border-radius: 50%;
+}
+.capture-selected .capture-source-indicator { border: 4px solid @ob_accent; min-width: 7px; min-height: 7px; }
+.capture-read-only {
+  background: @ob_panel;
+  color: @ob_muted;
+  border: 1px solid @ob_line;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.capture-instrument { padding: 14px; }
+.capture-db { font-weight: bold; font-size: 1.7em; }
+.capture-choice {
+  border: 1px solid @ob_line;
+  background: @ob_panel;
+  border-radius: 8px;
+  padding: 8px;
+}
+.recording-zxr-sources .capture-source {
+  min-height: 46px;
+  padding: 7px 10px;
+}
+.recording-mic-options { margin-top: 6px; }
+.recording-mic-field .capture-read-only { padding: 9px 10px; }
+.recording-tall .recording-mic-field,
+.recording-tall .recording-zxr-format-field {
+  border: 1px solid @ob_line;
+  background: @ob_bg;
+  border-radius: 12px;
+  padding: 12px;
+}
+.recording-zxr-meter .capture-db { font-size: 2em; }
+.recording-peak-button { min-height: 26px; padding: 2px 6px; }
+.recording-mute { color: @ob_text; padding: 7px 12px; }
+.recording-mute.capture-muted { color: @ob_red; background: @ob_red_soft; border-color: @ob_red; }
+.recording-zxr-controls { margin-top: 8px; }
+.mixer-unavailable label { color: @ob_muted; }
+.scout-feature { border: 1px solid @ob_line; border-radius: 12px; }
+.scout-illustration { border-top-left-radius: 12px; border-bottom-left-radius: 12px; background-color: @ob_bg; padding: 16px; }
+.scout-description { padding: 16px; }
+.scout-chip { color: @scout_available; background: @ob_red_soft; border: 1px solid @ob_line; border-radius: 5px; padding: 4px 8px; font-weight: bold; }
+.scout-status-row { border-top: 1px solid @ob_line; padding: 8px 0 0; }
+.scout-key-readout { padding: 10px; border-radius: 12px; border: 1px solid @ob_line; }
+
+.ob-shell {
+  font-family: "Noto Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+}
+.ob-shell.font-desktop { font-size: 15px; }
+.ob-shell.font-ultrawide { font-size: 17px; }
+.ob-shell .ob-heading { font-size: 17px; font-weight: 650; }
+.ob-shell.font-desktop .ob-heading { font-size: 18px; }
+.ob-shell.font-ultrawide .ob-heading { font-size: 21px; }
+.ob-value { font-weight: 650; }
+.ob-shell .ob-subtle { font-size: 12px; }
+.ob-shell.font-desktop .ob-subtle { font-size: 13px; }
+.ob-shell.font-ultrawide .ob-subtle { font-size: 14px; }
+.ob-nav-button { font-weight: 700; }
+.treatment-switch {
+  min-width: 32px;
+  min-height: 16px;
+  border: 1px solid @ob_muted;
+  border-radius: 12px;
+  background: @ob_rail;
+}
+.treatment-switch.active { background: @ob_green; }
+.treatment-thumb {
+  min-width: 12px;
+  min-height: 12px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: @ob_muted;
+}
+.treatment-switch.active .treatment-thumb { background: @ob_text; }
+.sbx-master:disabled .treatment-switch { opacity: .58; }
+.help-search { min-height: 34px; border-radius: 8px; }
+.help-topic { border: 1px solid @ob_line; border-radius: 8px; }
+.help-topic > title { padding: 9px 10px; color: @ob_accent; font-weight: 650; }
+.help-topic-body { border-top: 1px solid @ob_line; padding: 9px 10px; }
+.help-summary { color: @ob_accent; font-weight: 650; }
+
+.ob-shell button, .ob-shell menubutton > button, .ob-shell scale slider,
+.ob-shell scale highlight, .ob-shell scale trough { transition: none; }
+.ob-shell button:focus-visible, .ob-shell menubutton > button:focus-visible,
+.ob-shell .connector-figure:focus-visible {
+  outline: 1px solid @ob_accent;
+  outline-offset: -2px;
+}
+
+.mute-icon-button.capture-muted image { color: @ob_red; }
+.audio-option.selected { box-shadow: inset 3px 0 @ob_accent; }
+
+@media (prefers-color-scheme: dark) {
+  .ob-playback-icon.overview-mic { color: @ob_text; }
+  @define-color ob_selected mix(@ob_panel, @ob_green, .10);
+  .overview-header, .overview-sidebar-scroll, .overview-footer .footer-divided {
+    border-color: @ob_line;
+  }
+  .ob-sidebar, .overview-sidebar-scroll { background: @ob_side; }
+  .ob-card, .mixer-app-row, popover.audio-options > contents {
+    background: @ob_panel;
+    border-color: @ob_line;
+  }
+  .ob-stage, .playback-diagram, .playback-inspector, .playback-badge,
+  .capture-console, .mixer-strip, .eq-band {
+    background-color: @ob_side;
+    border-color: @ob_line;
+  }
+  .ob-subtle, .ob-nav-heading, .ob-nav-button:disabled, .audio-option:disabled,
+  .overview-footer .output-choice:disabled, .sbx-master:disabled .treatment-switch {
+    color: @ob_muted;
+    opacity: 1;
+  }
+  .ob-volume-value { color: @ob_blue; }
+  progressbar progress, .overview-volume progress { background: @ob_accent; border-color: @ob_accent; }
+  .playback-button:not(:disabled), checkbutton:not(:disabled) { color: @ob_accent; }
+  .identity-disclosure:disabled, button.link:disabled, .playback-button:disabled { color: @ob_muted; }
+  .ob-nav-button:not(:disabled), .output-choice:not(:disabled),
+  .capture-choice:not(:disabled), .scout-toggle:not(:disabled),
+  .rate-mode .playback-button:not(:disabled), .signal-path-toggle .playback-button:not(:disabled),
+  .playback-channel:not(:disabled), .audio-option:not(:disabled), .capture-source:not(:disabled),
+  .capture-effect:not(:disabled), .sbx-master:not(:disabled), .playback-select > button:not(:disabled) {
+    color: @ob_available;
+  }
+  .ob-nav-button.selected, .overview-footer .output-choice.selected, .output-choice.selected, .capture-source.capture-selected,
+  .rate-mode .playback-button.selected, .signal-path-toggle .playback-button.capture-selected,
+  .playback-channel.selected, .audio-option.selected,
+  .playback-button.capture-selected, .capture-selected, .capture-effect.capture-selected, .sbx-master.selected,
+  button:checked, row:selected {
+    color: @ob_green;
+    background: @ob_selected;
+    border-color: @ob_green;
+  }
+  .ob-nav-button.selected, .audio-option.selected, .capture-source.capture-selected {
+    box-shadow: inset 3px 0 @ob_green;
+  }
+  .capture-selected .capture-source-indicator, .sbx-effect.selected { border-color: @ob_green; }
+  .capture-selected .capture-source-icon { background: @ob_green; color: @ob_side; }
+  .capture-switch.on .capture-switch-thumb, .treatment-switch.active .treatment-thumb {
+    background: @ob_side;
+  }
+  .output-choice:disabled:not(.current-mode), .capture-choice:disabled, .scout-toggle:disabled,
+  .rate-mode .playback-button:disabled,
+  .signal-path-toggle .playback-button:disabled, .playback-channel:disabled,
+  .audio-option:disabled, .playback-select > button:disabled, .ob-nav-button:disabled,
+  .capture-source:disabled, .capture-effect:disabled, .sbx-master:disabled {
+    color: @ob_muted;
+    border-color: @ob_line;
+    background: @ob_control;
+    box-shadow: none;
+    opacity: 1;
+  }
+  .audio-option:not(:disabled):hover, .ob-nav-button:not(:disabled):hover, .playback-channel:not(:disabled):hover,
+  .capture-choice:not(:disabled):hover, .scout-toggle:not(:disabled):hover,
+  .output-choice:not(:disabled):hover, .rate-mode button:not(:disabled):hover, .signal-path-toggle button:not(:disabled):hover,
+  .playback-select > button:not(:disabled):hover, .capture-source:not(:disabled):hover,
+  .capture-effect:not(:disabled):hover, .sbx-master:not(:disabled):hover {
+    background: mix(@ob_control, @ob_available, .18);
+    border-color: currentColor;
+  }
+  button:focus-visible {
+    outline: 2px solid @ob_accent;
+    outline-offset: -3px;
+  }
+  .ob-shell .audio-option:focus-visible, .ob-shell .ob-nav-button:focus-visible,
+  .ob-shell .playback-channel:focus-visible, .ob-shell .capture-choice:focus-visible,
+  .ob-shell .scout-toggle:focus-visible, .ob-shell .output-choice:focus-visible,
+  .ob-shell .rate-mode button:focus-visible, .ob-shell .signal-path-toggle button:focus-visible,
+  .ob-shell .playback-select > button:focus-visible, .ob-shell .capture-source:focus-visible,
+  .ob-shell .capture-effect:focus-visible, .ob-shell .sbx-master:focus-visible {
+    outline: 2px solid @ob_available;
+    outline-offset: -5px;
+  }
+  .playback-select > button { font-weight: 600; }
+  .meter-segments block.filled { background: @ob_green; }
+  .capture-muted, .recording-mute.capture-muted, .playback-button.capture-muted {
+    color: @ob_red;
+    border-color: @ob_red;
+    background: @ob_red_soft;
+  }
+  .ob-subtle.ob-error { color: @ob_red; }
+  scale:disabled highlight { background: @ob_muted; }
+  scale:disabled slider { background: @ob_rail; border-color: @ob_muted; }
+  button:disabled image { color: @ob_muted; opacity: 1; }
+  scale:focus-visible { outline-color: @ob_blue; }
+  checkbutton:not(:disabled):hover check { border-color: @ob_accent; background: @ob_accent_soft; }
+  checkbutton:not(:disabled):checked { color: @ob_green; }
+  checkbutton check {
+    background: @ob_control;
+    border-color: @ob_accent;
+    box-shadow: none;
+  }
+  checkbutton:not(:disabled):checked check {
+    background: @ob_green;
+    border-color: @ob_green;
+    color: @ob_side;
+  }
+  checkbutton:disabled check { color: @ob_muted; border-color: @ob_line; }
+  checkbutton:disabled, checkbutton:disabled label { color: @ob_muted; }
+  switch slider { background: @ob_side; }
+  switch:checked image { color: @ob_side; }
+}
+
+/* Scout panels own their popovers, independent of the shared navigation and footer. */
+@define-color scout_available mix(@ob_muted, @ob_red, .55);
+.scout-panel .sbx-status-dot.active { background: @ob_red; }
+.scout-panel button:not(:disabled), .scout-panel checkbutton:not(:disabled) {
+  color: @scout_available;
+}
+.scout-panel checkbutton check {
+  background: @ob_control;
+  border-color: @scout_available;
+}
+.scout-panel button:not(:disabled):hover,
+.scout-panel .playback-select > button:not(:disabled):hover,
+.scout-panel checkbutton:not(:disabled):hover check {
+  background: @ob_red_soft;
+  border-color: @scout_available;
+}
+.scout-panel .scout-toggle.capture-selected:not(:disabled),
+.scout-panel .audio-option.selected:not(:disabled),
+.scout-panel .playback-select > button:checked:not(:disabled) {
+  color: @ob_red;
+  border-color: @ob_red;
+  background: @ob_red_soft;
+}
+.scout-panel .audio-option.selected:not(:disabled) { box-shadow: inset 3px 0 @ob_red; }
+.scout-panel checkbutton:not(:disabled):checked { color: @ob_red; }
+.scout-panel checkbutton:not(:disabled):checked check {
+  background: @ob_red;
+  border-color: @ob_red;
+  color: @ob_panel;
+}
+.ob-shell .scout-panel button:focus-visible,
+.ob-shell .scout-panel .playback-select > button:focus-visible,
+.scout-panel checkbutton:focus-visible, .scout-panel expander > title:focus-visible {
+  outline: 2px solid @scout_available;
+  outline-offset: -4px;
+}
+.scout-panel button:disabled, .scout-panel checkbutton:disabled check {
+  color: @ob_muted;
+  border-color: @ob_line;
+  background: @ob_control;
+  box-shadow: none;
+}
