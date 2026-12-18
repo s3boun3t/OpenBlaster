@@ -4,7 +4,7 @@
 
 ## English
 
-### 0.1.0-alpha.2 · Unreleased
+### 0.1.0-alpha.2 · 
 
 - The Sound Blaster AE-9 ACM keeps all six connector labels and their indicators separate in compact layouts with either Noto Sans or DejaVu Sans. Text wraps using the active font's metrics.
 - The playback signal path switches to a vertical layout when the visible area narrows. The horizontal path keeps its 100/52 px heights, and resizing preserves the animation phase.
