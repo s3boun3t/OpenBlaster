@@ -8,32 +8,36 @@ Open Blaster est un portage natif Python et GTK4 de [SbAe9-SBC](https://github.c
 
 ## Captures d’écran
 
+Mode démonstration isolé, sans accès à la carte ni au bureau réel.
+
 <a href="assets/screenshots/overview.png"><img src="assets/screenshots/overview.png" alt="Vue d’ensemble" width="30%"></a>
 <a href="assets/screenshots/mixer.png"><img src="assets/screenshots/mixer.png" alt="Mélangeur" width="30%"></a>
 <a href="assets/screenshots/sbx.png"><img src="assets/screenshots/sbx.png" alt="Effets SBX" width="30%"></a>
 
 ## Compatibilité
 
-Les essais matériels ont été menés sous **Linux Mint 27 Cinnamon**. La compilation et les tests logiciels isolés ont utilisé Python 3.14.4, GTK 4.22.4 et PipeWire 1.6.2. Le paquet alpha.1 a été installé par APT dans une machine virtuelle **Ubuntu 26.04.1 LTS** amd64 propre. Les régressions GTK corrigées dans alpha.2 ont passé les tests en VM Ubuntu 26.04.1 avec DejaVu Sans. Le bureau et le matériel sous Ubuntu restent à qualifier séparément.
+Les essais matériels ont été menés sous **Linux Mint 27 Cinnamon**. La compilation et les tests logiciels isolés ont utilisé Python 3.14.4, GTK 4.22.4 et PipeWire 1.6.2. Le paquet alpha.1 a été installé par APT dans une machine virtuelle **Ubuntu 26.04.1 LTS** amd64 propre. La construction Meson et quatre suites GTK4 de 524 tests chacune ont été vérifiées localement sur Mint 27 et dans une racine isolée Ubuntu 26.04.1, avec Noto Sans et DejaVu Sans. La qualification GitHub Actions reste à effectuer. Le bureau et le matériel sous Ubuntu restent à qualifier séparément.
 
 | Carte | Lecture et mélangeur | Capture et vumètres | Traitement et limites |
 | --- | --- | --- | --- |
 | **Sound Blaster ZxR** | **Essais matériels.** Les parcours analogiques Enceintes et casque ACM sur PCM 0, RCA Direct stéréo sur PCM 1 et S/PDIF PCM stéréo sur PCM 4 ont été exercés au fil des séances matérielles. L’optique et les dernières corrections de bascule de profil disposent aussi d’essais isolés. | Le micro ACM et What U Hear ont été exercés. La mesure exige un trajet identifié. Les entrées DBpro, le multicanal, le passthrough et la lecture via l’encodeur restent à qualifier séparément. | Les bascules DSP, SBX et Direct sur PCM 0 et certains effets sont couverts sur matériel ou en isolation selon l’opération. Les effets et dispositions d’enceintes dépendent du pilote et du profil. |
 | **Sound Blaster AE-7** | **Validation matérielle partielle.** Le maître analogique stéréo, la sourdine et les commandes de mixage par flux ont été essayés sous Cinnamon. | Certains gains et sourdines d’entrée ont été testés sur la session réelle. Les vumètres de lecture et de capture disposent aussi de tests isolés. | Les transitions DSP, SBX et Direct disposent de régressions. La validation se limite aux trajets et réglages essayés. |
-| **Sound Blaster AE-9** | **Observation.** La sortie demandée et le maître de la carte standard peuvent être relus si les contrôles exposent les données. Les écritures matérielles sont désarmées. | Les vumètres stéréo de lecture analogique et optique et les captures stéréo qualifiées ont été testés sur données AE-9 simulées. La validation sur la carte reste à faire. | L’affichage des effets, des routes et des contrôles en observation ne qualifie pas les commandes matérielles. L’AE-9PE est hors périmètre. |
+| **Sound Blaster AE-9** | **Validation partielle.** Sur l’AE-9 standard 0071, le maître analogique et la sourdine ont été essayés sur Cinnamon dans les profils stéréo et 5.1 qualifiés. | Les chemins de capture PCM 0 et PCM 3 et le moniteur analogique ont fait l’objet d’observations sur la carte. Les autres trajets et états sont couverts par des tests isolés selon leur périmètre. | Les commandes exigent une identité et un trajet qualifiés. La validation matérielle des autres réglages, du multicanal à l’écoute et des transitions reste à poursuivre. L’AE-9PE est hors périmètre. |
 | **Autres modèles** | Aucune commande prise en charge pour cette alpha. | Aucune qualification. | Voir la [feuille de route](ROADMAP.md#français). |
 
 Les pilotes observés lors des essais matériels étaient **0.14.1-zxr** sur ZxR et **0.13.1** sur AE-7. L’analyse AE-9 s’appuie sur les sources locales du pilote 0.14.1-zxr. Ces références décrivent des essais précis. Un pilote Sound Core3D compatible, les contrôles ALSA exposés et une route PipeWire/WirePlumber concordante déterminent les fonctions disponibles. Le pilote s’installe séparément.
 
 ## Démarrer
 
-Utilisez le Python du système avec PyGObject, les typelibs GTK4, Pillow, les liaisons Cairo et libasound. Les outils clients PipeWire (`pw-dump`, `pw-record`) et WirePlumber (`wpctl`) servent à l’observation et à la mesure. Voir les [instructions de compilation](BUILD.md#français) pour le transport C, le catalogue français et les tests.
+Construisez avec Meson ≥ 1.10 et ninja-build. Utilisez Python système 3.14 ou ultérieur avec PyGObject, les typelibs GTK4, Pillow, les liaisons Cairo et libasound. Les outils clients PipeWire (`pw-dump`, `pw-config`, `pw-record`) et WirePlumber (`wpctl`) servent à l’observation et à la mesure. Voir les [instructions de compilation](BUILD.md#français) pour le transport C, le catalogue français et les tests.
 
 ```sh
-./open-blaster --version
-./open-blaster --demo
-./open-blaster --demo --releve
-./open-blaster
+CC=gcc meson setup work/meson-release --wrap-mode=nodownload
+meson compile -C work/meson-release
+work/meson-release/stage/usr/bin/open-blaster --version
+work/meson-release/stage/usr/bin/open-blaster --demo
+work/meson-release/stage/usr/bin/open-blaster --demo --releve
+work/meson-release/stage/usr/bin/open-blaster
 ```
 
 `--version` donne la version applicative sans carte ni affichage. Le panneau Informations de la fiche carte la distingue de la version du module chargé. `--releve` produit du JSON sans ouvrir de fenêtre. `--debug` active les journaux de diagnostic détaillés. Sans le transport compilé, l’application fonctionne en observation. Le français et l’anglais sont disponibles dans Paramètres. Le changement de langue prend effet au prochain lancement. Certains noms observés et messages de diagnostic conservent leur texte source.

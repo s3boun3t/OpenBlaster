@@ -23,9 +23,10 @@ class SignalPulse(Gtk.Widget):
 
 
 class SignalPathDiagram(Gtk.Overlay):
-    def __init__(self, stages, titles, lines, drawing, *, compact_track_height=FULL_TRACK_HEIGHT):
+    def __init__(self, stages, titles, lines, drawing, *, compact_track_height=FULL_TRACK_HEIGHT, vertical=False):
         super().__init__()
         self.stages = stages
+        self.vertical = vertical
         self.compact_track_height = compact_track_height
         self.track_height = -1
         self.titles = titles
@@ -46,6 +47,7 @@ class SignalPathDiagram(Gtk.Overlay):
         self.phase = 0.
         self.points = self.distances = ()
         self.nodes = ()
+        self.geometry = None
         self.marker_distances = ()
         if drawing:
             owner = ref(self)
@@ -62,6 +64,12 @@ class SignalPathDiagram(Gtk.Overlay):
             self.add_overlay(self.pulse)
             self.connect("map", SignalPathDiagram.mapped)
             self.connect("unmap", SignalPathDiagram.unmapped)
+        if vertical:
+            self.grid.set_column_homogeneous(False)
+            self.grid.set_column_spacing(4)
+            self.grid.set_row_spacing(24)
+            self.grid.set_row_homogeneous(True)
+
         self.reflow(0)
 
     def set_stage_title(self, index, title):
@@ -79,6 +87,9 @@ class SignalPathDiagram(Gtk.Overlay):
             stage.set_tooltip_text(tooltip)
 
     def reflow(self, width, *, viewport_height=0):
+        if self.vertical:
+            self.reflow_vertical(width)
+            return
         horizontal = width >= 880
         bounded_cards = width >= 535
         track_height = -1
@@ -144,6 +155,53 @@ class SignalPathDiagram(Gtk.Overlay):
                                  if bounded_cards else Gtk.Align.FILL)
         self.invalidate_geometry()
 
+    def reflow_vertical(self, width):
+        # Stagger the cards across the whole column. The route crosses in
+        # the inter-card spaces, leaving the full readings clear of the track.
+        compact = width < 220
+        if self.horizontal is False and width == self.layout_width:
+            return
+        self.horizontal = False
+        self.bounded_cards = compact
+        self.layout_width = width
+        manager = self.grid.get_layout_manager()
+        cell = manager.get_layout_child(self.gap)
+        cell.set_column(0)
+        cell.set_row(0)
+        cell.set_row_span(len(self.stages))
+        self.gap.set_hexpand(True)
+        self.gap.set_size_request(-1, -1)
+        for index, stage in enumerate(self.stages):
+            cell = manager.get_layout_child(stage)
+            cell.set_column(0)
+            cell.set_row(index)
+            stage.set_margin_start(24 if index % 2 == 0 else 0)
+            stage.set_margin_end(24 if index % 2 else 0)
+            stage.set_hexpand(True)
+            stage.set_halign(Gtk.Align.FILL)
+            stage.set_vexpand(True)
+            stage.set_valign(Gtk.Align.START if index == 0 else
+                             Gtk.Align.END if index == len(self.stages) - 1 else Gtk.Align.CENTER)
+            stage.set_orientation(Gtk.Orientation.VERTICAL if compact else Gtk.Orientation.HORIZONTAL)
+            stage.set_spacing(4)
+            stage.get_first_child().set_pixel_size(22)
+            style = stage.get_style_context()
+            padding, border = style.get_padding(), style.get_border()
+            chrome = 24 + padding.left + padding.right + border.left + border.right
+            if not compact:
+                chrome += 26
+            for value in (self.titles[index], *self.lines[index]):
+                metrics = value.get_pango_context().get_metrics(None, None)
+                em = max(metrics.get_approximate_char_width(), metrics.get_approximate_digit_width())
+                chars = max(1, min(22, (width - chrome) * Pango.SCALE // em))
+                if value.get_width_chars() != chars:
+                    value.set_width_chars(chars)
+                if value.get_max_width_chars() != chars:
+                    value.set_max_width_chars(chars)
+                value.set_wrap(False)
+                value.set_ellipsize(Pango.EllipsizeMode.END)
+        self.invalidate_geometry()
+
     def invalidate_geometry(self):
         if self.track is not None:
             self.track.queue_draw()
@@ -162,26 +220,37 @@ class SignalPathDiagram(Gtk.Overlay):
             self.active = active
             self.sync_animation()
 
+    def track_visible(self):
+        root = self.get_root()
+        viewport = getattr(root, "scroll", None)
+        if not viewport or not self.gap.get_height():
+            return True
+        valid, bounds = self.gap.compute_bounds(viewport)
+        # Include the halo around the path, even at the edge of a scroll.
+        return not valid or (-14 - bounds.get_height() < bounds.get_y() < viewport.get_height() + 14)
+
     def sync_animation(self, *_):
         if (self.pulse is None or not self.get_mapped()
+                or getattr(self.get_root(), "presentation_suspended", False)
                 or not self.get_settings().get_property("gtk-enable-animations")):
             self.stop_animation()
         elif not getattr(self.get_root(), "resize_animations_paused", False):
-            if not self.active:
+            if not self.active or not self.track_visible():
                 self.stop_animation()
             elif not self.tick_id:
-                self.phase = 0.
                 self.origin = self.next_frame = self.last_frame = 0
-                self.tick_id = self.pulse.add_tick_callback(self.tick)
+                # The animation has its own 24 Hz cadence. A permanent GTK
+                # tick also wakes the compositor on every unused display frame.
+                self.tick_id = GLib.timeout_add(round(FRAME_INTERVAL / 1000), self.tick, self.pulse, None)
 
     def stop_animation(self):
         if self.tick_id:
-            self.pulse.remove_tick_callback(self.tick_id)
+            GLib.source_remove(self.tick_id)
             self.tick_id = 0
             self.pulse.queue_draw()
 
     def tick(self, widget, clock):
-        now = clock.get_frame_time()
+        now = clock.get_frame_time() if clock else GLib.get_monotonic_time()
         previous, self.last_frame = self.last_frame, now
         if getattr(self.get_root(), "resize_animations_paused", False):
             if self.origin and previous:
@@ -189,7 +258,7 @@ class SignalPathDiagram(Gtk.Overlay):
             self.next_frame = 0
             return GLib.SOURCE_CONTINUE
         if not self.origin:
-            self.origin = now
+            self.origin = now - round(self.phase * PERIOD)
         if now >= self.next_frame:
             elapsed = now - self.origin
             self.next_frame = now + FRAME_INTERVAL - elapsed % FRAME_INTERVAL
@@ -201,11 +270,12 @@ class SignalPathDiagram(Gtk.Overlay):
         allocated, corridor = self.gap.compute_bounds(self)
         if not allocated:
             return
-        nodes, stems = [], []
+        nodes, stems, rectangles = [], [], []
         for index, stage in enumerate(self.stages):
             allocated, rect = stage.compute_bounds(self)
             if not allocated:
                 return
+            rectangles.append(rect)
             first_side = index % 2 == 0
             if self.horizontal:
                 x = rect.get_x() + rect.get_width() / 2
@@ -213,6 +283,12 @@ class SignalPathDiagram(Gtk.Overlay):
                 edge = rect.get_y() + rect.get_height() if first_side else rect.get_y()
                 nodes.append((x, y))
                 stems.append((x, edge))
+            elif self.vertical:
+                edge = rect.get_x() if first_side else rect.get_x() + rect.get_width()
+                x = edge + (-12 if first_side else 12)
+                y = rect.get_y() + rect.get_height() / 2
+                nodes.append((x, y))
+                stems.append((edge, y))
             else:
                 x = corridor.get_x() + corridor.get_width() * (.23 if first_side else .77)
                 y = rect.get_y() + rect.get_height() / 2
@@ -220,15 +296,32 @@ class SignalPathDiagram(Gtk.Overlay):
                 nodes.append((x, y))
                 stems.append((edge, y))
         node_key = self.horizontal, tuple(nodes)
-        rebuild = self.nodes != node_key
+        # Every vertical card has the same row height; a resize can still
+        # move the inter-card gaps without moving a marker.
+        if self.vertical:
+            node_key += (tuple((rect.get_y(), rect.get_height()) for rect in rectangles),)
+        rebuild = self.geometry != node_key
         samples, marker_indexes = [], [0]
         colors = self.get_root().colors
-        for start, end in zip(nodes, nodes[1:]):
-            self.draw_segment(cr, start, end, colors["pulse"], samples if rebuild else None)
+        for index, (start, end) in enumerate(zip(nodes, nodes[1:])):
+            if self.vertical:
+                # The two tangents enter and leave the gap vertically.
+                # Draw and flatten the very same Cairo path for the pulse.
+                cr.move_to(*start)
+                top = rectangles[index].get_y() + rectangles[index].get_height()
+                bottom = rectangles[index + 1].get_y()
+                mid = (top + bottom) / 2
+                cr.line_to(start[0], top)
+                cr.curve_to(start[0], mid, end[0], mid, end[0], bottom)
+                cr.line_to(*end)
+                self.stroke_segment(cr, colors["pulse"], samples if rebuild else None)
+            else:
+                self.draw_segment(cr, start, end, colors["pulse"], samples if rebuild else None)
             if rebuild:
                 marker_indexes.append(len(samples) - 1)
         if rebuild:
-            self.nodes = node_key
+            self.nodes = self.horizontal, tuple(nodes)
+            self.geometry = node_key
             self.points, self.distances = tuple(samples), self.arc_lengths(samples)
             self.marker_distances = tuple(self.distances[index] for index in marker_indexes)
         for (x, y), (sx, sy) in zip(nodes, stems):
@@ -256,17 +349,7 @@ class SignalPathDiagram(Gtk.Overlay):
         cr.move_to(*start)
         cr.line_to(*xy(elbow, b))
         cr.curve_to(*xy(mid, b), *xy(mid, e), *end)
-        if samples is not None:
-            flat = list(cr.copy_path_flat())
-            if samples:
-                flat = flat[1:]  # The segments share their endpoints.
-            samples.extend(point for _, point in flat)
-        cr.set_source_rgba(*self.get_root().colors["pulse"], .40)
-        cr.set_line_width(6)
-        cr.stroke_preserve()
-        cr.set_source_rgb(*color)
-        cr.set_line_width(3.5)
-        cr.stroke()
+        self.stroke_segment(cr, color, samples)
 
         # At the midpoint of the cubic the tangent follows this direction.
         x, y = xy((elbow + 6 * mid + d) / 8, (b + e) / 2)
@@ -280,6 +363,20 @@ class SignalPathDiagram(Gtk.Overlay):
         cr.line_to(x - 6 * dx + 5 * dy, y - 6 * dy - 5 * dx)
         cr.close_path()
         cr.fill()
+
+    def stroke_segment(self, cr, color, samples):
+        if samples is not None:
+            flat = list(cr.copy_path_flat())
+            if samples:
+                flat = flat[1:]  # The segments share their endpoints.
+            samples.extend(point for _, point in flat)
+        cr.set_source_rgba(*self.get_root().colors["pulse"], .40)
+        cr.set_line_width(6)
+        cr.stroke_preserve()
+        cr.set_source_rgb(*color)
+        cr.set_line_width(3.5)
+        cr.stroke()
+
 
     @staticmethod
     def arc_lengths(points):

@@ -6,6 +6,7 @@ import weakref
 from collections import Counter
 from dataclasses import replace
 
+from expected_text import localized
 import audio
 from overview import Gdk, Gio, GLib, Gtk, Overview
 
@@ -27,6 +28,36 @@ def settle():
 
 
 class WidgetLifetimeTest(unittest.TestCase):
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_eq_and_sbx_observations_keep_panels_and_images(self):
+        from test_ae9_dsp import sample, changed
+        from unittest.mock import patch
+        app = Gtk.Application(application_id="org.openblaster.TestEffectRefresh",
+                              flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        window = Overview(app, True, (1920, 1080))
+        self.addCleanup(window.close)
+        for meter in (window.meter, window.playback_meter, window.optical_meter):
+            self.enterContext(patch.object(meter, "start"))
+        snap = sample()
+        window.render(snap)
+        window.present()
+        for page in ("overview", "playback", "recording", "mixer", "equalizer", "sbx", "scout"):
+            with self.subTest(page=page):
+                window.show_page(page)
+                window.render(snap)
+                panes, art = window.panels, window.card_art
+                connector = window.connector_art
+                chart = window.eq_chart
+                path = window.path_diagram
+                for other in (changed(snap, eq_switch=False), sample(False), snap):
+                    window.render(other)
+                    self.assertIs(window.panels, panes)
+                    self.assertIs(window.card_art, art)
+                    self.assertIs(window.connector_art, connector)
+                    self.assertIs(window.eq_chart, chart)
+                    self.assertIs(window.path_diagram, path)
+
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
     def test_repeated_observation_confirms_without_layout_or_stale_volume_snapshot(self):
         from test_write_safety import state
@@ -97,10 +128,10 @@ class WidgetLifetimeTest(unittest.TestCase):
         snapshot = audio.demo()
 
         for path, inactive, status in (
-                (None, True, "Traitement non confirmé"),
-                (None, False, "Traitement non confirmé"),
+                (None, True, localized("Traitement non confirmé", "Processing unconfirmed")),
+                (None, False, localized("Traitement non confirmé", "Processing unconfirmed")),
                 ("Direct", True, "Direct"),
-                ("DSP · SBX actif", False, "Actif")):
+                ("DSP · SBX actif", False, localized("Actif", "Active"))):
             with self.subTest(path=path, inactive=inactive):
                 settings = dict(snapshot.card.settings, sbx_master=audio.Setting(
                     True, (False, True), not inactive, inactive))
@@ -137,4 +168,4 @@ class WidgetLifetimeTest(unittest.TestCase):
                 self.assertEqual(survivors, Counter())
                 if retained:
                     self.assertIs(window.connector_panel if page == "overview" else window.path_panel, retained)
-                    self.assertEqual(retained.get_parent(), window.grid)
+                    self.assertEqual(retained.get_parent(), window.grid if page == "overview" else window.identity)

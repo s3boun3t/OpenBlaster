@@ -11,7 +11,7 @@ from test_rate_preferences import ae7
 from rate_preferences import Preference
 
 snapshot = ae7()
-card = audio.boards.Card(2, "AE7", audio.boards.MODELS["ae7"])
+card = audio.boards.Card(index=2, id="AE7", model=audio.boards.MODELS["ae7"])
 device = {"id": 22, "type": "Device", "info": {
     "props": {"api.alsa.card": 2, "device.bus-path": f"pci-{snapshot.card.pci}", "object.serial": 101},
     "params": {"Profile": [{"index": 1}], "Route": [{
@@ -115,3 +115,50 @@ class DefaultMetadataTest(unittest.TestCase):
             _, error = writer.run(audio.change_playback_rate, qualified.playback_target(), Preference(96000))
         self.assertIsNotNone(error)
         writer.write_clock.assert_not_called()
+
+    def test_ambiguous_parent_or_serial_never_grants_a_route(self):
+        for duplicate in (dict(device, id=99), {"id": 99, "type": "Node", "info": {
+                "props": {"object.serial": 100, "node.name": "other"}}}):
+            observed = self.observe(defaults(entry(0, "sink", "creative")), extra=(duplicate,))
+            self.assertIsNone(observed.playback_target())
+
+    def test_rate_compatibility_requires_known_driver(self):
+        for version in (None, "", "0.14.1junk", "0.14", "0.14.1~rc1", "0.14.1-other", "1.0.0", "0.12.9"):
+            with self.subTest(version=version):
+                sample = replace(snapshot, card=replace(snapshot.card, driver=version))
+                self.assertIsNone(audio.playback_rate_plan(sample, Preference(96000)))
+        for version in ("0.13.1", "0.14.0", "0.14.0-zxr", "0.14.1", "0.14.1-zxr"):
+            sample = replace(snapshot, card=replace(snapshot.card, driver=version))
+            self.assertIsNotNone(audio.playback_rate_plan(sample, Preference(96000)))
+        with patch.object(audio.ae9, "module_version", return_value="0.14.1"):
+            self.assertFalse(audio.ae9.driver_at_least(0, 14, 1, version=None))
+            self.assertTrue(audio.ae9.driver_at_least(0, 14, 1))
+
+    def test_loss_then_same_index_requires_fresh_facts_and_generation(self):
+        writer = AudioWriter()
+        writer.generation = 10000
+        writer.zxr_levels["old"] = 1
+        fresh = replace(snapshot.card, pcm=(96000, 2))
+        with (patch.object(writer, "begin_observation", side_effect=lambda env: writer.generation),
+              patch.object(writer, "matches", return_value=True),
+              patch.object(writer, "read_clock", side_effect=audio.WriteRefused("isolated")),
+              patch.object(audio.ae9, "reload_notice_active", return_value=False),
+              patch.object(audio.boards, "find_cards", side_effect=[[card], [], [card], [card]]),
+              patch.object(audio, "pci_address", return_value=snapshot.card.pci),
+              patch.object(audio, "observe_session", return_value=snapshot.session),
+              patch.object(audio, "observe_card", side_effect=[snapshot.card, fresh])):
+            lost = writer.run(audio.observe)
+            self.assertIsNone(lost.card)
+            self.assertIsNone(lost.session)
+            self.assertFalse(writer.zxr_levels)
+            back = writer.run(audio.observe)
+            self.assertNotEqual(back.generation, 10000)
+            self.assertEqual(back.card.pcm, (96000, 2))
+
+    def test_driver_comparison_cannot_replace_model_qualification(self):
+        for value in ("0.14.1junk", "0.14.x", "14", "unknown", 14, "9" * 5000 + ".1"):
+            self.assertFalse(audio.ae9.driver_at_least(0, 13, 1, version=value))
+        for value in ("0.14.1-zxr", "v0.14.1", "0.14.1+git5"):
+            self.assertTrue(audio.ae9.driver_at_least(0, 14, 1, version=value))
+        for change in (dict(module="snd_hda_intel"), dict(key="ae9"), dict(key="zxr")):
+            self.assertIsNone(audio.rate_card_key(replace(snapshot.card, **change)))

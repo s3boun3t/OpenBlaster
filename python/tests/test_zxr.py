@@ -5,16 +5,21 @@ from concurrent.futures import Future
 from copy import deepcopy
 from dataclasses import replace
 import json
+import math
+import struct
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from expected_text import localized
+from mixer_values import MixerValues
 import audio
 import overview
 from overview import Gdk, Gio, GLib, Gtk, Overview
-from sbae9kit import boards, mixer
+import kit_boards as boards
+from sbae9kit import mixer
 from test_widget_lifetime import descendants, settle
 
 
@@ -41,7 +46,8 @@ class ZxrObservationTest(unittest.TestCase):
         self.handle = Mock()
         self.handle.controls = {}
         self.values = {}
-        self.handle.get.side_effect = lambda name, **_: self.values[name]
+        self.double = MixerValues(self.handle.controls, self.values)
+        self.handle.get.side_effect = self.double.get
         self.mixer = self.enterContext(patch.object(mixer, "Mixer", return_value=self.handle))
         self.enterContext(patch.object(audio.ae9, "reload_notice_active", return_value=False))
         self.enterContext(patch.object(boards, "ROOT", str(self.root)))
@@ -122,7 +128,24 @@ class ZxrObservationTest(unittest.TestCase):
         initial = writer.run(audio.observe)
         self.assertIsNotNone(initial.playback_target())
         preference = audio.rates.Preference(48000, restore_at_start=True)
+        self.assertIsNone(audio.startup_rate_plan(initial, preference))
+        module = self.root / "drivers" / boards.DRIVER / "module"
+        module.parent.mkdir(parents=True)
+        bound = self.root / "module" / boards.DRIVER
+        bound.mkdir(parents=True)
+        module.symlink_to(bound)
+        (bound / "version").write_text("0.14.0-zxr")
+        changed = writer.run(audio.observe)
+        self.assertNotEqual(writer.generation, initial.generation)
+        self.assertIsNone(changed.generation)
+        initial = writer.run(audio.observe)
         self.assertIsNotNone(audio.startup_rate_plan(initial, preference))
+        # A rebuilt module can keep the same public version.
+        (bound / "srcversion").write_text("REVISION2")
+        self.assertIsNone(writer.run(audio.observe).generation)
+        refreshed = writer.run(audio.observe)
+        self.assertNotEqual(refreshed.generation, initial.generation)
+        self.assertIsNotNone(refreshed.playback_target())
         self.control(boards.CARD_MODEL, mixer.TYPE_ENUMERATED, 0,
                      items=("Sound Blaster AE-7", "Sound Blaster ZxR"))
         ready = writer.run(audio.observe).playback_target()
@@ -176,6 +199,99 @@ class ZxrObservationTest(unittest.TestCase):
             window.start_request()
             start.assert_not_called()
 
+    def test_catalogue_families_and_demo(self):
+        from sbae9kit import boards as upstream
+        self.assertIs(audio.boards, boards)
+        self.assertIs(audio.ae7.boards, boards)
+        self.assertEqual(len(boards.MODELS["ae7"].features), 23)
+        self.assertNotIn("zxr", upstream.MODELS)
+        self.assertIs(audio.ae9.find_cards, upstream.find_cards)
+        self.assertIs(audio.ae9.MODELS, upstream.MODELS)
+        self.assertTrue(audio.creative_audio_node({"alsa.id": "ZxR"}))
+        self.assertFalse(audio.creative_audio_node({"alsa.id": "ZxR", "node.virtual": True}))
+        self.assertFalse(audio.creative_audio_node({"alsa.id": "ZxR", "alsa.driver_name": "snd_hda_intel"}))
+        with self.assertRaises(TypeError):
+            boards.Card(2, "ZxR", boards.MODELS["zxr"], "", None, "", "/", True)
+        for key in ("ae7", "ae9", "zxr"):
+            model = boards.MODELS[key]
+            self.assertEqual(model.driver, boards.AE)
+            self.assertIs(boards.model_by_card_id(model.card_id.swapcase()), model)
+            self.assertIs(boards.model_by_name(model.short), model)
+            self.assertIs(boards.model_by_subsys(model.subsys[0]), model)
+            snap = audio.demo(key)
+            self.assertTrue(snap.simulated)
+            self.assertEqual(snap.card.key, key)
+            self.assertIsNone(snap.playback_target())
+        with self.assertRaises(ValueError):
+            audio.demo("sbz")
+        self.mixer.assert_not_called()
+
+    def test_no_saved_preference_or_cached_target_after_index_reuse(self):
+        target = SimpleNamespace(alsa="ZxR", pci="0000:07:00.0")
+        self.assertIsNotNone(audio.alsa_target_card(target, "zxr"))
+        self.assertEqual(boards.refresh().key, "zxr")
+        (self.root / "sys/class/sound/card2/id").unlink()
+        self.assertIsNone(audio.alsa_target_card(target, "zxr"))
+        self.ae7_route()
+        self.assertEqual(boards.current().key, "ae7")
+        self.assertIsNone(audio.alsa_target_card(target, "zxr"))
+        self.make_card(1, "AE9", "Sound Blaster AE-9", "0071", "0010", "08")
+        self.assertIsNone(boards.find_card(prefer="ae7"))
+        self.assertIsNone(boards.current())
+
+    def test_ca0132_codec_never_becomes_a_creative_target(self):
+        from sbae9kit import boards as upstream
+        for key, codec in (("zxr", "11020033"), ("ae7", "11020081")):
+            if key == "ae7":
+                self.ae7_route()
+            card = boards.find_cards()[0]
+            driver = self.root / "sys/class/sound/card2/device/driver"
+            driver.unlink()
+            driver.symlink_to(self.root / "drivers/snd_hda_intel")
+            path = self.root / "proc/asound" / card.id / "codec#0"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(f"Vendor Id: 0x11020011\nSubsystem Id: 0x{codec}\n")
+            host, = upstream.find_cards(root=str(self.root), drivers=(upstream.CA0132,))
+            self.assertEqual((host.key, host.driver), (key, upstream.CA0132))
+            self.assertFalse(boards.confirmed(replace(card, model=host.model)))
+            self.assertEqual(boards.find_cards(), [])
+            target = SimpleNamespace(alsa=card.id, pci="0000:07:00.0")
+            with patch.object(boards, "find_cards", return_value=[host]):
+                self.assertIsNone(audio.observe_audio().card)
+                self.assertIsNone(audio.alsa_target_card(target, key))
+            driver.unlink()
+            driver.symlink_to(self.root / "drivers" / boards.DRIVER)
+        self.mixer.assert_not_called()
+
+    def test_shared_subsystem_requires_independent_model_and_consistent_evidence(self):
+        (self.root / "sys/class/sound/card2/device/subsystem_device").write_text("0010")
+        (self.root / "sys/class/sound/card2/id").write_text("SB")
+        names = self.root / "proc/asound/cards"
+        names.write_text("2 [SB]: SB - Sound Blaster Z\n")
+        self.assertEqual(boards.find_cards(), [])
+        with patch.object(boards, "read_card_model", return_value="Sound Blaster ZxR"):
+            card, = boards.detect_cards()
+        self.assertEqual((card.key, card.source, card.codec_subsystem, card.identity_conflict),
+                         ("zxr", "card_model", None, False))
+        names.write_text("2 [SB]: SB - AE7 / ZxR\n")
+        conflict, = boards.find_cards()
+        self.assertTrue(conflict.identity_conflict)
+        self.assertIsNone(conflict.codec_subsystem)
+        self.assertIsNone(boards.find_card())
+        self.assertIsNone(audio.observe_audio().card)
+        self.mixer.assert_not_called()
+
+    def test_creative_zxr_requires_ae_driver_even_with_matching_pci_and_name(self):
+        self.assertEqual(set(audio.DEMO_CARDS), {"zxr", "ae7", "ae9"})
+        self.assertEqual(boards.model_by_subsys(0x0033).key, "zxr")
+        self.assertEqual([card.key for card in boards.find_cards()], ["zxr"])
+        driver = self.root / "sys/class/sound/card2/device/driver"
+        driver.unlink()
+        driver.symlink_to(self.root / "drivers/snd_hda_intel")
+        self.assertEqual(boards.find_cards(), [])
+        self.assertIsNone(audio.observe_audio().card)
+        self.mixer.assert_not_called()
+
     def test_ambiguous_creative_card_still_counts_in_the_multiple_card_guard(self):
         (self.root / "sys/class/sound/card2/id").write_text("AE5")
         self.make_card(1, "AE7", "Sound Blaster AE-7", "0081", "0010", "08")
@@ -183,6 +299,39 @@ class ZxrObservationTest(unittest.TestCase):
         self.assertIsNone(snap.card)
         self.assertIn("Plusieurs", snap.status)
         self.mixer.assert_not_called()
+
+    def test_zxr_simulated_stereo_never_falls_back_to_one_channel(self):
+        self.configured()
+        name = audio.MASTER
+        send = Mock(return_value=0)
+        self.assertEqual(self.handle.get(name), 70)
+        self.assertEqual(self.handle.get(name, channels=True), (70, 65))
+        for value in (True, -1, 91, (12,), (0, False), (10, 91)):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.handle.set(name, value, write=send)
+        self.values[name] = (70,)
+        with self.assertRaises(mixer.AlsaError):
+            self.handle.set(name, 0, write=send)
+        send.assert_not_called()
+        self.values[name] = (70, 65)
+        self.handle.set(name, (0, 90), write=send)
+        send.assert_called_once()
+        self.assertEqual(self.handle.get(name, channels=True), (0, 90))
+
+    def test_zxr_mic_permission_lost_during_preparation_blocks_emission(self):
+        self.configured()
+        target = self.observed().capture_target("mic")
+
+        def prepare(name, value, *, write):
+            self.handle.controls[name].writable = False
+            write(None, None)
+
+        self.handle.set.side_effect = prepare
+        _, error = audio.change_capture(target, key="volume", value=40)
+        self.assertIsNotNone(error)
+        self.handle.set.assert_called_once()
+        audio.CURRENT.get().write_alsa_bound.assert_not_called()
+        self.assertEqual(self.values[audio.ZXR_MIC_LEVEL], (80, 78))
 
     def test_zxr_identity_change_during_alsa_preparation_blocks_emission(self):
         self.configured()
@@ -205,7 +354,8 @@ class ZxrObservationTest(unittest.TestCase):
 
     def control(self, name, kind, value, *, items=(), inactive=False, count=1, minimum=0, maximum=90):
         self.handle.controls[name] = mixer.Control(
-            name=name, numid=len(self.values) + 1, type=kind, count=count, min=minimum, max=maximum,
+            name=name, numid=max((c.numid for c in self.handle.controls.values()), default=0) + 1,
+            type=kind, count=count, min=minimum, max=maximum,
             items=list(items), inactive=inactive,
         )
         self.values[name] = value
@@ -249,6 +399,8 @@ class ZxrObservationTest(unittest.TestCase):
             endpoint = self.node(node, pcm, capture=capture, rate=48000)
             endpoint["info"]["props"].update({"alsa.driver_name": audio.ae9.DRIVER, "api.alsa.path": f"hw:AE9,{pcm}"})
             endpoint["info"]["state"] = "running"
+            endpoint["info"]["params"]["Format"][0].update(
+                mediaType="audio", mediaSubtype="raw", position=["FL", "FR"])
             client = {"id": node + 20, "type": "PipeWire:Interface:Node",
                       "info": {"state": "running", "props": {
                           "media.class": "Stream/Input/Audio" if capture else "Stream/Output/Audio",
@@ -258,8 +410,8 @@ class ZxrObservationTest(unittest.TestCase):
             for offset, channel in enumerate(("FL", "FR")):
                 first = 1000 + node * 10 + offset * 3
                 self.graph.extend((
-                    {"id": first, "type": "PipeWire:Interface:Port", "info": {"props": {"audio.channel": channel}}},
-                    {"id": first + 1, "type": "PipeWire:Interface:Port", "info": {"props": {"audio.channel": channel}}},
+                    {"id": first, "type": "PipeWire:Interface:Port", "info": {"props": {"audio.channel": channel, "node.id": source}}},
+                    {"id": first + 1, "type": "PipeWire:Interface:Port", "info": {"props": {"audio.channel": channel, "node.id": sink}}},
                     {"id": first + 2, "type": "PipeWire:Interface:Link", "info": {
                         "output-node-id": source, "input-node-id": sink, "state": "active",
                         "output-port-id": first, "input-port-id": first + 1}},
@@ -273,6 +425,9 @@ class ZxrObservationTest(unittest.TestCase):
                 ("Card Answering", mixer.TYPE_BOOLEAN, True, ())):
             self.control(name, kind, value, items=items, maximum=254)
             self.handle.controls[name].iface = 2
+        self.control(boards.CARD_MODEL, mixer.TYPE_ENUMERATED, 0, items=("Sound Blaster AE-9",))
+        self.handle.controls[boards.CARD_MODEL].iface = 0
+        self.handle.controls[boards.CARD_MODEL].writable = False
         self.handle.controls["Card Answering"].writable = False
         self.control("IEC958 Playback Default", mixer.TYPE_IEC958, None)
         iec958 = self.handle.controls["IEC958 Playback Default"]
@@ -280,21 +435,523 @@ class ZxrObservationTest(unittest.TestCase):
         self.handle.get_iec958.return_value = bytes(24)
         self.enterContext(patch.object(audio.shutil, "which", return_value="/usr/bin/pw-record"))
 
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_ae9_capture_pcm_activity_keeps_playback_and_connector_widgets(self):
+        self.ae9_pcm_graph()
+        app = Gtk.Application(application_id="org.openblaster.TestMeterLayout",
+                              flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        win = Overview(app, True, (1360, 900))
+        self.addCleanup(win.close)
+        for meter in (win.meter, win.playback_meter, win.optical_meter):
+            self.enterContext(patch.object(meter, "start"))
+        snap = self.observed()
+        win.render(snap)
+        win.present()
+        settle()
+        for page in ("overview", "playback", "mixer", "recording"):
+            win.show_page(page)
+            win.render(snap)
+            panels, art, connector = win.panels, win.card_art, win.connector_art
+            card = replace(snap.card, capture_formats=dict(snap.card.capture_formats,
+                           line=(None, None)), capture=None,
+                           ae9_running_pcms=snap.card.ae9_running_pcms - {"pcm3c"})
+            win.render(replace(snap, card=card))
+            self.assertEqual(win.panels, panels)
+            self.assertIs(win.card_art, art)
+            self.assertIs(win.connector_art, connector)
+            changed = replace(card, driver_observed_date="2026-12-20")
+            win.render(replace(snap, card=changed))
+            self.assertEqual(win.panels, panels)
+            with patch.object(win, "place_detail_grids", wraps=win.place_detail_grids) as layout:
+                win.on_frame()
+                win.on_frame()
+                self.assertLessEqual(layout.call_count, 1)
+        win.show_page("diagnostic")
+        self.assertEqual(win.observation_date_widgets[0].get_label(), "2026-12-20")
+        panels = win.panels
+        win.render(replace(snap, card=replace(changed, driver_observed_date="2026-12-21")))
+        self.assertIs(win.panels, panels)
+        self.assertEqual(win.observation_date_widgets[0].get_label(), "2026-12-21")
+
+    def test_ae9_renew_observation_even_when_node_id_survives(self):
+        self.ae9_pcm_graph()
+        parent = self.graph[0]["info"]
+        previous = self.observed()
+        for obj, key, value in (
+                (parent["props"], "object.serial", 901),
+                (parent["params"]["Profile"][0], "index", 4),
+                (parent["params"], "Route", [{"index": 2, "name": "analog-input"}])):
+            obj[key] = value
+            current = self.observed()
+            self.assertIsNotNone(current.capture_meter_target("mic"))
+            self.assertNotEqual(previous.capture_meter_target("mic"), current.capture_meter_target("mic"))
+            self.assertNotEqual(previous.ae9_playback_monitor(), current.ae9_playback_monitor())
+            previous = current
+        self.graph[-1]["metadata"].append({"subject": 0, "key": "default.audio.source",
+                                           "value": {"name": "fixture-26"}})
+        changed = self.observed()
+        self.assertEqual(changed.session.default_capture, "line")
+        self.assertNotEqual(previous.capture_meter_target("mic"), changed.capture_meter_target("mic"))
+        self.assertEqual(changed.capture_meter_target("mic").serial, 123)
+        parent["params"].clear()
+        self.assertIsNone(self.observed().capture_meter_target("mic"))
+
+    def test_ae9_acm_meter_target_at_rest(self):
+        self.ae9_pcm_graph()
+        info = next(row["info"] for row in self.graph if row["id"] == 23)
+        info["state"] = "suspended"
+        info["params"].pop("Format")
+        self.graph = [row for row in self.graph if row["id"] != 43 and
+                      row.get("info", {}).get("input-node-id") != 43]
+        self.pcm(0, "c", alsa="AE9")
+        snapshot = self.observed()
+        self.assertNotIn(23, snapshot.session.capture_client_nodes)
+        self.assertNotIn("pcm0c", snapshot.card.ae9_running_pcms)
+        self.assertEqual(snapshot.capture_meter_target("mic"), snapshot.capture_source("mic").target)
+
+    def test_ae9_capture_reasons_and_graph_proof(self):
+        self.ae9_pcm_graph()
+        info = {r["id"]: r["info"] for r in self.graph if "info" in r}
+        for obj, key, value, reason in (
+                (info[23], "state", "error", "Error reported by PipeWire"),
+                (info[23]["params"]["Format"][0], "channels", 1, "Mono source"),
+                (info[23]["params"], "Props", [{"mute": True}], "Input muted")):
+            with self.subTest(reason=reason), patch.dict(obj, {key: value}):
+                snap = self.observed()
+                self.assertIsNone(snap.capture_meter_target("mic"))
+                self.assertEqual(snap.ae9_capture_reason("mic"), audio.tr(reason))
+        target = self.observed().capture_meter_target("mic")
+        self.assertIn(23, self.observed().session.capture_client_nodes)
+        self.assertIsNone(self.observed().ae9_capture_reader_state(target, "ours"))
+        info[43]["props"].update({"openblaster.meter": True, "openblaster.capture.token": "ours"})
+        snap = self.observed()
+        self.assertEqual(snap.capture_meter_target("mic"), target)
+        self.assertNotIn(23, snap.session.capture_client_nodes)
+        self.assertIs(snap.ae9_capture_reader_state(target, "ours"), True)
+        for obj, key, value, result in (
+                (info[1231]["props"], "audio.channel", "FR", None),
+                (info[1231]["props"], "node.id", 42, None),
+                (info[1232], "output-node-id", 26, False),
+                (info[23]["props"], "object.serial", 91260, False),
+                (info[23]["props"], "object.serial", 126, False)):
+            with self.subTest(key=key, value=value), patch.dict(obj, {key: value}):
+                self.assertIs(self.observed().ae9_capture_reader_state(target, "ours"), result)
+        self.pcm(0, "c", "format: S16_LE\nchannels: 2\nrate: 48000\n", state="RUNNING", alsa="AE9")
+        self.assertIs(self.observed().ae9_capture_reader_state(target, "ours"), False)
+        del self.handle.controls[boards.CARD_MODEL]
+        self.assertIsNone(self.observed().capture_meter_target("mic"))
+        self.handle.set.assert_not_called()
+
+    def test_ae9_line_reader_requires_its_own_stereo_pcm(self):
+        self.ae9_pcm_graph()
+        info = {r["id"]: r["info"] for r in self.graph if "info" in r}
+        info[26]["state"] = "suspended"
+        info[26]["params"].pop("Format")
+        self.pcm(3, "c", alsa="AE9")
+        snapshot = self.observed()
+        target = snapshot.capture_meter_target("line")
+        self.assertEqual(target, snapshot.capture_source("line").target)
+        self.assertEqual(target.serial, 126)
+        self.assertIsNone(snapshot.capture_target("line"))
+        reader = info[46]["props"]
+        reader.update({"openblaster.meter": True, "openblaster.capture.token": "line-reader"})
+        self.assertIsNone(self.observed().ae9_capture_reader_state(target, "line-reader"))
+        info[26]["state"] = "running"
+        for rate in (44100, 48000, 88200, 96000, 192000):
+            self.pcm(3, "c", f"format: S32_LE\nchannels: 2\nrate: {rate}\n", state="RUNNING", alsa="AE9")
+            info[26]["params"]["Format"] = [{"rate": rate, "channels": 2, "format": "S32LE"}]
+            self.assertIs(self.observed().ae9_capture_reader_state(target, "line-reader"), True)
+        self.pcm(3, "c", "format: S32_LE\nchannels: 2\nrate: 176400\n", state="RUNNING", alsa="AE9")
+        self.assertIs(self.observed().ae9_capture_reader_state(target, "line-reader"), False)
+        self.pcm(3, "c", "format: S32_LE\nchannels: 2\nrate: 48000\n", state="RUNNING", alsa="AE9")
+        info[46]["props"].pop("openblaster.capture.token")
+        info[43]["props"].update({"openblaster.meter": True, "openblaster.capture.token": "line-reader"})
+        self.assertIs(self.observed().ae9_capture_reader_state(target, "line-reader"), False)
+        self.handle.set.assert_not_called()
+
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_ae9_capture_reader_lifetime_during_navigation_and_resize(self):
+        self.ae9_pcm_graph()
+        app = Gtk.Application(application_id="org.openblaster.TestCaptureReader", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        win = Overview(app, True, (960, 900))
+        self.addCleanup(win.close)
+        win.present()
+        settle()
+        self.assertTrue(win.get_mapped())
+        self.enterContext(patch("recording_meter.session_environment", return_value={}))
+        spawn = self.enterContext(patch.object(Gio.SubprocessLauncher, "new")).return_value.spawnv
+        spawn.side_effect = lambda _args: Mock()
+        source = next(r["info"] for r in self.graph if r["id"] == 23)
+        reader = next(r["info"]["props"] for r in self.graph if r["id"] == 43)
+        source["state"] = "suspended"
+        self.pcm(0, "c", alsa="AE9")
+        reader["media.class"] = "inactive"
+        self.enterContext(patch.object(win.playback_meter, "start"))
+        self.enterContext(patch.object(win.optical_meter, "start"))
+        win.render(self.observed())
+        meter = win.meter
+        old = meter.process
+        self.assertIsNotNone(old)
+        spawn.assert_called_once()
+        win.show_page("recording")
+        win.render(self.observed())
+        self.assertIs(meter.process, old)
+        args, = spawn.call_args.args
+        self.assertEqual(args[2], "123")
+        self.assertEqual(args[-1], "-")
+        self.assertNotIn("node.passive", args[-2])
+        for option in ("node.dont-fallback", "node.dont-reconnect", "node.dont-move"):
+            self.assertIn(option + "=true", args[-2])
+        feed_meter(meter, old)
+        self.assertIsNone(meter.levels)
+        self.assertEqual(meter.message, audio.tr("Waiting for signal"))
+        source["state"] = "running"
+        self.pcm(0, "c", "format: S32_LE\nchannels: 2\nrate: 48000\n", state="RUNNING", alsa="AE9")
+        reader.update({"media.class": "Stream/Input/Audio", "openblaster.meter": True,
+                       "openblaster.capture.token": meter.capture_token})
+        win.render(self.observed())
+        self.assertTrue(meter.capture_verified)
+        for page in ("overview", "mixer", "recording"):
+            win.show_page(page)
+            win.render(self.observed())
+            self.assertIs(meter.process, old)
+            self.assertTrue(meter.capture_verified)
+        spawn.assert_called_once()
+        stream = old.get_stdout_pipe()
+        stream.read_bytes_finish.return_value = GLib.Bytes.new(bytes(4))
+        meter.received(stream, None, old)
+        self.assertEqual(meter.message, audio.tr("Silence measured"))
+        win.observe_resize_geometry(None, 900, 850)
+        feed_meter(meter, old)
+        self.assertEqual(meter.message, audio.tr("Live measurement"))
+
+        source["props"]["object.serial"] = 91260
+        win.render(self.observed())
+        old.force_exit.assert_called_once()
+        spawn.assert_called_once()
+        self.assertIsNone(meter.levels)
+        self.assertFalse(meter.trace)
+        self.assertNotIn("mic", win.last_capture)
+        meter.received(old.get_stdout_pipe(), None, old)
+        self.assertIsNone(meter.levels)
+        meter.capture_reaped(old, None)
+        win.render(self.observed())
+        self.assertEqual(meter.target.serial, 91260)
+        new = meter.process
+        reader["openblaster.capture.token"] = meter.capture_token
+        win.render(self.observed())
+        meter.last_data -= 4_000_000
+        GLib.source_remove(meter.watchdog)
+        meter.check_samples()
+        self.assertEqual(meter.message, audio.tr("Measurement unavailable · no samples received"))
+        meter.capture_reaped(new, None)
+        win.render(self.observed())
+        self.assertIsNone(meter.process)
+        self.assertEqual(spawn.call_count, 2)
+
+        win.show_page("overview")
+        win.render(self.observed())
+        self.assertIsNone(meter.process)
+        win.show_page("playback")
+        win.render(self.observed())
+        self.assertIsNone(meter.process)
+        win.show_page("recording")
+        win.render(self.observed())
+        fresh = meter.process
+        self.assertIsNotNone(fresh)
+        win.select_capture(None, "line")
+        fresh.force_exit.assert_called_once()
+        meter.capture_reaped(fresh, None)
+        win.render(self.observed())
+        line = meter.process
+        self.assertIsNotNone(line)
+        self.assertEqual(meter.target.serial, 126)
+        line_reader = next(r["info"]["props"] for r in self.graph if r["id"] == 46)
+        line_reader.update({"openblaster.meter": True, "openblaster.capture.token": meter.capture_token})
+        win.render(self.observed())
+        self.assertTrue(meter.capture_verified)
+        for page in ("overview", "mixer", "recording"):
+            win.show_page(page)
+            win.render(self.observed())
+            self.assertIs(meter.process, line)
+            self.assertEqual(win.capture_key, "line")
+        win.select_capture(None, "mic")
+        line.force_exit.assert_called_once()
+        meter.capture_reaped(line, None)
+        win.render(self.observed())
+        fresh = meter.process
+        self.assertIsNotNone(fresh)
+        win.dragging = True
+        source["params"]["Props"] = [{"mute": True}]
+        win.render(self.observed())
+        fresh.force_exit.assert_called_once()
+        self.assertEqual(meter.message, audio.tr("Input muted"))
+        meter.capture_reaped(fresh, None)
+        win.dragging = False
+        source["params"].pop("Props")
+        win.show_page("overview")
+        win.show_page("recording")
+        win.render(self.observed())
+        hidden = meter.process
+        self.assertIsNotNone(hidden)
+        win.set_visible(False)
+        hidden.force_exit.assert_called_once()
+        meter.capture_reaped(hidden, None)
+        win.render(self.observed())
+        self.assertIsNone(meter.process)
+        win.present()
+        settle()
+        win.render(self.observed())
+        revoked = meter.process
+        self.assertIsNotNone(revoked)
+        snapshot = self.observed()
+        win.render(replace(snapshot, card=replace(snapshot.card, mixer_readable=False),
+                           generation=None))
+        revoked.force_exit.assert_called_once()
+        meter.capture_reaped(revoked, None)
+        win.render(self.observed())
+        self.assertIsNone(meter.process)
+        win.render(self.observed(generation=8))
+        failed = meter.process
+        self.assertIsNotNone(failed)
+        failed.get_stdout_pipe().read_bytes_finish.return_value = GLib.Bytes.new(b"")
+        meter.received(failed.get_stdout_pipe(), None, failed)
+        failed.force_exit.assert_called_once()
+        self.assertEqual(meter.message, audio.tr("Measurement interrupted or input busy"))
+        meter.capture_reaped(failed, None)
+        win.render(self.observed(generation=8))
+        self.assertIsNone(meter.process)
+        win.render(self.observed(generation=9))
+        final = meter.process
+        self.assertIsNotNone(final)
+        win.close_overview()
+        final.force_exit.assert_called_once()
+        self.assertIsNone(meter.process)
+        self.handle.set.assert_not_called()
+
+    def test_ae9_observed_analog_pcm_endpoint_matches_graph(self):
+        self.ae9_pcm_graph()
+        parent = self.graph[0]["info"]["params"]
+        parent["Profile"][0]["name"] = "output:analog-stereo+input:analog-stereo"
+        parent["Route"] = [{"index": 2, "direction": "Output", "device": 0,
+                            "name": "creative-ae9-speakers"}]
+        sink = self.graph[1]["info"]
+        sink["props"]["card.profile.device"] = 0
+        sink["params"]["Format"][0].update(mediaSubtype="raw", position=["FL", "FR"])
+        snapshot = self.observed()
+        self.assertEqual(snapshot.card.pcm_endpoint, "pcm0p")
+        self.assertEqual(snapshot.session.ae9_analog_channels, ("FL", "FR"))
+        window = SimpleNamespace(snapshot=snapshot, capture_key="mic",
+            meter=SimpleNamespace(target=None, levels=None, capture_verified=False),
+            playback_meter=SimpleNamespace(target=None), optical_meter=SimpleNamespace(target=None))
+        states = Overview.ae9_connector_states(window)
+        self.assertIs(states["front_l"][3], True)
+        self.assertIs(states["front_r"][3], True)
+
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_ae9_default_line_and_explicit_microphone_selection(self):
+        self.ae9_pcm_graph()
+        defaults = self.graph[-1]["metadata"]
+        defaults.append({"subject": 0, "key": "default.audio.source",
+                         "value": {"name": "fixture-26"}})
+        app = Gtk.Application(application_id="org.openblaster.TestAe9CaptureChoice",
+                              flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        window = Overview(app, True, (960, 900))
+        self.addCleanup(window.close)
+        for meter in (window.meter, window.playback_meter, window.optical_meter):
+            self.enterContext(patch.object(meter, "start"))
+        window.render(self.observed())
+        self.assertEqual(window.capture_key, "line")
+        window.show_page("recording")
+        window.select_capture(None, "mic")
+        self.assertFalse(window.follow_capture)
+        defaults[-1]["value"]["name"] = "fixture-24"
+        window.render(self.observed())
+        for page in ("overview", "mixer", "recording"):
+            window.show_page(page)
+            window.render(self.observed())
+            self.assertEqual(window.capture_key, "mic")
+        self.assertEqual(window.snapshot.session.default_capture, "optical")
+        self.handle.set.assert_not_called()
+
+    def test_ae9_suspended_f_n_and_passive_diagnostics(self):
+        self.ae9_pcm_graph()
+        # Reduced audit replay. The omitted device.id is supplied by the double.
+        base = deepcopy(self.graph)
+        for number, count, values in ((0, 6, (3, 4, 0, 0, 0, 0)), (4, 2, (0, 0))):
+            ctl = mixer.Control(100 + number, "Playback Channel Map", mixer.TYPE_INTEGER, count,
+                                max=36, iface=3, device=number, writable=False)
+            self.handle.controls[ctl.identity] = ctl
+            self.values[ctl.identity] = values
+        self.control("Driver Health", mixer.TYPE_INTEGER, (0,) * 9, count=9, maximum=2147483646)
+        self.handle.controls["Driver Health"].writable = False
+        self.handle.by_numid = {c.numid: c for c in self.handle.controls.values()}
+        for sink, mic, line, mix, optical, counters in (
+                ((45, 3721), (74, 3723), (103, 3724), (70, 3725), (71, 3726), (832, 5)),
+                ((73, 91258), (118, 91260), (45, 91261), (119, 91262), (121, 91263), (6156, 6))):
+            self.graph = [deepcopy(base[0])]
+            self.graph[0]["info"]["props"]["object.serial"] = 3707
+            for old, (ident, serial) in ((21, sink), (23, mic), (26, line), (25, mix), (24, optical)):
+                row = deepcopy(next(r for r in base if r["id"] == old))
+                row["id"] = ident
+                row["info"]["props"]["object.serial"] = serial
+                if old != 21:
+                    row["info"]["state"] = "suspended"
+                    self.pcm(row["info"]["props"]["api.alsa.pcm.device"], "c", alsa="AE9")
+                self.graph.append(row)
+            self.values["Driver Health"] = (0,) * 5 + counters + (86, 0)
+            snap = self.observed()
+            self.assertIsNone(snap.session.default_capture)
+            self.assertEqual(snap.session.analog_node, sink[0])
+            self.assertEqual(snap.capture_source("line").target.node_id, line[0])
+            self.assertEqual(snap.capture_source("mic").target.serial, mic[1])
+            for key in audio.ae9_card.CAPTURE_PCMS:
+                source = snap.capture_source(key)
+                self.assertEqual(source.state, "suspended")
+                self.assertEqual(snap.capture_meter_target(key), source.target)
+            self.assertEqual(dict(snap.card.ae9_diagnostics), {
+                "pcm0p": (3, 4, 0, 0, 0, 0), "pcm4p": (0, 0), "health": self.values["Driver Health"]})
+        self.values["Driver Health"] = (0,) * 9
+        self.assertEqual(dict(self.observed().card.ae9_diagnostics)["health"], (0,) * 9)
+        self.values["Card Answering"] = False
+        self.assertFalse(self.observed().ae9_observation_ready())
+        self.handle.set.assert_not_called()
+
+    def test_ae9_command_barrier_on_observed_graph(self):
+        original_detector = boards.find_cards
+        self.ae9_pcm_graph()
+        first = self.observed()
+        target = first.capture_meter_target("mic")
+        self.assertIsNone(audio.alsa_target_card(target, "ae9"))
+        self.assertIsNone(audio.alsa_target_card(target, "ae7"))
+        parent = self.graph[0]["info"]["params"]
+        parent["Profile"][0]["name"] = "output:analog-stereo+input:analog-stereo"
+        parent["Route"] = [{"index": 2, "direction": "Output", "device": 0,
+                            "name": "creative-ae9-speakers"}]
+        self.graph[1]["info"]["props"]["card.profile.device"] = 0
+        observed = self.observed()
+        card = replace(observed.card, module=audio.ae9.DRIVER, ae9_running_pcms=frozenset())
+        known = replace(observed, card=card)
+        self.assertIsNone(card.module_build_id)
+        self.assertIsNone(known.ae9_playback_monitor())
+        self.assertIsNone(known.session.playback_route)
+        for family in ("playback", "capture", "route"):
+            self.assertIsNone(known.ae9_command_blocker(known, family))
+        self.assertEqual(known.session.ae9_analog_route.output, "Enceintes")
+        self.assertIsNone(known.playback_target())
+        self.assertIsNone(known.capture_target("mic"))
+        self.assertIsNone(audio.alsa_target_card(target, "ae9"))
+        for changes in (dict(module="snd_hda_codec_ca0132"), dict(subsystem_id="1102:0073"),
+                        dict(pci_id="9999:0010"), dict(ae9_model_confirmed=False), dict(mixer_readable=False)):
+            sample = replace(known, card=replace(card, **changes))
+            self.assertIn(sample.ae9_command_blocker(sample, "playback"), ("module", "identity"))
+        for candidate in (replace(known, generation=8), replace(known, card=None),
+                          replace(known, simulated=True), replace(known, card=replace(card, alsa="AE9_1")),
+                          replace(known, card=replace(card, module_srcversion="changed")),
+                          replace(known, session=replace(known.session, ae9_analog_route=None))):
+            self.assertIn(candidate.ae9_command_blocker(known, "playback"), ("identity", "changed"))
+        changed = replace(known, session=replace(known.session, graph_rate=96000, applications=()))
+        self.assertIsNone(changed.ae9_command_blocker(known, "playback"))
+        for family in ("mixer", "clock", "profile", "phantom", "iec958", "preset", "unknown"):
+            self.assertTrue(known.ae9_command_blocker(known, family))
+        self.assertEqual(known.ae9_command_blocker(known, "processing"), "dsp")
+        parent["Route"][0]["name"] = "creative-ae9-headphones"
+        moved = replace(self.observed(), card=card)
+        self.assertEqual(moved.ae9_command_blocker(known, "playback"), "changed")
+        self.assertEqual(moved.ae9_command_blocker(moved, "playback"), "transition")
+        self.assertIsNone(moved.card.processing)
+        self.assertEqual(moved.session.ae9_analog_route.output, "Casque")
+        for prop, value in (("subsystem_device", "0073"), ("subsystem_vendor", "ffff"), ("device", "ffff")):
+            path = self.root / "sys/class/sound/card1/device" / prop
+            original = path.read_text()
+            path.write_text(value)
+            with patch.object(boards, "find_cards", original_detector):
+                detected = next(c for c in boards.find_cards() if c.index == 1)
+                self.assertFalse(boards.confirmed(detected))
+            path.write_text(original)
+        with patch.object(audio.ae9, "reload_notice_active", return_value=True):
+            self.assertIsNone(audio.observe_audio().card)
+        self.handle.set.assert_not_called()
+        self.handle.set_iec958.assert_not_called()
+
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_ae9_queue_refuses_stale_and_fabricated_targets(self):
+        self.ae9_pcm_graph()
+        app = Gtk.Application(application_id="org.openblaster.TestRefused", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        win = Overview(app, True, (960, 900))
+        self.addCleanup(win.close)
+        with patch.object(audio.shutil, "which", return_value=None):
+            win.render(self.observed())
+        target = win.snapshot.capture_meter_target("mic")
+        with patch.object(win, "worker", Mock()), patch.object(win, "start_request") as start:
+            for setting in ("phantom", "iec958", "profile", "preset", "monitor"):
+                win.queue_request(target, setting=setting, value=True)
+                self.assertIsNone(win.request)
+                self.assertTrue(win.write_message)
+            start.assert_not_called()
+        with patch.object(win, "start_worker") as send:
+            win.request = replace(target, model="ae7"), {"key": "phantom", "value": True}
+            win.start_request()
+            send.assert_not_called()
+            self.assertIsNone(win.request)
+        self.handle.set.assert_not_called()
+        self.handle.set_iec958.assert_not_called()
+
+    def test_ae9_surround_meter_uses_output_layout_even_with_stereo_stream(self):
+        self.ae9_pcm_graph()
+        sink = self.graph[1]["info"]
+        layout = audio.ae9_card.SURROUND_CHANNELS
+        sink["params"]["Format"][0].update(channels=6, mediaSubtype="raw", position=list(layout))
+        self.pcm(0, "p", "format: S32_LE\nchannels: 6\nrate: 48000\n", state="RUNNING", alsa="AE9")
+        snapshot = self.observed()
+        self.assertEqual(snapshot.session.ae9_analog_channels, ("FL", "FR"))
+        monitor = snapshot.ae9_playback_monitor()
+        self.assertIsNotNone(monitor)
+        self.assertEqual(monitor.channels, layout)
+        sink["params"]["Format"][0]["position"] = ["FL", "FR", "RL", "RR", "FC", "LFE"]
+        reordered = self.observed().ae9_playback_monitor()
+        self.assertEqual(reordered.channels, layout)
+        self.assertNotEqual(reordered, monitor)
+        sink["params"]["Format"][0]["position"] = ["FL", "FR", "RL", "RR", "FC", "FC"]
+        self.assertIsNone(self.observed().ae9_playback_monitor())
+        fmt = sink["params"]["Format"][0]
+        fmt.update(position=list(layout), mediaSubtype="iec958")
+        self.assertIsNone(self.observed().ae9_playback_monitor())
+        fmt.update(mediaSubtype="raw", rate=96000)
+        self.assertIsNone(self.observed().ae9_playback_monitor())
+        self.pcm(0, "p", "format: S32_LE\nchannels: 6\nrate: 96000\n",
+                 state="RUNNING", alsa="AE9")
+        self.assertNotEqual(self.observed().ae9_playback_monitor(), monitor)
+        fmt.pop("position")
+        self.assertIsNone(self.observed().ae9_playback_monitor())
+        self.handle.set.assert_not_called()
+
     def test_ae9_meters_follow_linked_pcm_not_the_default(self):
         self.ae9_pcm_graph()
         snap = self.observed()
         self.assertEqual(snap.session.default_output, "optique")
         self.assertEqual(snap.ae9_playback_monitor().serial, 121)
         self.assertEqual(snap.ae9_playback_monitor(optical=True).serial, 122)
+        disabled = replace(snap, card=replace(snap.card, settings=dict(
+            snap.card.settings, optical=audio.Setting(False, (False, True), False))))
+        self.assertIsNone(disabled.ae9_playback_monitor(optical=True))
         for key, serial in (("mic", 123), ("optical", 124), ("what_u_hear", 125), ("line", 126)):
-            self.assertEqual(snap.capture_meter_target(key).serial, serial)
+            self.assertEqual(snap.capture_source(key).target.serial, serial)
+            self.assertEqual(snap.capture_meter_target(key), snap.capture_source(key).target)
             self.assertIsNone(snap.capture_target(key))
         with patch.object(self.handle.controls["IEC958 Playback Default"], "device", 5):
             self.assertIsNone(self.observed().ae9_playback_monitor(optical=True))
         with patch.object(self.handle, "get_iec958", Mock(side_effect=OSError("illisible"))):
             self.assertIsNone(self.observed().ae9_playback_monitor(optical=True))
         optical_node = next(row for row in self.graph if row["id"] == 22)
-        optical_node["info"]["params"]["Format"][0]["format"] = "S16LE"
+        optical_format = optical_node["info"]["params"]["Format"][0]
+        with patch.dict(optical_format, {"mediaSubtype": "iec958"}):
+            self.assertIsNone(self.observed().ae9_playback_monitor(optical=True))
+        optical_format["format"] = "S16LE"
         self.pcm(4, "p", "format: S16_LE\nchannels: 2\nrate: 48000\n", state="RUNNING", alsa="AE9")
         self.assertEqual(self.observed().ae9_playback_monitor(optical=True).serial, 122)
         for row in self.graph:
@@ -306,7 +963,7 @@ class ZxrObservationTest(unittest.TestCase):
         moved = self.observed()
         self.assertEqual(moved.ae9_playback_monitor().serial, 500)
         self.assertIsNone(moved.ae9_playback_monitor(optical=True))
-        self.assertIsNone(moved.capture_meter_target("what_u_hear"))
+        self.assertEqual(moved.capture_meter_target("what_u_hear"), snap.capture_source("what_u_hear").target)
         self.pcm(2, "c", "format: S32_LE\nchannels: 6\nrate: 48000\n", state="RUNNING", alsa="AE9")
         next(row for row in self.graph if row["id"] == 45)["info"]["props"].pop("openblaster.meter")
         self.assertIsNone(self.observed().capture_meter_target("what_u_hear"))
@@ -392,6 +1049,89 @@ class ZxrObservationTest(unittest.TestCase):
         self.handle.set.assert_not_called()
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_ae9_gtk_surround_meters_follow_profile_rate_and_node(self):
+        self.ae9_pcm_graph()
+        app = Gtk.Application(application_id="org.openblaster.TestAe9SurroundMeters",
+                              flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        win = Overview(app, True, (1360, 900))
+        self.addCleanup(win.close)
+        self.enterContext(patch.object(win.meter, "start"))
+        self.enterContext(patch("recording_meter.session_environment", return_value={}))
+        spawn = self.enterContext(patch.object(Gio.SubprocessLauncher, "new")).return_value.spawnv
+        spawn.side_effect = lambda _argv: Mock()
+        win.render(self.observed())
+        stereo = win.playback_meter.process
+        self.assertEqual(len(win.playback_widgets[0][0].rails), 2)
+        sink = self.graph[1]["info"]
+        parent = self.graph[0]["info"]["params"]["Profile"][0]
+        parent["index"] = 4
+        layout = audio.ae9_card.SURROUND_CHANNELS
+        fmt = sink["params"]["Format"][0]
+        fmt.update(channels=6, position=list(layout))
+        self.pcm(0, "p", "format: S32_LE\nchannels: 6\nrate: 48000\n",
+                 state="RUNNING", alsa="AE9")
+        win.render(self.observed())
+        stereo.force_exit.assert_called_once()
+        surround = win.playback_meter.process
+        self.assertIsNot(surround, stereo)
+        self.assertIsNone(win.playback_meter.levels)
+        samples = (16000, 8000, 4000, 2000, 1000, 500)
+        stream = surround.get_stdout_pipe()
+        stream.read_bytes_finish.return_value = GLib.Bytes.new(struct.pack("<6h", *samples))
+        win.playback_meter.sample_time -= win.playback_meter.sample_interval
+        win.playback_meter.received(stream, None, surround)
+        expected = tuple(20 * math.log10(value / 32768) for value in samples)
+        for page in ("overview", "playback", "mixer"):
+            win.show_page(page)
+            win.render(self.observed())
+            self.assertIs(win.playback_meter.process, surround)
+            display = win.playback_widgets[0][0]
+            self.assertEqual(tuple(value for value, _ in display.values), expected)
+            self.assertEqual(len(display.rails), 6)
+        panels = win.panels
+        win.observe_resize_geometry(None, 1400, 900)
+        fmt["rate"] = 96000
+        self.pcm(0, "p", "format: S32_LE\nchannels: 6\nrate: 96000\n",
+                 state="RUNNING", alsa="AE9")
+        win.render(self.observed())
+        surround.force_exit.assert_called_once()
+        self.assertEqual(win.panels, panels)
+        self.assertEqual(win.playback_meter.target.rate, 96000)
+        self.assertIsNone(win.playback_meter.levels)
+        self.assertTrue(all(value is None for value, _ in display.values))
+        win.resize_animation_at -= overview.RESIZE_QUIET_US
+        win.resume_resize_animations()
+        win.playback_meter.received(stream, None, surround)
+        self.assertIsNone(win.playback_meter.levels)
+        fresh = win.playback_meter.process
+        sink["props"]["object.serial"] = 501
+        win.render(self.observed())
+        fresh.force_exit.assert_called_once()
+        self.assertEqual(win.playback_meter.target.serial, 501)
+        # A stopped client cannot keep the passive monitor alive.
+        next(row for row in self.graph if row["id"] == 41)["info"]["state"] = "idle"
+        win.render(self.observed())
+        self.assertIsNone(win.playback_meter.process)
+        self.assertFalse(win.playback_meter.watchdog)
+        self.assertFalse(win.playback_meter.retry_timer)
+        next(row for row in self.graph if row["id"] == 41)["info"]["state"] = "running"
+        fmt.update(rate=48000, channels=2, position=["FL", "FR"])
+        self.pcm(0, "p", "format: S32_LE\nchannels: 2\nrate: 48000\n",
+                 state="RUNNING", alsa="AE9")
+        parent["index"] = 1
+        self.values["Head Unit Output"] = 1
+        win.render(self.observed())
+        self.assertEqual(len(win.playback_widgets[0][0].rails), 2)
+        self.assertIsNotNone(win.playback_meter.process)
+        win.show_page("recording")
+        for meter in (win.playback_meter, win.optical_meter):
+            self.assertIsNone(meter.process)
+            self.assertFalse(meter.watchdog)
+            self.assertFalse(meter.retry_timer)
+        self.handle.set.assert_not_called()
+
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
     def test_ae9_gtk_meters_follow_pcm_replacement_and_pause_presentation(self):
         self.ae9_pcm_graph()
         app = Gtk.Application(application_id="org.openblaster.TestAe9Meters", flags=Gio.ApplicationFlags.NON_UNIQUE)
@@ -445,10 +1185,16 @@ class ZxrObservationTest(unittest.TestCase):
         self.assertFalse(window.master_mixer_scale.is_sensitive())
         window.show_page("recording")
         window.capture_source_buttons["what_u_hear"].emit("clicked")
-        self.assertEqual(window.meter.target.serial, 125)
-        self.assertIn("node.passive=true", spawn.call_args.args[0][-2])
+        self.assertIsNone(window.meter.process)
         self.assertIsNone(window.playback_meter.process)
         self.assertIsNone(window.optical_meter.process)
+        disabled = self.observed()
+        disabled = replace(disabled, card=replace(disabled.card, settings=dict(
+            disabled.card.settings, optical=audio.Setting(False, (False, True), False))))
+        window.show_page("playback")
+        window.render(disabled)
+        self.assertIsNone(window.optical_meter.process)
+        self.assertEqual(window.optical_caption.get_label(), audio.tr("Optical output disabled"))
         self.handle.set.assert_not_called()
 
     def test_read_only_ae9_with_controls_exposed_and_a_playing_graph(self):
@@ -470,7 +1216,7 @@ class ZxrObservationTest(unittest.TestCase):
                 observed = replace(current, card=audio.observe_card(ae9, "0000:08:00.0"))
                 self.assertEqual(observed.card.settings["direct"].value, direct)
                 self.assertEqual(observed.card.settings["sbx_master"].value, sbx)
-                self.assertIn("chemin effectif non confirmé", audio.treatment_display(observed.card))
+                self.assertEqual(audio.treatment_display(observed.card), localized("Traitement non confirmé", "Processing unconfirmed"))
                 self.assertIsNone(audio.requested_processing(observed.card))
                 self.assertIsNone(audio.processing_mode(observed.card))
                 self.assertIsNone(observed.playback_target())
@@ -582,7 +1328,7 @@ class ZxrObservationTest(unittest.TestCase):
                 self.assertTrue(any("ACM" in (w.get_tooltip_text() or "")
                                     for w in descendants(window.connector_panel)))
                 window.show_page("playback")
-                self.assertTrue(any(isinstance(w, Gtk.Label) and w.get_label() == "Sortie optique · PCM 4"
+                self.assertTrue(any(isinstance(w, Gtk.Label) and w.get_label() == localized("Sortie optique · PCM 4", "Optical output · PCM 4")
                                     for w in descendants(window.grid)))
                 window.show_page("recording")
                 self.assertTrue(any(isinstance(w, Gtk.Label) and "48 V" in w.get_label()
@@ -622,6 +1368,28 @@ class ZxrObservationTest(unittest.TestCase):
         self.handle.by_numid = {control.numid: control}
         return control
 
+    @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
+    def test_connector_height_is_independent_of_pcm_activity(self):
+        app = Gtk.Application(application_id="org.openblaster.TestConnectorHeight",
+                              flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.assertTrue(app.register())
+        win = Overview(app, True, (960, 900))
+        self.addCleanup(win.close)
+        playing = audio.demo("ae9")
+        idle = replace(playing, session=replace(playing.session, capture_client_nodes=(), capture_stereo_nodes=()))
+        win.render(playing)
+        panel = win.connector_panel
+        height = panel.measure(Gtk.Orientation.VERTICAL, 640)[:2]
+        win.render(idle)
+        self.assertIs(win.connector_panel, panel)
+        self.assertEqual(panel.measure(Gtk.Orientation.VERTICAL, 640)[:2], height)
+        win.show_page("diagnostic")
+        capture = audio.tr("Capture on PCM 0 · ACM microphone · shared input")
+        for snap, expected in ((idle, 0), (playing, 1), (idle, 0)):
+            win.render(snap)
+            self.assertEqual(sum(capture in item.get_label() for item in descendants(win.panels[1])
+                                 if isinstance(item, Gtk.Label)), expected)
+
     def test_playback_and_connectors_agree_on_acm_jack_status(self):
         control = self.configured_acm_jack()
         snap = self.observed()
@@ -635,18 +1403,16 @@ class ZxrObservationTest(unittest.TestCase):
             return Mock()
 
         window.live_stat.side_effect = lambda title, read: stat(title, read(window.snapshot))
-        acm = Mock()
-        with patch.multiple(overview, Gtk=Mock(), box=Mock(), panel=Mock(), artwork=Mock(), stat=stat,
-                            label=Mock(side_effect=lambda text, *_: Mock() if text else acm)):
+        with patch.multiple(overview, Gtk=Mock(), box=Mock(), panel=Mock(), artwork=Mock(), stat=stat, label=Mock()):
             Overview.render_connections(window, snap.card)
             playback_view = Overview.view_snapshot(window, snap)
             for label, controls, value, expected in (
-                ("présence", (control,), True, "Fiche détectée"),
-                ("faux en cache", (control,), False, "Branchement inconnu"),
-                ("contrôle absent", (), None, "Branchement inconnu"),
-                ("contrôle inscriptible", (replace(control, writable=True),), True, "Branchement inconnu"),
+                ("présence", (control,), True, localized("Fiche détectée", "Plug detected")),
+                ("faux en cache", (control,), False, localized("Branchement inconnu", "Connection unknown")),
+                ("contrôle absent", (), None, localized("Branchement inconnu", "Connection unknown")),
+                ("contrôle inscriptible", (replace(control, writable=True),), True, localized("Branchement inconnu", "Connection unknown")),
                 ("contrôles homonymes", (control, replace(control, numid=control.numid + 1)),
-                 True, "Branchement inconnu"),
+                 True, localized("Branchement inconnu", "Connection unknown")),
             ):
                 with self.subTest(label):
                     self.handle.controls.pop(control.name, None)
@@ -657,11 +1423,13 @@ class ZxrObservationTest(unittest.TestCase):
                     window.snapshot = self.observed()
                     window.page = "overview"
                     window.update_connectors()
-                    acm.set_label.assert_called_with(f"Casque ACM · {expected} · Utilisation inconnue")
+                    self.assertEqual(Overview.connector_diagnostics(window, window.snapshot), localized(
+                        f"Casque ACM · {expected} · Utilisation inconnue", f"ACM headphones · {expected} · Unknown usage"))
+                    self.assertEqual(window.connector_states("zxr")["acm"][2], True if label == "présence" else None)
                     playback.clear()
                     window.page = "playback"
                     Overview.render_analog(window, window.snapshot)
-                    self.assertEqual(playback.get("Détection du jack ACM"), expected)
+                    self.assertEqual(playback.get(localized("Détection du jack ACM", "ACM jack detection")), expected)
                     self.assertEqual(Overview.view_snapshot(window, window.snapshot), playback_view)
 
     def test_connectors_distinguish_silent_client_use_and_acm_jack_from_rear(self):
@@ -860,11 +1628,56 @@ class ZxrObservationTest(unittest.TestCase):
         self.addCleanup(audio.CURRENT.reset, token)
         self.enterContext(patch.object(audio, "observe", side_effect=self.observed))
 
-        def set_value(name, value, *, write):
-            write(None, None)
-            self.values[name] = self.handle.controls[name].items.index(value) if isinstance(value, str) else value
+        writer.write_alsa_bound.return_value = 0
+        self.handle.set.side_effect = self.double.set
 
-        self.handle.set.side_effect = set_value
+    def test_ae9_complete_inventory_only_admits_observation(self):
+        self.configured()
+        reference = self.observed()
+        self.ae9_pcm_graph()
+        # soundcore3d f6b43d947e0e42f0, metadata only. Values are synthetic.
+        rows = json.loads(Path(__file__).with_name("ae9_controls.json").read_text())
+        controls = [mixer.Control(**{**row, "type": getattr(mixer, "TYPE_" + row["type"])})
+                    for row in rows]
+        self.assertEqual(len(controls), 76)
+        self.assertEqual({c.numid for c in controls}, set(range(1, 77)))
+        self.assertEqual(sum(c.writable for c in controls), 67)
+        self.handle.by_numid = {c.numid: c for c in controls}
+        self.handle.controls.clear()
+        self.handle.controls.update(mixer.by_name(controls))
+        self.assertNotIn("Playback Channel Map", self.handle.controls)
+        self.values.clear()
+        self.values.update({c.name: c.min for c in controls if c.count == 1})
+        self.values["Card Answering"] = 1
+        self.handle.reset_mock()
+        snap = self.observed()
+        profile = audio.ae9_card
+        for mapping, observed in ((profile.PLAYBACK_CONTROLS, snap.card.settings),
+                                  (profile.CAPTURE_CONTROLS, snap.card.capture_settings)):
+            self.assertEqual(set(observed), set(mapping))
+            for key, (name, kind) in mapping.items():
+                with self.subTest(key=key):
+                    c = self.handle.controls[name]
+                    self.assertEqual((c.type, c.count), (kind, 1))
+                    self.handle.get.assert_any_call(name)
+                    self.assertIsNotNone(observed[key].value)
+                    self.assertEqual(observed[key].inactive, c.inactive)
+                    self.assertFalse(observed[key].writable)
+        iec = self.handle.controls["IEC958 Playback Default"]
+        self.handle.get_iec958.assert_called_once_with(iec)
+        self.assertTrue(iec.writable and self.handle.controls["Head Unit Phantom Power"].writable)
+        self.assertIsNone(snap.playback_target())
+        self.assertIsNone(snap.capture_target("mic"))
+        self.assertIsNone(audio.optical_target(snap))
+        playback = replace(reference.playback_target(), model="ae9", pci=snap.card.pci, alsa="AE9")
+        capture = replace(reference.capture_target("mic"), model="ae9", pci=snap.card.pci, alsa="AE9")
+        for value in (True, False):
+            self.assertIsNotNone(audio.change_capture(capture, key="phantom", value=value)[1])
+            for key in ("iec958", iec.name, "optical", "mirror"):
+                self.assertIsNotNone(audio.change_setting(playback, setting=key, value=value)[1])
+            self.handle.set.assert_not_called()
+            self.handle.set_iec958.assert_not_called()
+            audio.CURRENT.get().write_alsa_bound.assert_not_called()
 
     def observed(self, *, generation=7):
         snapshot = audio.observe_audio()
@@ -1016,6 +1829,39 @@ class ZxrObservationTest(unittest.TestCase):
         self.assertIsNone(self.observed().playback_target())
         self.handle.set.assert_not_called()
 
+    def test_shared_zxr_master_disappears_or_switches_port_before_send(self):
+        self.configured()
+        (self.root / "sys/class/sound/card2/device/subsystem_device").write_text("0010")
+        target = self.observed().playback_target()
+        self.assertIsNotNone(target)
+        send = audio.CURRENT.get().write_alsa_bound
+        with patch.object(boards, "find_cards", return_value=[]):
+            self.mixer.reset_mock()
+            missing = self.observed()
+            self.assertIsNone(missing.card)
+            self.assertIsNone(missing.playback_target())
+            self.assertIsNotNone(audio.change_playback(target, percent=70)[1])
+            self.mixer.assert_not_called()
+            send.assert_not_called()
+        for change in ("missing", "direct"):
+            with self.subTest(change=change):
+                def prepare(name, value, *, write):
+                    if change == "missing":
+                        del self.handle.controls[name]
+                    else:
+                        self.values["Output Select"] = 2
+                    return write(None, None)
+
+                with (patch.dict(self.handle.controls), patch.dict(self.values),
+                      patch.object(self.handle, "set", side_effect=prepare) as attempt):
+                    self.assertIsNotNone(audio.change_playback(target, percent=70)[1])
+                    attempt.assert_called_once()
+                    self.assertEqual(self.values[audio.MASTER], (70, 65))
+                    send.assert_not_called()
+        self.assertIsNone(audio.change_playback(target, percent=70)[1])
+        send.assert_called_once()
+        self.assertEqual(self.values[audio.MASTER], (81, 76))
+
     def test_write_guard_rejects_lost_binding_during_alsa_preparation(self):
         self.configured()
         target = self.observed().playback_target()
@@ -1134,9 +1980,9 @@ class ZxrObservationTest(unittest.TestCase):
             refresh()
             window.show_page("playback")
             direct = window.mode_buttons["Direct"]
-            page = next(w for w, key in window.setting_widgets if key == ("output", audio.RCA_DIRECT))
+            self.assertFalse(any(isinstance(key, tuple) and key[0] == "output" for _, key in window.setting_widgets))
             self.assertEqual(window.scale.get_value(), 46)
-            for button in (page, direct):
+            for button in (direct,):
                 dialog.reset_mock()
                 self.assertTrue(button.is_sensitive())
                 button.emit("clicked")
@@ -1274,7 +2120,7 @@ class ZxrObservationTest(unittest.TestCase):
                 self.assertTrue(button.is_sensitive())
                 for action in ("cancel", "confirm", "changed"):
                     button.emit("clicked")
-                    self.assertIn(f"Enceintes · PCM 0 puis {mode}", dialog.call_args.kwargs["message"])
+                    self.assertIn(localized(f"Enceintes · PCM 0 puis {mode}", f"Speakers · PCM 0, then {mode}"), dialog.call_args.kwargs["message"])
                     if action == "changed":
                         self.graph[1]["info"]["props"]["object.serial"] += 1
                         window.render(self.observed())
@@ -1304,11 +2150,11 @@ class ZxrObservationTest(unittest.TestCase):
         replaced = self.observed()
         clock = replace(after.session.graph_clock, forced_rate=192000)
         incompatible = replace(after, session=replace(after.session, graph_clock=clock))
-        for fresh, reason in ((scout, "Scout"), (replaced, "remplacée"), (incompatible, "192000")):
+        for fresh, reason in ((scout, "Scout"), (replaced, localized("remplacée", "replaced")), (incompatible, "192000")):
             with patch.object(audio, "switch_mint_output", return_value=(after, None)), \
                     patch.object(audio, "observe", return_value=fresh):
                 _, error = audio.return_to_processed_mode(before, before.playback_target(), "SBX")
-                self.assertIn("incomplète", error)
+                self.assertIn(localized("incomplète", "incomplete"), error)
                 self.assertIn(reason, error)
         self.handle.set.assert_not_called()
         audio.CURRENT.get().write_clock.assert_not_called()
@@ -1610,8 +2456,8 @@ class ZxrObservationTest(unittest.TestCase):
                     self.assertFalse(any("Disposition DSP mémorisée" in text or "Enceintes PCM 0 ·" in text
                                          or "2.1" in text or "Caisson" in text for text in labels))
                     if not phones:
-                        self.assertIn("Disposition effective" if rca else "Disposition demandée", labels)
-                        self.assertIn("Stéréo 2.0 · FL / FR", labels)
+                        self.assertIn(localized("Disposition effective", "Effective layout") if rca else localized("Disposition demandée", "Requested layout"), labels)
+                        self.assertIn(localized("Stéréo 2.0 · FL / FR", "Stereo 2.0 · FL / FR"), labels)
                     self.assertTrue(window.balance_controls)
             writer.enqueue.assert_not_called()
             self.handle.set.assert_not_called()
@@ -1658,7 +2504,7 @@ class ZxrObservationTest(unittest.TestCase):
         with patch.object(audio.time, "monotonic", side_effect=[0, 5]):
             after, error = audio.change_setting(s.playback_target(), setting="output", value=audio.RCA_DIRECT,
                                                 mint_expected=audio.mint_context(s))
-        self.assertIn("non confirmée", error)
+        self.assertIn(localized("non confirmée", "unconfirmed"), error)
         self.assertEqual(after.session.analog_pcm, "0")
         audio.CURRENT.get().enqueue.assert_called_once()
         self.handle.set.assert_not_called()
@@ -1804,7 +2650,7 @@ class ZxrObservationTest(unittest.TestCase):
         writer = audio.CURRENT.get()
         writer.write_alsa_bound.side_effect = [0, audio.WriteRefused("Fermeture en cours")]
         after, status = audio.change_processing(self.observed().playback_target(), "Direct")
-        self.assertIn("sélection casque non confirmée", status)
+        self.assertIn(localized("sélection casque non confirmée", "headphone selection unconfirmed"), status)
         self.assertEqual(audio.requested_processing(after.card), "Direct")
         self.assertEqual(after.card.requested_output, "Enceintes")
         self.assertEqual(writer.write_alsa_bound.call_count, 2)
@@ -1969,7 +2815,7 @@ class ZxrObservationTest(unittest.TestCase):
                                                     default_sink="Fallback", default_output=None))
         for intermediate, expected in ((temporary, None), (
                 replace(temporary, session=replace(temporary.session, configured_sinks=("another-card",))),
-                "Sortie par défaut modifiée pendant la bascule.")):
+                localized("Sortie par défaut modifiée pendant la bascule.", "The default output changed during the switch."))):
             with self.subTest(expected=expected):
                 writer.enqueue.reset_mock()
                 with patch.object(audio, "observe", side_effect=[before, before, intermediate, after]):
@@ -2093,7 +2939,7 @@ class ZxrObservationTest(unittest.TestCase):
         writer.enqueue.side_effect = lambda *args: writer.closing.is_set.configure_mock(return_value=True)
         _, error = audio.change_default(audio.optical_target(before), destination="optique",
                                         context=audio.optical_context(before))
-        self.assertIn("Profil demandé", error)
+        self.assertIn(localized("Profil demandé", "Profile requested"), error)
         writer.enqueue.assert_called_once()
         self.handle.set.assert_not_called()
 
@@ -2280,7 +3126,7 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertTrue(any("PCM 4" in text for text in labels))
             self.assertTrue(any("S32_LE" in text for text in labels))
             button = next(w for w in descendants(window)
-                          if isinstance(w, Gtk.Button) and w.get_label() == "Revenir à l’analogique")
+                          if isinstance(w, Gtk.Button) and w.get_label() == localized("Revenir à l’analogique", "Return to analog"))
             self.assertTrue(button.is_sensitive())
             button.emit("clicked")
             closed = dialog.return_value.choose.call_args.args[-1]
@@ -2333,7 +3179,8 @@ class ZxrObservationTest(unittest.TestCase):
                 texts = [w.get_label() for w in descendants(window.panels[0]) if isinstance(w, Gtk.Label)]
                 self.assertTrue(any("S/PDIF" in t for t in texts))
                 self.assertTrue(any("S32_LE" in t for t in texts))
-                self.assertTrue(any("80" in t for t in texts))
+                self.assertNotIn("80 %", texts)
+                self.assertEqual(window.percent.get_label(), "80 %")
             if meter.start.call_count == 1 and page == "overview" and panels:
                 self.assertEqual(tuple(window.panels), panels)
                 panels = None
@@ -2416,9 +3263,9 @@ class ZxrObservationTest(unittest.TestCase):
               patch.object(Gtk, "AlertDialog") as dialog):
             window.show_page("playback")
             back = next(w for w in descendants(window) if isinstance(w, Gtk.Button)
-                        and w.get_label() == "Revenir à l’analogique")
-            page = next(w for w, key in window.setting_widgets if key == ("output", "Casque"))
-            for button in (back, window.output_buttons["Enceintes"], window.output_buttons["Casque"], page):
+                        and w.get_label() == localized("Revenir à l’analogique", "Return to analog"))
+            self.assertFalse(any(isinstance(key, tuple) and key[0] == "output" for _, key in window.setting_widgets))
+            for button in (back, window.output_buttons["Enceintes"], window.output_buttons["Casque"]):
                 self.default["name"] = "fixture-25"
                 self.values["Output Select"] = 1
                 params = self.graph[0]["info"]["params"]
@@ -2435,7 +3282,7 @@ class ZxrObservationTest(unittest.TestCase):
                     if not answer:
                         self.assertFalse(sends)
                 expected = [audio.Operation.SET_DEFAULT]
-                if button in (page, window.output_buttons["Casque"]):
+                if button == window.output_buttons["Casque"]:
                     expected.append(audio.Operation.ROUTE)
                 self.assertEqual(sends, expected)
         self.handle.set.assert_not_called()
@@ -2492,7 +3339,7 @@ class ZxrObservationTest(unittest.TestCase):
             result, error = audio.change_default(audio.optical_target(before), destination="analogique",
                                                  port="Casque", context=audio.optical_context(before))
         self.assertIs(result, replaced)
-        self.assertIn("Défaut analogique relu", error)
+        self.assertIn(localized("Défaut analogique relu", "Analog default read back"), error)
         writer.enqueue.assert_called_once()
         self.assertEqual(writer.enqueue.call_args.args[2], audio.Operation.SET_DEFAULT)
         self.handle.set.assert_not_called()
@@ -2506,7 +3353,7 @@ class ZxrObservationTest(unittest.TestCase):
         with patch.object(audio, "observe", side_effect=[before, before, pending, before, analog]):
             result, error = audio.change_default(audio.optical_target(before), destination="analogique",
                                                  port="Enceintes", context=audio.optical_context(before))
-        self.assertIn("optique", error or "")
+        self.assertIn(localized("optique", "optical"), error or "")
         self.assertEqual(result.session.default_output, "optique")
         audio.CURRENT.get().enqueue.assert_called_once()
 
@@ -2563,7 +3410,7 @@ class ZxrObservationTest(unittest.TestCase):
         self.active_plex_192(safe_speaker_clock=True, speaker_quantum=quantum)
         right_link = self.graph.pop()
         _, refused = audio.change_processing(self.observed().playback_target(), "SBX")
-        self.assertIn("liens stéréo actifs non confirmés", refused)
+        self.assertIn(localized("liens stéréo actifs non confirmés", "active stereo links are unconfirmed"), refused)
         self.handle.set.assert_not_called()
         self.graph.append(right_link)
         store_value = self.handle.set.side_effect
@@ -2582,7 +3429,7 @@ class ZxrObservationTest(unittest.TestCase):
         with patch.object(audio.time, "sleep", side_effect=restart) as wait:
             after, status = audio.change_processing(self.observed().playback_target(), "SBX")
         wait.assert_called_once()
-        self.assertIn("PCM redémarré", status)
+        self.assertIn(localized("PCM redémarré", "PCM restarted"), status)
         self.assertEqual(audio.requested_processing(after.card), "SBX")
         self.assertIsNone(audio.processing_mode(after.card))
         self.assertEqual(after.session.graph_clock.forced_quantum, quantum)
@@ -2601,7 +3448,7 @@ class ZxrObservationTest(unittest.TestCase):
 
         writer.watch_mixer.side_effect = watch
         _, status = audio.change_processing(target, "SBX")
-        self.assertIn("non confirmé", status)
+        self.assertIn(localized("non confirmé", "unconfirmed"), status)
         self.handle.set.assert_not_called()
 
     def test_sbx_page_command_does_not_follow_a_recreated_plex_stream(self):
@@ -2614,7 +3461,7 @@ class ZxrObservationTest(unittest.TestCase):
         self.assertEqual(original.playback_target(), replaced.playback_target())
         with patch.object(audio, "observe", side_effect=[original, replaced, replaced]):
             _, status = audio.change_setting(original.playback_target(), setting="sbx_master", value=True)
-        self.assertIn("non confirmé", status)
+        self.assertIn(localized("non confirmé", "unconfirmed"), status)
         self.handle.set.assert_not_called()
 
     def test_192_khz_master_switch_requires_the_qualified_rca_pcm_and_both_links(self):
@@ -2641,7 +3488,7 @@ class ZxrObservationTest(unittest.TestCase):
         after, status = audio.change_processing(target, "DSP")
         self.assertEqual(audio.requested_processing(after.card), "DSP", status)
         after, status = audio.change_setting(target, setting="sbx_master", value=True)
-        self.assertIn("PCM toujours en lecture", status)
+        self.assertIn(localized("PCM toujours en lecture", "PCM still playing"), status)
         self.assertEqual(audio.requested_processing(after.card), "SBX")
         self.assertEqual(after.card.pcm_started, before.card.pcm_started)
         audio.CURRENT.get().write_clock.assert_not_called()
@@ -2685,7 +3532,7 @@ class ZxrObservationTest(unittest.TestCase):
 
         writer.watch_mixer.side_effect = watch
         _, error = audio.change_application(target, application="volume", value=50)
-        self.assertIn("cible a changé", error)
+        self.assertIn(localized("cible a changé", "target changed"), error)
         writer.enqueue_mixer.assert_not_called()
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
@@ -2756,7 +3603,7 @@ class ZxrObservationTest(unittest.TestCase):
 
         self.handle.set.side_effect = resume
         after, status = audio.change_processing(self.observed().playback_target(), "SBX")
-        self.assertIn("flux remplacé", status)
+        self.assertIn(localized("flux remplacé", "stream replaced"), status)
         self.assertEqual(audio.requested_processing(after.card), "DSP")
         self.assertEqual(self.handle.set.call_args.args, ("Output Select", "Speakers"))
         self.assertIn("SBX", audio.processing_choices(after))
@@ -2838,7 +3685,7 @@ class ZxrObservationTest(unittest.TestCase):
             self.values.update({"EQ Preset": 2, "EQ 31Hz Volume": 15})
             window.render(self.observed())
             self.assertIs(control("eq_preset"), preset)
-            self.assertIn("Réglage manuel", labels(preset.get_child()))
+            self.assertIn(localized("Réglage manuel", "Manual setting"), labels(preset.get_child()))
             self.assertNotIn("Custom", labels(window.grid))
             self.values["EQ Preset"] = 1
             window.render(self.observed())
@@ -2852,22 +3699,22 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertFalse(control("eq_pregain").is_sensitive())
             self.assertFalse(control("eq_31Hz").is_sensitive())
             self.assertTrue(control("eq_switch").is_sensitive())
-            self.assertIn("Courbe indisponible", labels(window.grid))
+            self.assertIn(localized("Courbe indisponible", "Curve unavailable"), labels(window.grid))
             unreadable.clear()
             window.render(self.observed())
             self.assertTrue(control("eq_31Hz").is_sensitive())
             window.show_page("scout")
-            self.assertIn("Inactif", labels(window.grid))
+            self.assertIn(localized("Inactif", "Inactive"), labels(window.grid))
             unreadable.add("Scout Mode")
             window.render(self.observed())
-            self.assertIn("Inactif · valeur indisponible", labels(window.grid))
-            self.assertIn("Contrôle ALSA relevé", labels(window.grid))
+            self.assertIn(localized("Inactif · valeur indisponible", "Inactive · value unavailable"), labels(window.grid))
+            self.assertIn(localized("Contrôle ALSA relevé", "ALSA control observed"), labels(window.grid))
             self.assertFalse(control("sbx_scout").is_sensitive())
             window.show_page("equalizer")
             self.assertFalse(control("eq_switch").is_sensitive())
             window.show_page("sbx")
             self.assertFalse(control("sbx_surround_switch").is_sensitive())
-            self.assertIn("Inactif · valeur indisponible", labels(window.grid))
+            self.assertIn(localized("Inactif · valeur indisponible", "Inactive · value unavailable"), labels(window.grid))
             unreadable.clear()
             crossover = "FX Bass Crossover (10 Hz)"
             self.control(crossover, mixer.TYPE_INTEGER, 8, minimum=1, maximum=100, inactive=True)
@@ -2878,8 +3725,8 @@ class ZxrObservationTest(unittest.TestCase):
                              audio.Setting(None, tuple(range(1, 101)), False, True))
             window.render(sample)
             self.assertFalse(control("sbx_surround_switch").is_sensitive())
-            self.assertIn("Valeur indisponible", labels(window.grid))
-            self.assertIn("Inactif · valeur indisponible", labels(window.grid))
+            self.assertIn(localized("Valeur indisponible", "Value unavailable"), labels(window.grid))
+            self.assertIn(localized("Inactif · valeur indisponible", "Inactive · value unavailable"), labels(window.grid))
             unreadable.clear()
             window.render(self.observed())
             self.assertTrue(control("sbx_surround_switch").is_sensitive())
@@ -2900,7 +3747,7 @@ class ZxrObservationTest(unittest.TestCase):
         self.assertEqual(audio.choices_for(snapshot, "speaker_polarity_4"), ())
         target = snapshot.playback_target()
         snapshot, status = audio.change_setting(target, setting="sbx_scout", value=True)
-        self.assertIn("relevé Smart Volume et égaliseur incomplet", status)
+        self.assertIn(localized("relevé Smart Volume et égaliseur incomplet", "Smart Volume and equalizer readings incomplete"), status)
         self.assertEqual(audio.choices_for(snapshot, "eq_switch"), ())
         self.values["Output Select"] = 2
         self.assertEqual(audio.choices_for(self.observed(), "sbx_scout"), ())
@@ -2965,16 +3812,16 @@ class ZxrObservationTest(unittest.TestCase):
 
         select = widget("audio-control-speakers")
         self.assertFalse(select.is_sensitive())
-        self.assertIn("La disposition est verrouillée tant que la lecture dépasse 96 kHz.",
+        self.assertIn(localized("La disposition est verrouillée tant que la lecture dépasse 96 kHz.", "Speaker layout is locked while playback exceeds 96 kHz."),
                       next(w.get_label() for w in descendants(window.grid)
                            if isinstance(w, Gtk.Label) and w.get_visible()
-                           and "pour libérer le PCM 0" in w.get_label()))
+                           and localized("pour libérer le PCM 0", "until PCM 0 is released") in w.get_label()))
         recovery = widget("speaker-layout-rate-recovery")
         self.assertIsNotNone(recovery)
         self.assertTrue(recovery.is_sensitive())
         recovery.emit("clicked")
         self.assertIn("96000", dialog.call_args.kwargs["detail"])
-        self.assertIn("tout le graphe", dialog.call_args.kwargs["detail"])
+        self.assertIn(localized("tout le graphe", "entire PipeWire graph"), dialog.call_args.kwargs["detail"])
         answer(0)
         queue.assert_not_called()
         widget("speaker-layout-rate-recovery").emit("clicked")
@@ -3101,7 +3948,7 @@ class ZxrObservationTest(unittest.TestCase):
         after = self.observed()
         self.assertEqual(after.card.settings["sbx_bass_crossover"].value, 8)
         _, error = audio.change_setting(target, setting="sbx_bass_crossover", value=13)
-        self.assertIn("sortie", error)
+        self.assertIn(localized("sortie", "output"), error)
         self.assertEqual(self.values["FX Bass Crossover (10 Hz)"], 8)
 
     def test_scout_rechecks_driver_restoration_without_reapplying_effects(self):
@@ -3145,7 +3992,7 @@ class ZxrObservationTest(unittest.TestCase):
         audio.change_setting(target, setting="sbx_scout", value=True)
         restored["EQ 31Hz Volume"] = -24
         after, status = audio.change_setting(target, setting="sbx_scout", value=False)
-        self.assertIn("diffèrent du relevé initial", status)
+        self.assertIn(localized("diffèrent du relevé initial", "differ from their initial readings"), status)
         self.assertEqual(after.card.settings["eq_31Hz"].value, -24)
         self.assertEqual([call.args[0] for call in self.handle.set.call_args_list], ["Scout Mode"] * 4)
 
@@ -3156,10 +4003,10 @@ class ZxrObservationTest(unittest.TestCase):
         target = self.observed().playback_target()
         after, status = audio.change_setting(target, setting="sbx_scout", value=True)
         self.assertTrue(after.card.settings["sbx_scout"].value)
-        self.assertIn("relevé Smart Volume et égaliseur incomplet", status)
+        self.assertIn(localized("relevé Smart Volume et égaliseur incomplet", "Smart Volume and equalizer readings incomplete"), status)
         after, status = audio.change_setting(target, setting="sbx_scout", value=False)
         self.assertFalse(after.card.settings["sbx_scout"].value)
-        self.assertIn("indisponibles pour comparaison", status)
+        self.assertIn(localized("indisponibles pour comparaison", "unavailable for comparison"), status)
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
     def test_zxr_gtk_shows_equalizer_selection_independently_of_sbx(self):
@@ -3182,7 +4029,7 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertTrue(master.has_css_class("selected"))
             window.show_page("scout")
             labels = [widget.get_label() for widget in descendants(window.grid) if isinstance(widget, Gtk.Label)]
-            self.assertIn("Activé dans ALSA", labels)
+            self.assertIn(localized("Activé dans ALSA", "Enabled in ALSA"), labels)
             self.assertNotIn("Suspendu · SBX arrêté", labels)
             i18n.configure("en")
             window.appearance.apply(window, "dark")
@@ -3224,10 +4071,10 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertTrue(window.mode_buttons["SBX"].is_sensitive())
             self.assertTrue(window.mode_buttons["DSP"].has_css_class("selected"))
             self.assertTrue(window.footer_requested.get_visible())
-            self.assertEqual(window.footer_requested.get_label(), "DSP demandé")
+            self.assertEqual(window.footer_requested.get_label(), localized("DSP demandé", "DSP requested"))
             description = window.mode_buttons["DSP"].get_tooltip_text()
-            self.assertIn("DSP demandé", description)
-            self.assertIn("non confirmé", description)
+            self.assertIn(localized("DSP demandé", "DSP requested"), description)
+            self.assertIn(localized("non confirmé", "unconfirmed"), description)
             window.mode_buttons["SBX"].emit("clicked")
             queue.assert_called_once_with(window.ready_target, processing="SBX", preference=None)
             for mode in ("SBX", "Direct", "DSP"):
@@ -3237,7 +4084,7 @@ class ZxrObservationTest(unittest.TestCase):
                 self.assertEqual([name for name, button in window.mode_buttons.items()
                                   if button.has_css_class("selected")], [] if mode == "Direct" else [mode])
                 if mode == "Direct":
-                    self.assertEqual(window.footer_requested.get_label(), "Direct demandé")
+                    self.assertEqual(window.footer_requested.get_label(), localized("Direct demandé", "Direct requested"))
             self.values[audio.SBX] = True
             active = self.observed()
             window.render(active)
@@ -3328,7 +4175,7 @@ class ZxrObservationTest(unittest.TestCase):
                     self.assertFalse(window.level_intents)
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
-    def test_connector_shortcut_reaches_spdif_below_format_in_both_layouts(self):
+    def test_connector_navigation_reaches_spdif_below_format_in_both_layouts(self):
         self.configured()
         app = Gtk.Application(application_id="org.openblaster.TestZxrOpticalLayout", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.assertTrue(app.register())
@@ -3360,19 +4207,22 @@ class ZxrObservationTest(unittest.TestCase):
                     window.show_page("overview")
                     wait_for_layout()
                     ports = window.connector_art.get_child_at(0, 0)
-                    self.assertIn("Branchement inconnu", ports.get_tooltip_text())
+                    self.assertIn(localized("Branchement inconnu", "Connection unknown"), ports.get_tooltip_text())
                     self.assertTrue(ports.grab_focus())
-                    shortcut = window.connector_panel.get_last_child()
-                    self.assertEqual(shortcut.get_child().get_label(), "Réglages numériques")
+                    self.assertFalse(any(isinstance(w, Gtk.Button) and w.get_child() and
+                                         isinstance(w.get_child(), Gtk.Label) and w.get_child().get_label() ==
+                                         localized("Réglages numériques", "Digital output settings")
+                                         for w in descendants(window.connector_panel)))
                     if width == 1920:
-                        analog_shortcut = window.panels[0].get_last_child()
-                        self.assertEqual(bounds(shortcut, window.grid).get_y(),
-                                         bounds(analog_shortcut, window.grid).get_y())
-                    shortcut.emit("clicked")
+                        self.assertEqual(window.panels[0].get_valign(), Gtk.Align.FILL)
+                        self.assertEqual(window.connector_panel.get_valign(), Gtk.Align.FILL)
+                        self.assertEqual(window.panels[0].get_height(), window.connector_panel.get_height())
+                    window.show_page("playback")
                     wait_for_layout()
-                    analog, formats, signal = window.panels
+                    analog, formats = window.panels
+                    signal = window.path_panel
                     audio_format, spdif = formats.get_first_child(), formats.get_last_child()
-                    self.assertEqual(spdif.get_first_child().get_label(), "Sortie numérique S/PDIF")
+                    self.assertEqual(spdif.get_first_child().get_label(), localized("Sortie numérique S/PDIF", "Digital S/PDIF output"))
                     f, s = (bounds(w, window.workspace) for w in (audio_format, spdif))
                     a = bounds(analog, window.workspace)
                     self.assertEqual(f.get_x(), s.get_x())
@@ -3380,15 +4230,16 @@ class ZxrObservationTest(unittest.TestCase):
                     self.assertAlmostEqual(s.get_y(), f.get_y() + f.get_height() + window.layout.gap, delta=1)
                     if width == 1920:
                         self.assertEqual(a.get_y(), f.get_y())
-                        self.assertAlmostEqual(a.get_height(), s.get_y() + s.get_height() - a.get_y(), delta=1)
+                        self.assertEqual(analog.get_valign(), Gtk.Align.FILL)
+                        self.assertAlmostEqual(a.get_y() + a.get_height(), s.get_y() + s.get_height(), delta=1)
                         self.assertGreater(f.get_x(), a.get_x())
                     else:
                         self.assertEqual(a.get_x(), f.get_x())
                         self.assertGreater(f.get_y(), a.get_y())
-                    self.assertGreater(bounds(signal, window.workspace).get_y(), s.get_y())
+                    self.assertIs(signal.get_parent(), window.identity)
+                    self.assertLess(bounds(signal, window.workspace).get_x(), a.get_x())
                     adjustment = window.scroll.get_vadjustment()
-                    self.assertAlmostEqual(adjustment.get_value(),
-                                           min(s.get_y(), adjustment.get_upper() - adjustment.get_page_size()), delta=1)
+                    self.assertAlmostEqual(adjustment.get_value(), 0, delta=1)
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
     def test_mixer_keeps_output_and_input_strips_aligned_after_resizing(self):
@@ -3426,7 +4277,13 @@ class ZxrObservationTest(unittest.TestCase):
                     GLib.timeout_add(200, loop.quit)
                     loop.run()
                     playback, capture = window.panels[1:3]
-                    self.assertLessEqual(abs(playback.get_width() - capture.get_width()), 1)
+                    if width >= 2560:
+                        # Two output strips and four input strips share one
+                        # pitch without large unused margins in Playback.
+                        self.assertGreater(capture.get_width(), playback.get_width())
+                        self.assertAlmostEqual(capture.get_width(), 2 * playback.get_width(), delta=70)
+                    else:
+                        self.assertLessEqual(abs(playback.get_width() - capture.get_width()), 1)
                     inputs = [w for w in descendants(capture) if w.has_css_class("mixer-strip")]
                     outputs = [w for w in descendants(playback) if w.has_css_class("mixer-strip")]
                     self.assertEqual(len(inputs), 4)
@@ -3448,6 +4305,10 @@ class ZxrObservationTest(unittest.TestCase):
                     for controls in (rails, scales):
                         self.assertEqual(len({round(rect.get_y()) for rect in controls}), 1)
                         self.assertEqual(len({round(rect.get_height()) for rect in controls}), 1)
+                    self.assertEqual([round(rect.get_y()) for rect in rails],
+                                     [round(rect.get_y()) for rect in scales])
+                    self.assertEqual([round(rect.get_height()) for rect in rails],
+                                     [round(rect.get_height()) for rect in scales])
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
     def test_recording_keeps_gain_beside_acm_and_groups_guarded_zxr_effects(self):
@@ -3490,6 +4351,13 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertTrue(widget("recording-zxr-advanced").get_expanded())
             self.assertTrue(widget("audio-control-capture-noise").is_sensitive())
             self.assertFalse(widget("audio-control-capture-monitor").is_sensitive())
+
+            observed = self.observed()
+            basic = replace(observed, card=replace(observed.card, mic_channels=(80, 78),
+                            capture_settings={"mic_gain": observed.card.capture_settings["mic_gain"]}))
+            window.render(basic)
+            self.assertFalse(any(child.get_name() == "recording-zxr-advanced"
+                                 for child in descendants(window.grid)))
 
     def test_what_u_hear_measurement_requires_stereo_pcm_and_identity(self):
         info = self.configure_mix()
@@ -3589,7 +4457,7 @@ class ZxrObservationTest(unittest.TestCase):
             window.show_page("recording")
             self.assertEqual(window.capture_key, key)
             spawn.assert_not_called()
-            self.assertIn("Sélectionnez", window.meter_widgets[2].get_label())
+            self.assertIn(localized("Sélectionnez", "Select"), window.meter_widgets[2].get_label())
             window.capture_source_buttons[key].emit("clicked")
             self.assertIs(window.meter.process, first)
             argv = spawn.call_args.args[0]
@@ -3607,7 +4475,7 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertEqual([r.get_label() for r in window.meter_widgets[4].readouts],
                              ["−18 dBFS", "−24 dBFS"])
             self.assertTrue(window.path_diagram.active)
-            self.assertEqual(window.path_status.get_label(), "Signal mesuré dans PipeWire")
+            self.assertEqual(window.path_status.get_label(), localized("Signal mesuré dans PipeWire", "Signal measured in PipeWire"))
             for control in ("volume", "balance", "mute"):
                 widget = next(w for w in descendants(window.grid)
                               if w.get_name() == f"audio-control-capture-{key}-{control}")
@@ -3632,7 +4500,7 @@ class ZxrObservationTest(unittest.TestCase):
                 window.render(self.observed(generation=8))
                 third.force_exit.assert_called_once()
                 self.assertIsNone(window.meter.target)
-                self.assertEqual(window.meter_widgets[2].get_label(), "Mesure indisponible")
+                self.assertEqual(window.meter_widgets[2].get_label(), localized("Mesure indisponible", "Measurement unavailable"))
                 self.assertFalse(window.meter.trace)
             window.render(self.observed(generation=8))
             node = self.graph.pop()
@@ -3690,10 +4558,10 @@ class ZxrObservationTest(unittest.TestCase):
             _, summary, summary_status = window.capture_summaries[-1]
             feed_meter(window.meter, new)
             readout, peak, status, clear, display, chart, _ = window.meter_widgets
-            self.assertEqual((readout.get_label(), status.get_label()), ("−18 dBFS", "Mesure en direct"))
-            self.assertEqual(peak.get_label(), "Crête  −18 dBFS")
+            self.assertEqual((readout.get_label(), status.get_label()), ("−18 dBFS", localized("Mesure en direct", "Live measurement")))
+            self.assertEqual(peak.get_label(), localized("Crête  −18 dBFS", "Peak  −18 dBFS"))
             self.assertEqual(summary.readouts[0].get_label(), "−18 dBFS")
-            self.assertEqual(summary_status.get_label(), "Mesure en direct")
+            self.assertEqual(summary_status.get_label(), localized("Mesure en direct", "Live measurement"))
             self.assertTrue(clear.get_sensitive())
             self.assertEqual(display.readouts[0].get_label(), "−18 dBFS")
             cr = Mock()
@@ -3726,7 +4594,7 @@ class ZxrObservationTest(unittest.TestCase):
             restored.force_exit.assert_called_once_with()
             self.assertIsNone(window.meter.target)
             self.assertEqual(readout.get_label(), "— dBFS")
-            self.assertEqual(peak.get_label(), "Crête  —")
+            self.assertEqual(peak.get_label(), localized("Crête  —", "Peak  —"))
             self.assertFalse(window.meter.trace)
 
     @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
@@ -3797,7 +4665,7 @@ class ZxrObservationTest(unittest.TestCase):
             window.show_page("mixer")
 
             def faders():
-                return tuple(w for w in descendants(window.grid)
+                return tuple(w for w in descendants(window.identity_column)
                              if w.get_name().startswith("audio-control-sortie-canal-"))
 
             left, right = faders()
@@ -3808,6 +4676,14 @@ class ZxrObservationTest(unittest.TestCase):
                 queue.assert_called_once_with(target, trims=(42, 100))
                 window.mixer_trim(target, 1, 21)
                 queue.assert_called_with(target, trims=(100, 21))
+                queue.reset_mock()
+                # Keyboard changes to a relocated fader still follow the
+                # same lifetime guard and the same qualified route.
+                with patch.object(window, "worker", Mock()), patch.object(GLib, "timeout_add", wraps=GLib.timeout_add) as timer:
+                    left.set_value(55)
+                    GLib.source_remove(window.level_timers[left])
+                    timer.call_args.args[1]()
+                queue.assert_called_once_with(target, trims=(55, 100))
 
             for channels, enabled in (((64, 70), True), ((70, 70), True), ((0, 0), False), ((70, 65), True)):
                 self.values[audio.MASTER] = channels
@@ -3863,8 +4739,11 @@ class ZxrObservationTest(unittest.TestCase):
             self.assertIsInstance(menu, Gtk.MenuButton)
             options = {node.get_child().get_label(): node for node in descendants(menu.get_popover())
                        if node.has_css_class("audio-option")}
-            self.assertEqual(tuple(options), VOICE_PRESETS)
-            self.assertEqual(menu.get_child().get_first_child().get_label(), "Neutral")
+            self.assertEqual(tuple(options), tuple(localized(fr, en) for fr, en in zip(
+                ("Neutre", "Masculine", "Féminine", "Enfant", "Personne âgée", "Voix grave",
+                 "Du Grand Nord", "Instable", "Émo", "Elfe", "Nain", "Démon", "Infiltré", "Brute",
+                 "Orque", "Soldat", "Tamia", "Robot"), VOICE_PRESETS)))
+            self.assertEqual(menu.get_child().get_first_child().get_label(), localized("Neutre", "Neutral"))
             with patch.object(window, "worker", Mock()), patch.object(window, "start_request"):
                 menu.popup()
                 options["Robot"].emit("clicked")
@@ -3875,18 +4754,18 @@ class ZxrObservationTest(unittest.TestCase):
 
             self.values[VOICE_PRESET_CONTROL] = VOICE_PRESETS.index("Female")
             window.render(self.observed())
-            self.assertEqual(menu.get_child().get_first_child().get_label(), "Female")
+            self.assertEqual(menu.get_child().get_first_child().get_label(), localized("Féminine", "Female"))
             self.values[VOICE_SWITCH] = False
             window.render(self.observed())
             self.assertIs(widget("audio-control-capture-morph"), menu)
             self.assertFalse(menu.is_sensitive())
-            self.assertEqual(menu.get_child().get_first_child().get_label(), "Female")
+            self.assertEqual(menu.get_child().get_first_child().get_label(), localized("Féminine", "Female"))
 
             equalizer = widget("recording-zxr-mic-equalizer")
             scales = [widget(f"audio-control-capture-{key}") for key in audio.ZXR_MIC_BANDS]
             values = [node for node in descendants(equalizer) if node.has_css_class("mic-eq-value")]
             labels = [node for node in descendants(equalizer) if node.has_css_class("eq-band-label")]
-            self.assertEqual([node.get_label() for node in labels], [f"Bande {n}" for n in range(1, 9)])
+            self.assertEqual([node.get_label() for node in labels], [localized(f"Bande {n}", f"Band {n}") for n in range(1, 9)])
             self.assertEqual([node.get_label() for node in values], [str(n) for n in range(8)])
             scale = scales[3]
             self.assertTrue(scale.grab_focus())
@@ -3953,11 +4832,11 @@ class ZxrObservationTest(unittest.TestCase):
 
             self.values[VOICE_PRESET_CONTROL] = len(VOICE_PRESETS)
             window.render(self.observed())
-            self.assertEqual(menu.get_child().get_first_child().get_label(), "Préréglage non relu")
+            self.assertEqual(menu.get_child().get_first_child().get_label(), localized("Préréglage non relu", "Preset not observed"))
             self.handle.controls[VOICE_PRESET_CONTROL] = replace(
                 self.handle.controls[VOICE_PRESET_CONTROL], items=[])
             window.render(self.observed())
-            self.assertIn("Aucun préréglage fourni par le pilote", [
+            self.assertIn(localized("Aucun préréglage fourni par le pilote", "No presets provided by the driver"), [
                 node.get_label() for node in descendants(window.grid) if isinstance(node, Gtk.Label)
             ])
 
@@ -3985,8 +4864,8 @@ class ZxrObservationTest(unittest.TestCase):
             window.show_page("mixer")
             texts = [w.get_label() for w in descendants(window.grid) if isinstance(w, Gtk.Label)]
             self.assertNotIn("Indisponible sur l’AE-7", texts)
-            self.assertIn("RCA DBpro", texts)
-            self.assertIn("TOSLINK DBpro", texts)
+            self.assertIn(localized("RCA DBpro", "DBpro RCA"), texts)
+            self.assertIn(localized("TOSLINK DBpro", "DBpro TOSLINK"), texts)
             self.assertEqual(set(window.capture_source_buttons), {"mic", "line", "optical", "what_u_hear"})
         start.assert_not_called()
 

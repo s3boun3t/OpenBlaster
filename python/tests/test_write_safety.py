@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from expected_text import localized
 import audio
 import sbx_profiles
 from audio_writer import GENERATIONS, AudioWriter, Operation, WriteRefused
@@ -17,6 +18,11 @@ from overview import Gdk, Gio, GLib, Gtk, Overview
 
 ROUTE = audio.PlaybackRoute(21, 100, "ae7-mint-speakers-stereo", 1, "Enceintes", True, True,
                             22, 101, 3, active_index=1, profile_confirmed=True)
+
+
+def send_prepared(ctl, element, *, card, admit):
+    admit()
+    return audio.mixer.snd_ctl_elem_write(ctl, element)
 
 
 def state(generation=7, rate=48000, balance=(1., 1.), volume=100, processing="DSP"):
@@ -95,6 +101,56 @@ class Ae7FaderTest(unittest.TestCase):
 
 
 class AdmissionTest(unittest.TestCase):
+    def test_ae9_writer_rechecks_identity_under_lock(self):
+        writer = AudioWriter()
+        writer.lib = Mock()
+        writer.connection, writer.identity, writer.generation = 42, (1, 2), 7
+        writer.lib.ob_pw_check.return_value = writer.lib.ob_pw_bind.return_value = 0
+        emit = Mock()
+        identity = ("ae9", "AE9", 2, ROUTE.name, None, None, None)
+
+        def changed(*_):
+            writer.check_card_identity(identity)
+            return 0
+
+        writer.lib.ob_pw_check_alsa.side_effect = changed
+        with patch("audio_writer.socket_identity", return_value=writer.identity):
+            with self.assertRaises(WriteRefused):
+                writer.write_alsa_bound(42, 3, 7, True, emit)
+            writer.lib.ob_pw_unlock.assert_called_once_with(42)
+            with self.assertRaises(WriteRefused), writer.bound(7, 21, 100):
+                self.fail("AE-9 bound")
+            writer.lib.ob_pw_bind.assert_not_called()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                calls = [pool.submit(writer.engage, emit) for _ in range(2)]
+                for job in calls:
+                    with self.assertRaises(WriteRefused):
+                        job.result(timeout=2)
+            emit.assert_not_called()
+
+    def test_ae9_generation_invalidation_during_bound_preparation(self):
+        writer = AudioWriter()
+        writer.lib = Mock()
+        writer.connection, writer.identity = 42, (1, 2)
+        writer.generation = next(GENERATIONS)
+        writer.lib.ob_pw_check.return_value = writer.lib.ob_pw_bind.return_value = 0
+        writer.lib.ob_pw_prepare_mixer.return_value = 0
+        with patch("audio_writer.socket_identity", return_value=writer.identity):
+            with writer.bound(writer.generation, 21, 100):
+                with self.assertRaises(WriteRefused), writer.bound(writer.generation, 21, 100):
+                    self.fail("Nested bind")
+                writer.check_card_identity(("ae9", "AE9", 2))
+                writer.invalidate_card()
+                with self.assertRaises(WriteRefused):
+                    writer.enqueue_mixer(42, 3, 0, 0, gains=None, muted=True)
+            writer.lib.ob_pw_enqueue_mixer.assert_not_called()
+            writer.lib.ob_pw_unbind.assert_called_once_with(42)
+            writer.lib.ob_pw_unlock.assert_called_once_with(42)
+            with self.assertRaises(WriteRefused):
+                writer.write_clock(replace(state().playback_target(), model="ae9"),
+                                   None, "rate", 48000, validate=lambda: None)
+            writer.lib.ob_pw_enqueue_clock.assert_not_called()
+
     def test_clock_revision_received_during_alsa_barrier_blocks_emission(self):
         writer = AudioWriter()
         writer.lib = Mock()
@@ -102,7 +158,7 @@ class AdmissionTest(unittest.TestCase):
         writer.lib.ob_pw_check_alsa.return_value = 0
         writer.lib.ob_pw_check_alsa_clock.return_value = -errno.ESTALE
         emit = Mock()
-        with self.assertRaisesRegex(WriteRefused, "Horloge"):
+        with self.assertRaisesRegex(WriteRefused, localized("Horloge", "Clock")):
             writer.write_alsa_bound(42, 8, 7, True, emit, expected_clock=(5, audio.rates.RatePlan(0, 0)))
         writer.lib.ob_pw_check_alsa_clock.assert_called_once_with(42, 5, 0, 0)
         writer.lib.ob_pw_unlock.assert_called_once_with(42)
@@ -130,7 +186,7 @@ class AdmissionTest(unittest.TestCase):
         writer = AudioWriter()
         writer.lib = Mock()
         writer.lib.ob_pw_finish.return_value = -errno.ETIMEDOUT
-        with self.assertRaisesRegex(WriteRefused, "Résultat inconnu"):
+        with self.assertRaisesRegex(WriteRefused, localized("Résultat inconnu", "Result unknown")):
             writer.finish(42)
 
         def finish(_connection, result):
@@ -138,7 +194,7 @@ class AdmissionTest(unittest.TestCase):
             return 0
 
         writer.lib.ob_pw_finish.side_effect = finish
-        with self.assertRaisesRegex(WriteRefused, "Écriture refusée par PipeWire"):
+        with self.assertRaisesRegex(WriteRefused, localized("Écriture refusée par PipeWire", "Write refused by PipeWire")):
             writer.finish(42)
 
     def test_close_rejects_before_actual_send(self):
@@ -200,10 +256,13 @@ class AdmissionTest(unittest.TestCase):
 
         handle.set.side_effect = prepare
         with (patch.object(audio.mixer, "snd_ctl_elem_write") as emit,
+              patch.object(audio, "alsa_target_card", return_value=Mock()),
               patch.object(audio, "observe", return_value=state())):
             with self.assertRaises(WriteRefused):
                 writer.run(audio.alsa_set, handle, "EQ Switch", True, state().playback_target(),
                            validate=lambda _: True)
+        writer.lib.ob_pw_check_alsa.assert_called_once()
+        handle.write_prepared.assert_not_called()
         emit.assert_not_called()
 
     def test_generation_is_checked_after_alsa_preparation(self):
@@ -236,6 +295,7 @@ class AdmissionTest(unittest.TestCase):
                 level_drag=None, deferred_snapshot=None, refresh_id=0,
                 discard_volume=Mock(), discard_balance=Mock(), cancel_capture=Mock(),
                 clear_help=Mock(),
+                stop_listen=Mock(side_effect=lambda: self.assertFalse(writer.closing.is_set())),
                 cancel_rate_preview=Mock(side_effect=lambda: self.assertTrue(writer.closing.is_set())),
                 meter=Mock(), playback_meter=Mock(), optical_meter=Mock(), stop_channel_test=Mock(),
                 get_application=lambda: application,
@@ -248,6 +308,7 @@ class AdmissionTest(unittest.TestCase):
                     win.active_level = win.request_level = win.level_readback = object()
                     self.assertFalse(Overview.close_overview(win))
                     win.optical_meter.stop.assert_called_once_with()
+                    win.stop_listen.assert_called_once_with()
                     self.assertFalse(win.level_intents)
                     self.assertIsNone(win.request_level)
                     self.assertIsNone(win.active_level)
@@ -279,6 +340,7 @@ class AdmissionTest(unittest.TestCase):
         names = {audio.PLAYBACK_CONTROLS[key][0]: key for key in desired}
         values = {key: audio.Setting(0, (0, value), True) for key, value in desired.items()}
         sample = state()
+        writer.generation = sample.generation
         handle = Mock()
         effects = []
 
@@ -299,7 +361,8 @@ class AdmissionTest(unittest.TestCase):
             return 0
 
         handle.set.side_effect = prepare
-        card = audio.boards.Card(2, sample.card.alsa, audio.boards.MODELS["ae7"])
+        handle.write_prepared.side_effect = send_prepared
+        card = audio.boards.Card(index=2, id=sample.card.alsa, model=audio.boards.MODELS["ae7"])
         with (patch.object(audio, "observe", side_effect=observe),
               patch.object(audio, "profile_changes", return_value=desired),
               patch.object(audio.boards, "find_cards", return_value=[card]),
@@ -310,7 +373,7 @@ class AdmissionTest(unittest.TestCase):
               patch.object(audio.mixer, "Mixer", return_value=handle),
               patch.object(audio.mixer, "snd_ctl_elem_write", side_effect=emit)):
             after, error = writer.run(audio.change_sbx_profile, sample.playback_target(), {"name": "Banc"})
-        self.assertIn("partiellement appliqué", error)
+        self.assertIn(localized("partiellement appliqué", "partially applied"), error)
         self.assertEqual(effects, ["sbx_surround_level"])
         self.assertEqual(values["sbx_crystalizer_level"].value, 0)
         self.assertEqual(after.card is None, disconnect)
@@ -332,6 +395,27 @@ class QueuedAe7LevelsTest(unittest.TestCase):
         self.addCleanup(self.window.close)
         self.enterContext(patch.object(self.window, "worker", Mock()))
         self.start = self.enterContext(patch.object(self.window, "start_worker"))
+
+    def test_unexpected_worker_error_disarms_target_until_two_new_readings(self):
+        window = self.window
+        snapshot = state()
+        window.render(snapshot)
+        window.render(replace(snapshot))
+        self.assertIsNotNone(window.ready_target)
+        failed = Mock()
+        failed.cancelled.return_value = False
+        failed.result.side_effect = RuntimeError("simulated failure")
+        window.pending = failed
+        window.request = (window.ready_target, {"percent": 40})
+        with self.assertLogs("open_blaster", level="ERROR"):
+            window.refreshed(failed)
+        self.assertIsNone(window.ready_target)
+        self.assertIsNone(window.request)
+        self.start.assert_not_called()
+        window.render(replace(snapshot))
+        self.assertIsNone(window.ready_target)
+        window.render(replace(snapshot))
+        self.assertEqual(window.ready_target, snapshot.playback_target())
 
     def test_level_write_keeps_controls_and_status_stable(self):
         window = self.window
@@ -448,11 +532,11 @@ class QueuedAe7LevelsTest(unittest.TestCase):
 
         original = menu()
         text = original.get_child().get_first_child()
-        self.assertEqual(text.get_label(), "Par défaut")
+        self.assertEqual(text.get_label(), localized("Par défaut", "Default"))
         changed = settings | {level: replace(settings[level], value=values[level] - 1)}
         window.render(replace(snapshot, card=replace(snapshot.card, settings=changed)))
         self.assertIs(menu(), original)
-        self.assertEqual(text.get_label(), "Réglage manuel")
+        self.assertEqual(text.get_label(), localized("Réglage manuel", "Manual settings"))
 
     def test_replacing_a_pending_volume_does_not_replay_an_older_alias_or_drop_mute(self):
         window = self.window
@@ -531,7 +615,7 @@ class QueuedAe7LevelsTest(unittest.TestCase):
         window.refreshed(result)
         self.start.assert_not_called()
         self.assertFalse(window.level_intents)
-        self.assertIn("annulé", window.write_message)
+        self.assertIn(localized("annulé", "canceled"), window.write_message)
 
     def test_second_creative_cancels_waiting_controls_even_after_a_return_to_one(self):
         window = self.window
@@ -568,7 +652,7 @@ class WritePathTest(unittest.TestCase):
 
     def test_confirmed_alsa_loss_invalidates_a_generation_even_when_card_returns_at_same_index(self):
         sample = state(generation=next(GENERATIONS))
-        card = audio.boards.Card(2, "AE7", audio.boards.MODELS["ae7"])
+        card = audio.boards.Card(index=2, id="AE7", model=audio.boards.MODELS["ae7"])
         writer = AudioWriter()
         writer.generation = sample.generation
         writer.begin_observation = Mock(side_effect=lambda _: writer.generation)
@@ -619,7 +703,7 @@ class WritePathTest(unittest.TestCase):
                            side_effect=audio.mixer.CardLost(errno.ENODEV, "fixture")) as send):
             after, error = writer.run(audio.change_setting, target, setting="direct", value=True)
         self.assertIsNone(after.card)
-        self.assertIn("Résultat non confirmé", error)
+        self.assertIn(localized("Résultat non confirmé", "Result unconfirmed"), error)
         self.assertNotEqual(writer.generation, target.generation)
         self.assertFalse(writer.zxr_levels)
         send.assert_called_once()
@@ -636,7 +720,7 @@ class WritePathTest(unittest.TestCase):
               patch.object(audio, "set_alsa_setting", return_value=True) as apply):
             after, error = writer.run(audio.change_setting, snapshot.playback_target(), setting="direct", value=True)
         self.assertIsNone(after.card)
-        self.assertIn("Résultat non confirmé", error)
+        self.assertIn(localized("Résultat non confirmé", "Result unconfirmed"), error)
         self.assertFalse(writer.matches(snapshot.generation))
         apply.assert_called_once()
 
@@ -644,9 +728,10 @@ class WritePathTest(unittest.TestCase):
         before = state()
         settings = before.card.settings | {"eq_switch": audio.Setting(False, (False, True), True, False)}
         before = replace(before, card=replace(before.card, settings=settings))
-        card = audio.boards.Card(2, before.card.alsa, audio.boards.MODELS["ae7"])
+        card = audio.boards.Card(index=2, id=before.card.alsa, model=audio.boards.MODELS["ae7"])
         handle = Mock()
         handle.set.side_effect = lambda name, value, *, write: write("ctl", "element")
+        handle.write_prepared.side_effect = send_prepared
         for changed in (False, True):
             with self.subTest(changed=changed):
                 fresh = replace(before, session=replace(before.session, playback_route=replace(
@@ -655,6 +740,7 @@ class WritePathTest(unittest.TestCase):
                 writer.matches = Mock(return_value=True)
                 writer.bound = Mock(return_value=nullcontext(42))
                 writer.watch_mixer = Mock(return_value=6)
+                writer.generation = before.generation
                 writer.write_alsa_bound = lambda *args, **kw: args[4](*args[5:])
                 with (patch.object(audio, "observe", return_value=fresh),
                       patch.object(audio.boards, "find_cards", return_value=[card]),
@@ -675,7 +761,7 @@ class WritePathTest(unittest.TestCase):
         target = mic.target
         setting = audio.Setting(False, (False, True), True)
         before = replace(before, card=replace(before.card, capture_settings={"voice": setting}))
-        card = audio.boards.Card(2, target.alsa, audio.boards.MODELS["ae7"])
+        card = audio.boards.Card(index=2, id=target.alsa, model=audio.boards.MODELS["ae7"])
         handle = Mock()
         handle.set.side_effect = lambda name, value, *, write: write("ctl", "element")
         for changed in (False, True):
@@ -704,7 +790,7 @@ class WritePathTest(unittest.TestCase):
         proof = 5, audio.rates.RatePlan(0, 0)
         before = replace(state(), clock_observation=proof)
         target = before.playback_target()
-        card = audio.boards.Card(2, target.alsa, audio.boards.MODELS["ae7"])
+        card = audio.boards.Card(index=2, id=target.alsa, model=audio.boards.MODELS["ae7"])
         handle = Mock()
         handle.set.side_effect = lambda name, value, *, write: write("ctl", "element")
         for sample, allowed in (
@@ -743,7 +829,7 @@ class WritePathTest(unittest.TestCase):
         sample = state()
         with patch.object(audio, "observe", return_value=sample), patch.object(audio, "command") as command:
             _, error = audio.change_application(audio.StreamTarget(21, 100, 200), application="mute", value=True)
-            self.assertIn("flux", error)
+            self.assertIn(localized("flux", "stream"), error)
         command.assert_not_called()
 
     def test_direct_high_rate_cannot_force_reopen(self):
@@ -751,7 +837,7 @@ class WritePathTest(unittest.TestCase):
         with (patch.object(audio, "observe", return_value=before),
               patch.object(audio, "command") as command, patch.object(audio, "change_setting") as setter):
             _, message = audio.change_processing(before.playback_target(), "SBX")
-        self.assertIn("chemin observé : Direct", message)
+        self.assertIn(localized("chemin observé : Direct", "observed path: Direct"), message)
         command.assert_not_called()
         setter.assert_not_called()
 
@@ -762,12 +848,12 @@ class WritePathTest(unittest.TestCase):
         with (patch.object(audio, "observe", return_value=sample),
               patch.object(audio, "change_setting", return_value=(changed, None))):
             _, message = audio.change_processing(sample.playback_target(), "Direct")
-        self.assertIn("chemin effectif non confirmé", message)
-        self.assertIn("chemin effectif non confirmé", audio.treatment_display(changed.card))
+        self.assertIn(localized("chemin effectif non confirmé", "effective path unconfirmed"), message)
+        self.assertIn(localized("chemin effectif non confirmé", "effective path unconfirmed"), audio.treatment_display(changed.card))
 
     def test_sbx_write_is_refused_when_pcm_changes_during_preparation(self):
         before = state()
-        card = audio.boards.Card(2, before.card.alsa, audio.boards.MODELS["ae7"])
+        card = audio.boards.Card(index=2, id=before.card.alsa, model=audio.boards.MODELS["ae7"])
         handle = Mock(controls={})
         for pcm in ((192000, 2), None):
             with (self.subTest(fresh_pcm=pcm),

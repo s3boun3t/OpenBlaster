@@ -32,10 +32,10 @@ def main(app_root):
     window.present()
     try:
         loop.run()
-        window.card_info.set_active(True)
-        if window.card_info.get_child().get_first_child().get_text() != "Informations":
-            raise SystemExit("The information disclosure was not translated")
-        first = window.card_info.get_next_sibling().get_child().get_first_child()
+        window.show_page("diagnostic")
+        if window.panels[0].get_first_child().get_text() != "Informations de la carte":
+            raise SystemExit("The card information heading was not translated")
+        first = window.panels[0].get_first_child().get_next_sibling()
         label = first.get_first_child().get_text()
         version = first.get_last_child().get_first_child().get_text()
         if label != "Version d’Open Blaster" or version != (app_root / "VERSION").read_text().strip():

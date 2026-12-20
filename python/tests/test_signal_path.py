@@ -6,6 +6,7 @@ import math
 import unittest
 from unittest.mock import patch
 
+from expected_text import localized
 import audio
 from overview import DRAWING_AVAILABLE, ROOT, Gdk, Gio, Gtk, Overview
 from test_gtk_resize import pump_until
@@ -25,20 +26,20 @@ class SignalPathTest(unittest.TestCase):
         card = replace(base.card, key="zxr", processing=None)
         window.show_page("playback")
         diagram = window.path_diagram
-        for selected, master, expected in (("Direct Stereo", False, "Direct demandé"),
-                                           ("Speakers", False, "DSP demandé"),
-                                           ("Speakers", True, "DSP + SBX demandé")):
+        for selected, master, expected in (("Direct Stereo", False, localized("Direct demandé", "Direct requested")),
+                                           ("Speakers", False, localized("DSP demandé", "DSP requested")),
+                                           ("Speakers", True, localized("SBX demandé", "SBX requested"))):
             with self.subTest(selected=selected, master=master):
                 settings = card.settings | {"output": audio.Setting(selected, (), True),
                                             "sbx_master": audio.Setting(master, (), True)}
                 window.render(replace(base, card=replace(card, settings=settings), simulated=True))
                 self.assertIs(window.path_diagram, diagram)
                 self.assertEqual(diagram.titles[-1].get_label(), expected)
-                self.assertIn("chemin effectif non confirmé", diagram.stages[-1].get_tooltip_text())
+                self.assertIn(localized("chemin effectif non confirmé", "effective path unconfirmed"), diagram.stages[-1].get_tooltip_text())
         window.render(replace(base, card=replace(card, processing="Direct"), simulated=True))
-        self.assertEqual(diagram.titles[-1].get_label(), "Direct sans DSP")
+        self.assertEqual(diagram.titles[-1].get_label(), "Direct")
         window.path_buttons["optical"].emit("clicked")
-        self.assertEqual(diagram.titles[-1].get_label(), "Carte et sortie")
+        self.assertEqual(diagram.titles[-1].get_label(), localized("Carte et sortie", "Card and output"))
 
     def test_capture_path_tracks_the_selected_source_and_qualified_activity(self):
         app = Gtk.Application(application_id="org.openblaster.TestCaptureSignalPath",
@@ -71,25 +72,25 @@ class SignalPathTest(unittest.TestCase):
         window.meter.levels = (-20., -math.inf)
         window.meter_changed()
         self.assertTrue(diagram.active)
-        self.assertIn("Vumètre Open Blaster", self.labels(diagram))
+        self.assertIn(localized("Vumètre Open Blaster", "Open Blaster level meter"), self.labels(diagram))
         window.meter.levels = (-math.inf, -math.inf)
         window.meter_changed()
         self.assertFalse(diagram.active)
-        self.assertEqual(window.path_status.get_label(), "Silence mesuré")
+        self.assertEqual(window.path_status.get_label(), localized("Silence mesuré", "Silence measured"))
 
-        for key, title, pcm_label in (("line", "Entrée ligne RCA", "PCM 6"),
-                                     ("optical", "Entrée optique", "PCM 3"),
+        for key, title, pcm_label in (("line", localized("Entrée ligne RCA", "RCA line input"), "PCM 6"),
+                                     ("optical", localized("Entrée optique", "Optical input"), "PCM 3"),
                                      ("what_u_hear", "What U Hear", "PCM 2 · 48 kHz")):
             window.capture_source_buttons[key].emit("clicked")
             self.assertIs(window.path_diagram, diagram)
             self.assertEqual(diagram.titles[0].get_label(), title)
             self.assertIn(pcm_label, self.labels(diagram))
             self.assertEqual(diagram.active, key == "what_u_hear")
-        self.assertIn("Application reliée", self.labels(diagram))
-        self.assertEqual(window.path_status.get_label(), "Capture active · signal non mesuré")
+        self.assertIn(localized("Application reliée", "Connected application"), self.labels(diagram))
+        self.assertEqual(window.path_status.get_label(), localized("Capture active · signal non mesuré", "Capture active · signal not measured"))
         window.render(replace(snapshot, session=replace(snapshot.session, capture_client_nodes=())))
         self.assertFalse(diagram.active)
-        self.assertIn("Aucune liaison", self.labels(diagram))
+        self.assertIn(localized("Aucune liaison", "No link"), self.labels(diagram))
 
         line = replace(mic, target=replace(mic_target, source="line", node_id=33, serial=1002))
         muted_card = replace(card, capture_formats=card.capture_formats | {"line": ((48000, 2), "S32_LE")},
@@ -98,7 +99,7 @@ class SignalPathTest(unittest.TestCase):
             snapshot.session, inputs=snapshot.session.inputs | {"line": line}, capture_client_nodes=(33,))))
         window.capture_source_buttons["line"].emit("clicked")
         self.assertFalse(diagram.active)
-        self.assertEqual(window.path_status.get_label(), "Son coupé")
+        self.assertEqual(window.path_status.get_label(), localized("Son coupé", "Muted"))
         diagram.reflow(600)
         self.assertFalse(diagram.horizontal)
         window.show_page("overview")
@@ -119,6 +120,11 @@ class SignalPathTest(unittest.TestCase):
 
         def wait_for_path(window, diagram, size, horizontal, *, animated=False):
             def ready():
+                if animated and diagram.get_height() and not diagram.track_visible():
+                    scroll = window.scroll.get_vadjustment()
+                    valid, bounds = diagram.compute_bounds(window.workspace)
+                    if valid:
+                        scroll.set_value(bounds.get_y())
                 return (diagram.get_mapped()
                         and (window.get_width(), window.get_height()) == size
                         and diagram.get_width() > 0 and diagram.get_height() > 0
@@ -159,18 +165,26 @@ class SignalPathTest(unittest.TestCase):
                 window.present()
                 settings.set_property("gtk-enable-animations", True)
                 diagram = window.path_diagram
-                wait_for_path(window, diagram, (1920, 1080), True)
-                self.assertTrue(diagram.horizontal)
+                wait_for_path(window, diagram, (1920, 1080), False)
+                self.assertFalse(diagram.horizontal)
                 bounds = diagram.get_width(), diagram.get_height()
                 nodes = diagram.nodes
                 window.render(playing)
-                wait_for_path(window, diagram, (1920, 1080), True, animated=True)
+                wait_for_path(window, diagram, (1920, 1080), False, animated=True)
                 self.assertIs(window.path_diagram, diagram)
                 self.assertEqual((diagram.get_width(), diagram.get_height()), bounds)
                 self.assertEqual(diagram.nodes, nodes)
-                first, *_, last = diagram.nodes[1]
-                self.assertAlmostEqual((first[0] + last[0]) / 2, diagram.get_width() / 2, delta=1)
-                self.assertLess(diagram.stages[-1].get_width(), diagram.stages[0].get_width())
+                first, second, third, last = diagram.nodes[1]
+                self.assertAlmostEqual(first[0], third[0], delta=1)
+                self.assertAlmostEqual(second[0], last[0], delta=1)
+                self.assertGreater(second[0] - first[0], 20)
+                self.assertLess(first[1], second[1])
+                self.assertLess(second[1], third[1])
+                self.assertLess(third[1], last[1])
+                # The pulse samples the flattened path, including the curves.
+                self.assertGreater(len(diagram.points), 4)
+                self.assertGreater(diagram.distances[-1], last[1] - first[1])
+                self.assertEqual(diagram.stages[-1].get_width(), diagram.stages[0].get_width())
                 self.assertTrue(diagram.tick_id)
                 self.assertGreater(diagram.phase, 0)
                 self.assertGreater(diagram.distances[-1], 0)
@@ -178,14 +192,14 @@ class SignalPathTest(unittest.TestCase):
                 self.assertEqual(diagram.marker_distances[-1], diagram.distances[-1])
                 self.assertIn("Plex · 192 kHz", self.labels(diagram))
                 self.assertIn("PCM 0 · 192 kHz", self.labels(diagram))
-                self.assertIn("Stéréo · S32_LE", self.labels(diagram))
+                self.assertIn(localized("Stéréo · S32_LE", "Stereo · S32_LE"), self.labels(diagram))
                 self.assertNotIn(card.name.removeprefix("Sound Blaster "), self.labels(window.footer))
 
                 window.playback_meter.target = monitor
                 window.playback_meter.levels = (-math.inf, -math.inf)
                 window.playback_meter_changed()
                 self.assertFalse(diagram.tick_id)
-                self.assertEqual(window.path_status.get_label(), "Silence mesuré")
+                self.assertEqual(window.path_status.get_label(), localized("Silence mesuré", "Silence measured"))
                 window.playback_meter.levels = (-24., -math.inf)
                 window.playback_meter_changed()
                 self.assertTrue(diagram.tick_id)
@@ -197,22 +211,22 @@ class SignalPathTest(unittest.TestCase):
                 self.assertIs(window.panels, panels)
                 del panels
                 self.assertFalse(diagram.tick_id)
-                self.assertIn("Firefox · Fréquence inconnue", self.labels(diagram))
+                self.assertIn(localized("Firefox · Fréquence inconnue", "Firefox · Unknown sample rate"), self.labels(diagram))
 
                 new_stream = replace(new_stream, sink_nodes=(25,), running=True)
                 window.render(replace(playing, session=replace(session, applications=(new_stream,))))
                 self.assertFalse(diagram.tick_id)
                 window.path_buttons["optical"].emit("clicked")
                 self.assertTrue(diagram.tick_id)
-                self.assertIn("Format PCM non relevé", self.labels(diagram))
-                self.assertEqual(window.path_status.get_label(), "Flux actif · signal non mesuré")
+                self.assertIn(localized("Format PCM non relevé", "PCM format not observed"), self.labels(diagram))
+                self.assertEqual(window.path_status.get_label(), localized("Flux actif · signal non mesuré", "Stream active · signal not measured"))
 
                 moved = replace(playing, session=replace(session, optical_node=26, optical_silent=True,
                                 applications=(replace(new_stream, sink_nodes=(26,)),)))
                 window.render(moved)
                 self.assertIs(window.path_diagram, diagram)
                 self.assertFalse(diagram.tick_id)
-                self.assertEqual(window.path_status.get_label(), "Son coupé")
+                self.assertEqual(window.path_status.get_label(), localized("Son coupé", "Muted"))
                 window.render(replace(moved, session=replace(moved.session, optical_silent=False)))
                 settings.set_property("gtk-enable-animations", False)
                 self.assertFalse(diagram.tick_id)
@@ -226,8 +240,10 @@ class SignalPathTest(unittest.TestCase):
                 self.assertFalse(diagram.settings_handler)
                 retained = [widget.weak_ref() for widget in (diagram, diagram.track, diagram.pulse)]
                 del diagram
-                gc.collect()
-                self.assertTrue(all(reference() is None for reference in retained))
+                def released():
+                    gc.collect()
+                    return all(reference() is None for reference in retained)
+                pump_until(released)
                 window.close()
 
     @staticmethod

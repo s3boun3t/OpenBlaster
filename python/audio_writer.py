@@ -15,6 +15,7 @@ from threading import Event, Lock
 from rate_preferences import RatePlan
 
 from i18n import gettext_text as tr
+from cards import ae9 as ae9_card
 LOG = logging.getLogger("open_blaster.writer")
 CURRENT = ContextVar("audio_writer", default=None)
 GENERATIONS = count(1)
@@ -29,6 +30,9 @@ class Operation(IntEnum):
     OPTICAL_GAIN = 5
     SET_DEFAULT = 6
     OPTICAL_MUTE = 7
+    AE9_ROUTE = 8
+    AE9_PROFILE = 9
+    AE9_SOURCE = 10
 
 
 class WriteRefused(OSError):
@@ -62,6 +66,8 @@ def load_transport():
     }
     if hasattr(lib, "ob_pw_check_alsa_clock"):
         signatures["check_alsa_clock"] = (integer, ptr, u64, integer, integer)
+    if hasattr(lib, "ob_pw_wait_route"):
+        signatures["wait_route"] = (integer, ptr, C.POINTER(u64), integer)
     for name, (restype, *args) in signatures.items():
         function = getattr(lib, f"ob_pw_{name}")
         function.restype = restype
@@ -84,7 +90,10 @@ class AudioWriter:
         self.closing = Event()
         self.emission = Lock()
         self.connection = None
-        self.binding = False
+        self.bound_generation = None
+        self.ae9_scope = None
+        self.ae9_card = None
+        self.ae9_sent = False
         self.endpoint = None
         self.identity = None
         self.generation = None
@@ -94,6 +103,8 @@ class AudioWriter:
         self.zxr_scout_readback = None
         self.clock_owner = None
         self.card_identity = None
+        self.ae9_output_sample = None
+        self.ae9_follow_pending = False
 
     def run(self, operation, *args, **kwargs):
         token = CURRENT.set(self)
@@ -116,6 +127,8 @@ class AudioWriter:
         self.zxr_levels.clear()
         self.zxr_scout_readback = None
         self.clock_owner = None
+        self.ae9_output_sample = None
+        self.ae9_follow_pending = False
 
     def invalidate_card(self):
         # A transaction may still have the PipeWire Core bound. Drop all old
@@ -134,6 +147,20 @@ class AudioWriter:
         # GTK requests closure without waiting on a possible ALSA ioctl.
         self.closing.set()
 
+    def require_writable_card(self, scope=None):
+        if scope:
+            if (self.card_identity and self.card_identity[0] == "ae9"
+                    and self.card_identity[-2] in ("1102:0010", "1102:0012")
+                    and self.card_identity[-1] == "1102:0071"
+                    and scope in ("master", "stream", "output", *ae9_card.ACM_SWITCHES, *ae9_card.FORMAT_CHOICES, *ae9_card.CAPTURE_WRITES,
+                                  *ae9_card.DSP_CONTROLS, *ae9_card.SETUP_CONTROLS,
+                                  "source", "capture_node", "capture_route", "capture_stream", "clock")):
+                return
+            raise WriteRefused(tr("Audio connection renewed. Request canceled."))
+        # The transport also runs on isolated, cardless PipeWire fixtures.
+        if self.card_identity is not None and self.card_identity[0] not in ("ae7", "zxr"):
+            raise WriteRefused(tr("AE-9 observations · hardware controls are read-only."))
+
     def engage(self, send, *args, connection=None):
         # The protected region is the actual local emission, never Popen or
         # a PipeWire roundtrip. A started ioctl or marshalled request drains.
@@ -147,8 +174,31 @@ class AudioWriter:
                     same_core = False
                 if not same_core:
                     raise WriteRefused(tr("Audio connection renewed. Request canceled."))
+            if self.ae9_scope:
+                self.require_writable_card(self.ae9_scope)
+                if self.ae9_scope == "output":
+                    permitted = (send == self.lib.ob_pw_enqueue_route
+                                 and args[2] in (Operation.AE9_ROUTE, Operation.AE9_PROFILE))
+                elif self.ae9_scope == "source":
+                    permitted = send == self.lib.ob_pw_enqueue_optical and args[2] == Operation.AE9_SOURCE
+                elif self.ae9_scope == "clock":
+                    permitted = send == self.lib.ob_pw_enqueue_clock
+                elif self.ae9_scope in (*ae9_card.ACM_SWITCHES, *ae9_card.FORMAT_CHOICES, *ae9_card.CAPTURE_WRITES,
+                                       *ae9_card.DSP_CONTROLS, *ae9_card.SETUP_CONTROLS):
+                    permitted = send == self.commit_ae9_acm
+                else:
+                    permitted = send == self.lib.ob_pw_enqueue_mixer
+                if (self.ae9_sent or self.card_identity != self.ae9_card
+                        or connection is None or not permitted):
+                    raise WriteRefused(tr("Command refused: PipeWire route, profile or permissions changed."))
+            else:
+                self.require_writable_card()
+            if self.bound_generation is not None and self.bound_generation != self.generation:
+                raise WriteRefused(tr("Audio connection renewed. Request canceled."))
             if self.closing.is_set():
                 raise WriteRefused("Consigne interrompue : fermeture en cours.")
+            if self.ae9_scope:
+                self.ae9_sent = True
             return send(*args)
 
     def begin_observation(self, environment):
@@ -159,7 +209,7 @@ class AudioWriter:
         endpoint = Path(directory) / remote if directory and Path(remote).name == remote else None
         if endpoint == self.endpoint and self.matches(self.generation):
             return self.generation
-        if self.binding:
+        if self.bound_generation is not None:
             return None
         self.close()
         if endpoint is None:
@@ -193,11 +243,13 @@ class AudioWriter:
             return False
 
     @contextmanager
-    def bound(self, generation, node_id, node_serial, device_id=0, device_serial=0):
-        if not self.matches(generation):
+    def bound(self, generation, node_id, node_serial, device_id=0, device_serial=0, *, ae9_scope=None):
+        self.require_writable_card(ae9_scope)
+        if self.bound_generation is not None or self.closing.is_set() or not self.matches(generation):
             raise WriteRefused(tr("Audio connection renewed. Request canceled."))
         connection = self.connection
-        self.binding = True
+        self.bound_generation = generation
+        self.ae9_scope, self.ae9_card, self.ae9_sent = ae9_scope, self.card_identity, False
         try:
             status = self.lib.ob_pw_bind(connection, node_id, node_serial, device_id, device_serial)
             if status < 0:
@@ -205,13 +257,26 @@ class AudioWriter:
             yield connection
         finally:
             self.lib.ob_pw_unbind(connection)
-            self.binding = False
+            self.bound_generation = None
+            self.ae9_scope, self.ae9_card, self.ae9_sent = None, None, False
 
     def watch_route(self, connection, operation):
+        if ((operation in (Operation.AE9_ROUTE, Operation.AE9_PROFILE)) != (self.ae9_scope == "output")
+                or (operation == Operation.AE9_SOURCE) != (self.ae9_scope == "source")
+                or self.ae9_scope not in (None, "output", "source")):
+            raise WriteRefused(tr("Control unavailable for this output."))
         revision = C.c_uint64()
         if self.lib.ob_pw_watch_route(connection, operation, C.byref(revision)) < 0:
             raise WriteRefused("Surveillance de la route ou du profil PipeWire indisponible.")
         return revision.value
+
+    def wait_route_event(self, connection, revision):
+        """Bound each wait so closure and late ALSA reads are serviced promptly."""
+        cursor = C.c_uint64(revision)
+        wait = getattr(self.lib, "ob_pw_wait_route", None)
+        if wait is None or wait(connection, C.byref(cursor), 150) < 0:
+            raise WriteRefused(tr("The output changed during the switch."))
+        return cursor.value
 
     def enqueue(self, connection, revision, operation, index, device=0, left=0., right=0.):
         self.lib.ob_pw_lock(connection)
@@ -219,7 +284,7 @@ class AudioWriter:
             status = self.lib.ob_pw_prepare_mixer(connection)
             if status >= 0:
                 send = self.lib.ob_pw_enqueue_route
-                if operation in (Operation.SET_DEFAULT, Operation.OPTICAL_GAIN, Operation.OPTICAL_MUTE):
+                if operation in (Operation.AE9_SOURCE, Operation.SET_DEFAULT, Operation.OPTICAL_GAIN, Operation.OPTICAL_MUTE):
                     send = self.lib.ob_pw_enqueue_optical
                     index, device = index.encode(), device.encode()
                 status = self.engage(send, connection, revision, operation, index, device,
@@ -251,9 +316,29 @@ class AudioWriter:
                 version, plan = expected_clock
                 if check is None or check(connection, version, plan.rate, plan.quantum) < 0:
                     raise WriteRefused(tr("Clock unconfirmed before the ALSA switch."))
+            if generation != self.generation:
+                raise WriteRefused(tr("Audio connection renewed. Request canceled."))
             return self.engage(send, *args, connection=connection)
         finally:
             self.lib.ob_pw_unlock(connection)
+
+    def commit_ae9_acm(self, handle, reader, control, card, previous, ctl, element, dsp_guard=None):
+        # Called under the PipeWire and emission locks. Kit rechecks the
+        # prepared descriptor and open ALSA card immediately before the ioctl.
+        def admit():
+            if (self.closing.is_set() or self.generation != self.bound_generation
+                    or self.card_identity != self.ae9_card
+                    or (card.key, card.id, card.index) != self.ae9_card[:3]
+                    or not ae9_card.scalar_descriptor(self.ae9_scope, control)):
+                raise WriteRefused(tr("ALSA write refused."))
+
+            if (self.ae9_scope in (*ae9_card.DSP_CONTROLS, *ae9_card.SETUP_CONTROLS, *ae9_card.VOICE_CHOICES, "monitor")
+                    and (not dsp_guard or not dsp_guard(reader))):
+                raise WriteRefused(tr("Request canceled: the route, profile or setting changed."))
+
+        if reader.get(control.name) != previous:
+            raise WriteRefused(tr("The level, mute state, or target changed in the meantime."))
+        return handle.write_prepared(ctl, element, card=(card.index, card.id), admit=admit)
 
     def read_clock(self, target):
         if self.closing.is_set() or not self.matches(target.generation):
@@ -265,9 +350,12 @@ class AudioWriter:
         return revision.value, RatePlan(rate.value, quantum.value)
 
     def write_clock(self, target, expected, key, value, *, validate):
+        if target.model not in ("ae7", "zxr", "ae9") or (target.model == "ae9" and not expected):
+            raise WriteRefused(tr("AE-9 observations · hardware controls are read-only."))
         route = target.route
         with self.bound(target.generation, route.node_id, route.serial,
-                        route.device_id, route.device_serial) as connection:
+                        route.device_id, route.device_serial,
+                        ae9_scope="clock" if target.model == "ae9" else None) as connection:
             revision = C.c_uint64()
             if self.lib.ob_pw_watch_clock_route(connection, C.byref(revision)) < 0:
                 raise WriteRefused("Surveillance du profil PipeWire indisponible.")
@@ -294,12 +382,22 @@ class AudioWriter:
         return observed
 
     def watch_mixer(self, connection, *, on_route, watch_links):
+        expected = {"stream": (False, True), "capture_stream": (False, 2),
+                    "capture_node": (False, False)}.get(self.ae9_scope, (True, False))
+        if self.ae9_scope and (self.ae9_scope in ("source", "output", "clock")
+                               or (on_route, watch_links) != expected):
+            raise WriteRefused(tr("PipeWire setting monitoring unavailable."))
         revision = C.c_uint64()
         if self.lib.ob_pw_watch_mixer(connection, on_route, watch_links, C.byref(revision)) < 0:
             raise WriteRefused(tr("PipeWire setting monitoring unavailable."))
         return revision.value
 
     def enqueue_mixer(self, connection, revision, index, device, *, gains, muted):
+        if self.ae9_scope and (not (type(muted) is bool if gains is None else muted is None)
+                               or self.ae9_scope in ("stream", "capture_stream") and (index, device) != (0, 0)
+                               or gains is not None and not (
+                                   0 < len(gains) <= 64 and all(0 <= gain <= 1 for gain in gains))):
+            raise WriteRefused(tr("Setting unavailable on this mixer strip."))
         channels = (C.c_float * len(gains))(*gains) if gains is not None else None
         self.lib.ob_pw_lock(connection)
         try:

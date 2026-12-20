@@ -17,9 +17,9 @@ import time
 
 from . import boards
 from .boards import (  # noqa: F401
-    AE7_ENABLE, AE7_PARK_FILES, AE7_STATUS, AE7_WAITING, CARD_MODEL, Card, Model, MODELS,
-    ae7_waiting, card_id, card_models, current, detect_cards, find_card, find_cards, identify,
-    our_card_numbers, refresh,
+    AE, AE7_ENABLE, AE7_PARK_FILES, AE7_STATUS, AE7_WAITING, CA0132, CA0132_MODELS, CARD_MODEL,
+    DRIVERS, Card, Model, MODELS, ae7_waiting, ca0132_identify, card_id, card_models, current,
+    detect_cards, find_card, find_cards, identify, our_card_numbers, refresh,
 )
 
 
@@ -66,12 +66,64 @@ def _true(v):
     return v is True or str(v).lower() in ("true", "1")
 
 
+# The PCM devices a ca0132 codec has (HD-audio numbering: 0 analog, 1 digital,
+# 2 What U Hear, 4 the ZxR DBPro's analog in). An HDMI codec on the same card
+# (an Intel PCH with a Recon3Di) has 3, 7, 8, 9 and up: never the card's.
+CA0132_PCMS = (0, 1, 2, 4)
+
+
+def _int(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _pcm_device(props):
+    """A node's PCM device number, or None (a device object, or not said)."""
+    for k in ("alsa.device", "api.alsa.pcm.device"):
+        if _int(props.get(k)) is not None:
+            return _int(props.get(k))
+    m = re.match(r"^[a-z0-9_]+:[^,]*,(\d+)", str(props.get("api.alsa.path", "")), re.I)
+    return int(m.group(1)) if m else None
+
+
+def _is_ca0132_node(props, card):
+    """A node (or device) of `card`, a card on the kernel's ca0132 driver:
+    on snd_hda_intel (or not said), of that card (alsa.id, or its number),
+    and one of the codec's own PCMs, never an HDMI one on the same card."""
+    drv = str(props.get("alsa.driver_name", "")).replace("-", "_")
+    if drv and drv != boards.HDA_INTEL:
+        return False
+    path = str(props.get("api.alsa.path", ""))
+    alsa_id = str(props.get("alsa.id", ""))
+    if alsa_id:
+        mine = alsa_id.upper() == card.id.upper()
+    elif path.upper().startswith(f"HW:{card.id.upper()}"):
+        mine = path.upper()[3 + len(card.id):][:1] in ("", ",")
+    else:
+        nums = {str(props.get(k)) for k in ("alsa.card", "api.alsa.card", "api.alsa.pcm.card")
+                if props.get(k) is not None}
+        m = re.match(r"^[a-z0-9_]+:(\d+)\b", path, re.I)
+        if m:
+            nums.add(m.group(1))
+        mine = bool(drv) and str(card.index) in nums and len(nums) == 1
+    if not mine or path.lower().startswith("hdmi:"):
+        return False
+    dev = _pcm_device(props)
+    return dev is None or dev in CA0132_PCMS
+
+
 def is_our_card(props, card=None):
     """A PipeWire node (or device) of one of our cards (or of `card`, a Card),
     from its props. A node from another driver never counts, even one named
-    after the board (an AE-7 on the in-tree snd_hda_intel)."""
+    after the board (an AE-7 on the in-tree snd_hda_intel), unless `card` is
+    a card on that driver (card.driver == "ca0132", kit 0.7.1): then that
+    card's own nodes count, and no other card's or HDMI codec's."""
     if is_app_node(props) or _true(props.get("node.virtual")):
         return False   # virtual nodes (echo-cancel, filter-chain, loopback) only borrow the name
+    if card is not None and getattr(card, "driver", boards.AE) == boards.CA0132:
+        return _is_ca0132_node(props, card)
     drv = str(props.get("alsa.driver_name", "")).replace("-", "_")
     if drv and drv != DRIVER:
         return False
@@ -144,7 +196,7 @@ def output_kind(props):
 # --- the driver ------------------------------------------------------------------
 def _read(path):
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
+        with open(path, errors="replace") as f:   # a USB card's name can be cut mid-character
             return f.read().strip()
     except OSError:
         return None
@@ -166,12 +218,17 @@ def module_srcversion():
 def version_tuple(version):
     match = re.fullmatch(r"v?([0-9]+(?:\.[0-9]+)+)(?:[-+~][0-9A-Za-z][0-9A-Za-z.+~_-]*)?",
                          version.strip(), re.IGNORECASE) if isinstance(version, str) else None
-    return tuple(map(int, match[1].split("."))) if match else ()
+    if not match or len(match[1]) > 64:
+        return ()
+    return tuple(map(int, match[1].split(".")))
 
 
-def driver_at_least(*want, version=None):
+_LOADED = object()
+
+
+def driver_at_least(*want, version=_LOADED):
     """True if the driver (or `version`) is `want` (e.g. 0, 7, 0) or newer."""
-    have = version_tuple(module_version() if version is None else version)
+    have = version_tuple(module_version() if version is _LOADED else version)
     return bool(have) and have >= want
 
 
@@ -195,6 +252,14 @@ def pcm_open_at(pcm="pcm0p", card_id=None):
     pcm1c optical in, pcm2c What U Hear. None when it's closed. `card_id`:
     the detected card by default."""
     return parse_hw_params(_read(boards.proc_path(card_id or boards.card_id(), pcm, "sub0", "hw_params")))
+
+
+def card_present(card_id=None):
+    """Is the card there (/proc/asound/<id>, which goes with the driver)?
+    Opens nothing on the card, so it never holds up an unload: poll it
+    after a CardLost, then make a new Mixer. `card_id`: the detected card
+    by default."""
+    return os.path.isdir(boards.proc_path(card_id or boards.card_id()))
 
 
 # --- ae9-reload's notice (driver 0.12.13+) ---------------------------------------

@@ -5,7 +5,8 @@ from dataclasses import replace
 import rate_preferences as rates
 from i18n import gettext_text as tr
 from audio_types import CardState, Session, volume_percent
-from sbae9kit import boards, mixer
+import kit_boards as boards
+from sbae9kit import mixer
 from . import common
 
 # Control names and wpctl volume convention from SbAe9-SBC 0.25.0.

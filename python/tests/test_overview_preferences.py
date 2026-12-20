@@ -12,6 +12,7 @@ from unittest.mock import patch
 from overview import Gdk, Gio, GLib, Gtk, Overview, stat
 from appearance import scheme_for
 import audio
+import i18n
 import rate_preferences as rates
 import sbx_profiles
 from test_widget_lifetime import descendants, settle
@@ -37,6 +38,7 @@ class SchemeTest(unittest.TestCase):
 @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
 class OverviewPreferencesTest(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(i18n.configure)
         self.enterContext(patch.dict(os.environ, {"LANGUAGE": "fr"}))
         directory = Path(self.enterContext(TemporaryDirectory()))
         self.path = directory / "open-blaster" / "preferences.json"
@@ -50,6 +52,40 @@ class OverviewPreferencesTest(unittest.TestCase):
         settings = Gtk.Settings.get_default()
         animations = settings.get_property("gtk-enable-animations")
         self.addCleanup(settings.set_property, "gtk-enable-animations", animations)
+
+    def test_explicit_capture_selection_is_restored_per_card_without_audio_write(self):
+        from test_ae9_capture import sample
+        from recording_meter import RecordingMeter
+        self.enterContext(patch.object(RecordingMeter, "start"))
+        writer = self.enterContext(patch.object(audio, "change_capture"))
+        snap = sample()
+        other = replace(snap, card=replace(snap.card, pci="0000:08:00.0", alsa="AE9-2"))
+        window = Overview(self.app, False, (960, 1040))
+        self.addCleanup(window.close)
+        window.render(snap)
+        self.assertEqual(window.capture_key, "line")
+        window.show_page("recording")
+        window.select_capture(None, "optical")
+        window.render(other)
+        self.assertEqual(window.capture_key, "line")
+        window.select_capture(None, "mic")
+        window.close()
+
+        reopened = Overview(self.app, False, (960, 1040))
+        self.addCleanup(reopened.close)
+        reopened.render(snap)
+        self.assertEqual(reopened.capture_key, "optical")
+        self.assertEqual(reopened.snapshot.session.default_capture, "line")
+        reopened.render(other)
+        self.assertEqual(reopened.capture_key, "mic")
+        missing = replace(snap, card=replace(snap.card, capture_formats={
+            k: v for k, v in snap.card.capture_formats.items() if k != "optical"}),
+            session=replace(snap.session, inputs={
+                k: v for k, v in snap.session.inputs.items() if k != "optical"}))
+        reopened.render(missing)
+        self.assertEqual(reopened.capture_key, "line")
+        self.assertIsNone(reopened.listen_cancel)
+        writer.assert_not_called()
 
     def test_select_and_remove_sbx_profiles_with_equal_values_after_relaunch(self):
         self.path.write_text(json.dumps({"language": "fr", "future": 42}))

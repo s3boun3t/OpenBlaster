@@ -13,9 +13,10 @@ import shlex
 import stat
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import NamedTemporaryFile
 
-from runtime import APP_ID, DESKTOP, ICON, build_runtime, desktop_entry, icon_bytes, runtime_dependencies
+from meson_stage import APP, distribution_files
+from runtime import APP_ID, DESKTOP, ICON, runtime_dependencies
 
 
 MANIFEST = ".installed-files.json"
@@ -122,17 +123,20 @@ def previous_files(paths, owned, pending):
     return found
 
 
-def planned_files(directory_path, launcher, app):
-    files = {f"app/{path.relative_to(directory_path).as_posix()}": contents(path)
-             for path in directory_path.rglob("*") if path.is_file()}
+def planned_files(payload, launcher, app):
+    files = {f"app/{path.relative_to(APP)}": entry
+             for path, entry in payload.items() if path.is_relative_to(APP)}
     script = f'#!/bin/sh\nexec {shlex.quote(str(app / "open-blaster"))} "$@"\n'
     files["launcher"] = script.encode(), 0o755
-    files["desktop"] = desktop_entry(f'"{launcher}"'), 0o644
-    files["icon"] = icon_bytes(), 0o644
+    desktop, mode = payload[Path("usr/share") / DESKTOP]
+    if desktop.count(b"Exec=open-blaster\n") != 1:
+        raise ValueError("Unexpected desktop launcher")
+    files["desktop"] = desktop.replace(b"Exec=open-blaster\n", f'Exec="{launcher}"\n'.encode()), mode
+    files["icon"] = payload[Path("usr/share") / ICON]
     return files
 
 
-def operate(action, data, launcher):
+def operate(action, data, launcher, build=None):
     app = data / "open-blaster"
     directory(app)
     manifest = app / MANIFEST
@@ -145,10 +149,7 @@ def operate(action, data, launcher):
         old_manifest, owned = read_installation(manifest, data, launcher)
         if action == "install":
             runtime_dependencies()
-            with TemporaryDirectory(prefix="open-blaster-build-") as temp:
-                stage = Path(temp)
-                build_runtime(stage)
-                pending = planned_files(stage, launcher, app)
+            pending = planned_files(distribution_files(build), launcher, app)
         else:
             pending = {}
         paths = destinations(data, launcher, owned.keys() | pending.keys())
@@ -186,7 +187,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "uninstall"))
     parser.add_argument("--prefix", help="use bin and share under an absolute prefix")
+    parser.add_argument("--build-dir", type=Path, help="reuse a verified Meson release build for installation")
     args = parser.parse_args()
+    if args.action == "uninstall" and args.build_dir is not None:
+        parser.error("--build-dir is for installation only")
     try:
         if args.prefix:
             prefix = absolute(args.prefix)
@@ -195,7 +199,7 @@ def main():
             home = absolute(Path.home())
             data = absolute(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
             launcher = home / ".local/bin/open-blaster"
-        operate(args.action, data, launcher)
+        operate(args.action, data, launcher, args.build_dir)
     except subprocess.CalledProcessError as error:
         parser.exit(1, f"Dependency check or build failed (exit {error.returncode}).\n")
     except (OSError, ValueError) as error:

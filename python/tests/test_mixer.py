@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, Mock, patch
 import unittest
 
+from expected_text import localized
 import audio
 from audio_writer import AudioWriter, WriteRefused
 from overview import Gdk, Gio, GLib, Gtk, Overview, application_image, installed_application_icon
@@ -123,7 +124,7 @@ class MixerTest(unittest.TestCase):
         with patch.object(audio, "observe", return_value=fresh):
             after, message = audio.change_application(old, application="mute", value=True)
         self.assertIs(after, fresh)
-        self.assertIn("flux", message)
+        self.assertIn(localized("flux", "stream"), message)
 
     def setUp(self):
         self.writer = AudioWriter()
@@ -157,7 +158,7 @@ class MixerTest(unittest.TestCase):
         target = start.session.applications[0].target
         _, error = self.measure([start, start, start], audio.change_application, target,
                                 application="mute", value=True)
-        self.assertIn("relus", error)
+        self.assertIn(localized("relus", "observed"), error)
         self.assertEqual(self.writer.enqueue_mixer.call_args.kwargs, {"gains": None, "muted": True})
 
     def test_recycled_stream_and_external_change_refuse_writes(self):
@@ -165,12 +166,14 @@ class MixerTest(unittest.TestCase):
         target = start.session.applications[0].target
         decoy = change_stream(start, 0, target=replace(target, serial=210))
         external = change_stream(start, 0, muted=True)
-        for changed in (decoy, external):
+        notification = change_stream(start, 0, media_role="Notification")
+        recycled_as_event = change_stream(decoy, 0, media_role="event")
+        for changed in (decoy, external, notification, recycled_as_event):
             with self.subTest(changed=changed.session.applications[0]):
                 after, error = self.measure([start, changed], audio.change_application, target,
                                             application="volume", value=60)
                 self.assertIs(after, changed)
-                self.assertIn("changé", error)
+                self.assertIn(localized("changé", "changed"), error)
         self.writer.enqueue_mixer.assert_not_called()
 
     def test_target_loss_after_send_has_unknown_result(self):
@@ -180,7 +183,7 @@ class MixerTest(unittest.TestCase):
         after, error = self.measure([start, start, lost], audio.change_application, target,
                                     application="mute", value=True)
         self.assertIs(after, lost)
-        self.assertIn("inconnu", error)
+        self.assertIn(localized("inconnu", "unknown"), error)
 
     def test_capture_volume_uses_microphone_route_and_mix_capture_node(self):
         start = mixer_snapshot()
@@ -204,7 +207,7 @@ class MixerTest(unittest.TestCase):
         start = mixer_snapshot()
         mic = start.capture_source("mic")
         for after, message in ((replace(mic, muted=False), None), (
-                replace(mic, target=replace(mic.target, binding=replace(mic.target.binding, profile=2))), "inconnu")):
+                replace(mic, target=replace(mic.target, binding=replace(mic.target.binding, profile=2))), localized("inconnu", "unknown"))):
             snapshot = replace(start, session=replace(start.session, inputs=dict(start.session.inputs, mic=after)))
             _, error = self.measure([start, start, snapshot], audio.change_capture, mic.target,
                                     key="mute", value=False)
@@ -326,10 +329,10 @@ class MixerGtkTest(unittest.TestCase):
         self.assertIs(widget("flux-volume-300"), disabled)
         self.assertEqual([control.get_value() for control in controls], [75, 60, 50, 70, 50, 50])
         self.assertEqual(disabled.get_value(), 60)
-        self.assertIn("Rétablir", widget("flux-mute-300").get_tooltip_text())
+        self.assertIn(localized("Rétablir", "Unmute"), widget("flux-mute-300").get_tooltip_text())
         window.show_page("overview")
         self.assertEqual(widget("flux-volume-140").get_value(), 70)
         window.show_page("recording")
         self.assertEqual(widget("capture-mic-volume").get_value(), 60)
-        self.assertIn("Couper", widget("capture-mic-mute").get_tooltip_text())
+        self.assertIn(localized("Couper", "Mute"), widget("capture-mic-mute").get_tooltip_text())
         window.queue_request.assert_not_called()

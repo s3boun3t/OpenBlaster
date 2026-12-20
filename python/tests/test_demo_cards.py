@@ -59,6 +59,24 @@ class DemoCardTest(unittest.TestCase):
         self.assertTrue(option.get_sensitive())
         option.emit("clicked")
 
+    def test_missing_card_keeps_overview_and_disarms_hardware(self):
+        window = Overview(self.app, True, (1460, 900))
+        self.addCleanup(window.close)
+        window.present()
+        settle()
+        window.show_page("overview")
+        window.render(audio.Snapshot(None, "Unsupported card", simulated=True), force=True)
+        settle()
+        self.assertTrue(window.panels)
+        self.assertTrue(all(panel.get_mapped() for panel in window.panels))
+        self.assertIsNone(window.ready_target)
+        self.assertFalse(window.scale.is_sensitive())
+        self.assertFalse(window.mute.is_sensitive())
+        self.assertTrue(window.nav_buttons["help"].is_sensitive())
+        unavailable = window.capture_display(window.snapshot)[4]
+        labels = [w.get_label() for w in descendants(window.panels[2]) if isinstance(w, Gtk.Label)]
+        self.assertEqual(labels.count(unavailable), 1)
+
     def test_selects_all_cards_in_settings_and_updates_every_page_without_io(self):
         labels = {"ae9": "Sound Blaster AE-9", "ae7": "Sound Blaster AE-7", "zxr": "Sound Blaster ZxR"}
         for language, theme, title in (("fr", "dark", "Carte simulée"), ("en", "light", "Simulated card")):
@@ -183,10 +201,13 @@ class DemoCardTest(unittest.TestCase):
                                         for widget in descendants(window.connector_art)
                                         if widget.has_css_class("connector-figure")]
                         self.assertTrue(any(expected[0] in text for text in descriptions))
-                        if rca is True:
-                            self.assertTrue(any(expected[1] in text for text in labels))
-                        if snapshot is headset:
-                            self.assertTrue(any(expected[2] in text for text in labels))
+                        self.assertFalse(any("PCM 0" in text for text in labels))
+                        if rca is True or snapshot is headset:
+                            window.show_page("diagnostic")
+                            detail = expected[1] if rca else expected[2]
+                            self.assertTrue(any(detail in widget.get_label() for widget in descendants(window.panels[1])
+                                                if isinstance(widget, Gtk.Label)))
+                            window.show_page("overview")
                         if spdif:
                             self.assertIn("PCM 4 · 48 kHz · S32_LE",
                                           [w.get_label() for w in descendants(window.grid)
@@ -234,7 +255,7 @@ class DemoCardTest(unittest.TestCase):
                         self.assertLess(presence.args[2], usage.args[2])
 
     @unittest.skipUnless(os.environ.get("OPENBLASTER_TEST_XVFB") == "1", "Affichage X11 privé requis")
-    def test_ae9_acm_stacks_in_a_narrow_window_without_rebuilding_the_figure(self):
+    def test_ae9_pci_and_acm_remain_side_by_side_without_rebuilding_the_figure(self):
         from test_gtk_resize import pump_until, x11_resizer
 
         window = Overview(self.app, True, (1920, 1080))
@@ -248,7 +269,7 @@ class DemoCardTest(unittest.TestCase):
             description = acm.get_tooltip_text()
             self.assertTrue(description)
             resize(1000, 780)
-            pump_until(lambda: grid.get_child_at(0, 1) is acm)
+            pump_until(lambda: grid.get_child_at(1, 0) is acm)
             self.assertIs(window.get_focus(), acm)
             self.assertEqual(acm.get_tooltip_text(), description)
             resize(3440, 1440)

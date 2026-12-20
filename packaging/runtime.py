@@ -7,6 +7,9 @@ import subprocess
 import sys
 
 
+if sys.version_info < (3, 14):
+    raise SystemExit("Open Blaster requires system Python 3.14 or newer.")
+
 ROOT = Path(__file__).resolve().parents[1]
 APP_ID = "org.openblaster.OpenBlaster"
 DEBIAN_VERSION = (ROOT / "VERSION").read_text(encoding="ascii").strip().replace("-", "~", 1)
@@ -26,7 +29,7 @@ def build_dependencies():
 
 
 def runtime_dependencies():
-    missing = [command for command in ("pw-dump", "pw-record", "wpctl") if not shutil.which(command)]
+    missing = [command for command in ("pw-dump", "pw-config", "pw-record", "wpctl") if not shutil.which(command)]
     if missing:
         raise ValueError(f"Missing PipeWire/WirePlumber tools: {', '.join(missing)}")
     subprocess.run([sys.executable, "-B", "-c", """

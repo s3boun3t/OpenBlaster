@@ -79,15 +79,15 @@ class ApplicationVersionTest(unittest.TestCase):
                 try:
                     window.present()
                     settle()
-                    window.card_info.set_active(True)
+                    window.show_page("diagnostic")
                     for theme, scheme in (("light", Scheme.LIGHT), ("dark", Scheme.DARK)):
                         with self.subTest(theme=theme):
                             window.appearance.apply(window, theme)
                             settle()
                             self.assertEqual(window.appearance.provider.props.prefers_color_scheme, scheme)
-                            info = window.card_info.get_next_sibling().get_child()
+                            info = window.panels[0]
                             fields = {}
-                            row = info.get_first_child()
+                            row = info.get_first_child().get_next_sibling()
                             while row:
                                 title, reading = row.get_first_child(), row.get_last_child()
                                 if isinstance(title, Gtk.Label) and isinstance(reading, Gtk.Box):

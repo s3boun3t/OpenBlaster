@@ -822,10 +822,6 @@ msgstr "Réglage refusé : trop de commandes en attente."
 msgid "Request ignored: a command is in progress."
 msgstr "Consigne ignorée : une commande est en cours."
 
-#: python/overview.py:1799
-msgid "PCI Express card · ACM module"
-msgstr "Carte PCI Express · module ACM"
-
 #: python/overview.py:1800
 msgid "Connected"
 msgstr "Connectée"
@@ -1310,11 +1306,6 @@ msgstr "Polarité inversée"
 #: python/overview.py:3246
 msgid "ACM 6.35 mm jack"
 msgstr "Jack ACM 6,35 mm"
-
-#: python/overview.py:3250
-msgid "Configuration for the analog output selected in the control bar."
-msgstr ""
-"Configuration de la sortie analogique choisie dans la barre de commandes."
 
 #: python/overview.py:3262
 msgid "ACM · 3.5 / 6.35 mm"
@@ -2091,10 +2082,6 @@ msgstr "Prise non branchée"
 msgid "Jack connection not observed"
 msgstr "Branchement non relevé"
 
-#: python/overview.py:4551
-msgid "Hardware voice processing"
-msgstr "Traitement vocal matériel"
-
 #: python/overview.py:4564
 msgid "Master enabled · no effects requested"
 msgstr "Maître activé · aucun effet demandé"
@@ -2308,10 +2295,6 @@ msgstr "Une amplification positive réduit la marge."
 #: python/overview.py:5174
 msgid "Graphic equalizer"
 msgstr "Égalisation graphique"
-
-#: python/overview.py:5179
-msgid "10 bands · 31 Hz to 16 kHz · gain from −12 to +12 dB"
-msgstr "10 bandes · 31 Hz à 16 kHz · gain de −12 à +12 dB"
 
 #: python/overview.py:5202
 msgid "Local profile"
@@ -2610,10 +2593,6 @@ msgstr "Les contrôles du profil ne sont pas tous lisibles."
 msgid "Could not save the profile."
 msgstr "Enregistrement du profil impossible."
 
-#: python/overview.py:5605
-msgid "Toggle Scout Mode from any tab."
-msgstr "Activer ou désactiver Scout Mode depuis n’importe quel onglet."
-
 #: python/overview.py:5606
 msgid "Enable shortcut"
 msgstr "Activer le raccourci"
@@ -2688,10 +2667,6 @@ msgstr "Scout pilote temporairement l’égaliseur et Smart Volume."
 msgid ""
 "Controls are waiting for confirmation of the output and processing mode."
 msgstr "Les commandes attendent la confirmation de la sortie et du traitement."
-
-#: python/overview.py:5710
-msgid "Highlights certain sounds in games."
-msgstr "Met en avant certains sons en jeu."
 
 #: python/overview.py:5711
 msgid "Scout Mode unavailable"
@@ -2787,10 +2762,6 @@ msgstr "Ouvrir l’onglet associé"
 #: python/overview.py:5838
 msgid "Tab unavailable"
 msgstr "Onglet indisponible"
-
-#: python/overview.py:5850
-msgid "Help is available offline, even without a card."
-msgstr "Guide disponible hors connexion, y compris sans carte."
 
 #: python/overview.py:5864
 #, python-brace-format
@@ -4826,3 +4797,348 @@ msgstr "Capture sur PCM 0 · micro ACM · prise non confirmée"
 #: python/overview.py
 msgid "Default output"
 msgstr "Sortie par défaut"
+
+#: python/audio.py
+msgid "Source suspended"
+msgstr "Source suspendue"
+
+#: python/audio.py
+msgid "No external client"
+msgstr "Aucun client externe"
+
+#: python/audio.py
+msgid "Mono source"
+msgstr "Source mono"
+
+#: python/audio.py
+msgid "Stereo link unconfirmed"
+msgstr "Liaison stéréo non confirmée"
+
+#: python/audio.py
+msgid "Stereo PCM unconfirmed"
+msgstr "PCM stéréo non confirmé"
+
+msgid "The device or profile changed during the switch."
+msgstr "Le périphérique ou le profil a changé pendant la bascule."
+
+msgid "The readable value differs from the requested value."
+msgstr "La valeur relue diffère de la valeur demandée."
+
+msgid "The session default changed during the switch."
+msgstr "Le périphérique par défaut de la session a changé pendant la bascule."
+
+msgid "ACP port"
+msgstr "Port ACP"
+
+msgid "ACP port and ALSA request differ"
+msgstr "Le port ACP et la consigne ALSA diffèrent"
+
+msgid "ACP and ALSA levels differ"
+msgstr "Les niveaux ACP et ALSA diffèrent"
+
+msgid "Port available in the active ACP profile"
+msgstr "Port disponible dans le profil ACP actif"
+
+msgid "Port unavailable in the active ACP profile"
+msgstr "Port indisponible dans le profil ACP actif"
+
+msgid "Stream mapped to this port"
+msgstr "Flux associé à cette prise"
+
+msgid "Capture on PCM 0 · ACM microphone · shared input"
+msgstr "Capture sur PCM 0 · microphone ACM · entrée partagée"
+
+msgid "ACM settings"
+msgstr "Réglages ACM"
+
+msgid "Headphone virtualization on RCA"
+msgstr "Virtualisation casque vers les RCA"
+
+msgid "No subwoofer in this layout. Redirection reduces bass."
+msgstr "Configuration sans caisson. La redirection réduit les graves."
+
+msgid "Subwoofer boost"
+msgstr "Renforcement du caisson"
+
+msgid "Local headphone PEQ"
+msgstr "Égaliseur paramétrique local du casque"
+
+msgid "Curve name"
+msgstr "Nom de la courbe"
+
+msgid "Check the APO filters."
+msgstr "Vérifiez les filtres APO."
+
+msgid "Load the saved curve first."
+msgstr "Chargez d’abord la courbe enregistrée."
+
+msgid "Local curves"
+msgstr "Courbes locales"
+
+msgid "Load curve"
+msgstr "Charger"
+
+msgid "Save curve"
+msgstr "Enregistrer"
+
+msgid "Delete curve"
+msgstr "Supprimer"
+
+msgid "Continue"
+msgstr "Continuer"
+
+msgid "FIR requested, DSP loading unconfirmed."
+msgstr "FIR demandé, chargement DSP non confirmé."
+
+msgid "Lower the headphone volume first. The headphone mix will play through the RCA speakers at headphone volume and mute the headphone jack."
+msgstr "Baissez d’abord le volume du casque. Le son passera sur les enceintes RCA au volume du casque et la prise casque sera coupée."
+
+msgid "Check the connections and lower the volume before testing {channels}."
+msgstr "Vérifiez les branchements et baissez le volume avant le test de {channels}."
+
+msgid "Audio test on the confirmed output."
+msgstr "Essai sonore sur la sortie confirmée."
+
+msgid "48 kHz requested · DSP effect unmeasured"
+msgstr "48 kHz requis · effet DSP non mesuré"
+
+msgid "Microphone monitoring"
+msgstr "Retour microphone"
+
+msgid "Use isolated headphones at low volume. Keep the microphone away from the headphones."
+msgstr "Utilisez un casque isolé à faible volume. Éloignez le microphone du casque."
+
+msgid "Start hardware monitoring"
+msgstr "Démarrer le retour matériel"
+
+msgid "Start PipeWire listening"
+msgstr "Démarrer l’écoute PipeWire"
+
+msgid "Headphone monitoring · DSP"
+msgstr "Retour casque · DSP"
+
+msgid "Headphone listening · PipeWire"
+msgstr "Écoute casque · PipeWire"
+
+msgid "Select headphones at low volume to listen."
+msgstr "Sélectionnez le casque à faible volume pour écouter."
+
+msgid "Legacy monitor control (constant zero)"
+msgstr "Ancien contrôle de retour (zéro constant)"
+
+msgid "Microphone monitor stop unconfirmed: card changed."
+msgstr "Arrêt du retour microphone non confirmé : carte modifiée."
+
+msgid "Microphone monitoring unavailable on this connection."
+msgstr "Retour microphone indisponible sur cette connexion."
+
+msgid "State read from ALSA."
+msgstr "État relu dans ALSA."
+
+#: python/overview.py
+msgid "Diagnostics"
+msgstr "Diagnostic"
+
+#: python/overview.py
+msgid "Card information"
+msgstr "Informations de la carte"
+
+#: python/overview.py
+msgid "Mint profile"
+msgstr "Profil Mint"
+
+#: python/overview.py
+msgid "Hardware (DSP)"
+msgstr "Matériel (DSP)"
+
+#: python/overview.py
+msgid "Software (PipeWire)"
+msgstr "Logiciel (PipeWire)"
+
+#: python/overview.py
+msgid "State unconfirmed"
+msgstr "État non confirmé"
+
+#: python/overview.py
+msgid "PCM format"
+msgstr "Format PCM"
+
+#: python/overview.py
+msgid "Normal"
+msgstr "Normal"
+
+#: python/overview.py
+msgid "High"
+msgstr "Élevé"
+
+#: python/overview.py
+msgid "Surround"
+msgstr "Surround"
+
+#: python/overview.py
+msgid "Bass"
+msgstr "Basses"
+
+#: python/overview.py
+msgid "Smart Volume"
+msgstr "Volume intelligent"
+
+#: python/overview.py
+msgid "Selected input"
+msgstr "Entrée sélectionnée"
+
+#: python/overview.py
+msgid "Off"
+msgstr "Désactivé"
+
+#: python/overview.py
+msgid "Neutral"
+msgstr "Neutre"
+
+#: python/overview.py
+msgid "Male"
+msgstr "Masculine"
+
+#: python/overview.py
+msgid "Female"
+msgstr "Féminine"
+
+#: python/overview.py
+msgid "Kid"
+msgstr "Enfant"
+
+#: python/overview.py
+msgid "Elderly"
+msgstr "Personne âgée"
+
+#: python/overview.py
+msgid "Deep Voice"
+msgstr "Voix grave"
+
+#: python/overview.py
+msgid "From Up North"
+msgstr "Du Grand Nord"
+
+#: python/overview.py
+msgid "Unstable"
+msgstr "Instable"
+
+#: python/overview.py
+msgid "Emo"
+msgstr "Émo"
+
+#: python/overview.py
+msgid "Elf"
+msgstr "Elfe"
+
+#: python/overview.py
+msgid "Dwarf"
+msgstr "Nain"
+
+#: python/overview.py
+msgid "Demon"
+msgstr "Démon"
+
+#: python/overview.py
+msgid "Infiltrator"
+msgstr "Infiltré"
+
+#: python/overview.py
+msgid "Brute"
+msgstr "Brute"
+
+#: python/overview.py
+msgid "Orc"
+msgstr "Orque"
+
+#: python/overview.py
+msgid "Marine"
+msgstr "Soldat"
+
+#: python/overview.py
+msgid "Chipmunk"
+msgstr "Tamia"
+
+#: python/overview.py
+msgid "Robot"
+msgstr "Robot"
+
+#: python/overview.py
+msgid "Apodizing Fast Roll Off"
+msgstr "Coupure rapide apodisante"
+
+#: python/overview.py
+msgid "Fast Roll Off"
+msgstr "Coupure rapide"
+
+#: python/overview.py
+msgid "Slow Roll Off"
+msgstr "Coupure lente"
+
+#: python/overview.py
+msgid "Fast Roll Off - Minimum Phase"
+msgstr "Coupure rapide · phase minimale"
+
+#: python/overview.py
+msgid "Slow Roll Off - Minimum Phase"
+msgstr "Coupure lente · phase minimale"
+
+#: python/overview.py
+msgid "Hybrid Fast Roll Off"
+msgstr "Coupure rapide hybride"
+
+#: python/overview.py
+msgid "Brick Wall"
+msgstr "Coupure abrupte"
+
+#: python/overview.py
+msgid "24-bit"
+msgstr "24 bits"
+
+#: python/overview.py
+msgid "32-bit"
+msgstr "32 bits"
+
+#: python/overview.py
+msgid "Preset 1 - Reduce Bass, harshness, improve clarity"
+msgstr "Préréglage 1 · graves et dureté réduits, clarté améliorée"
+
+#: python/overview.py
+msgid "Preset 2 - Reduce Bass, improve vocal and clarity"
+msgstr "Préréglage 2 · graves réduits, voix et clarté améliorées"
+
+#: python/overview.py
+msgid "Preset 3 - Reduce harshness, improve vocal"
+msgstr "Préréglage 3 · dureté réduite, voix améliorée"
+
+#: python/overview.py
+msgid "Preset 4 - Reduce Bass, improve vocal"
+msgstr "Préréglage 4 · graves réduits, voix améliorée"
+
+#: python/overview.py
+msgid "Preset 5 - Improve vocal, reduce harshness"
+msgstr "Préréglage 5 · voix améliorée, dureté réduite"
+
+#: python/overview.py
+msgid "Preset 6 - Reduce Bass, improve clarity"
+msgstr "Préréglage 6 · graves réduits, clarté améliorée"
+
+#: python/overview.py
+msgid "Preset 7 - Reduce vocal, improve bass/clarity"
+msgstr "Préréglage 7 · voix atténuée, graves et clarté améliorés"
+
+#: python/overview.py
+msgid "Preset 8 - Reduce harshness, improve vocal/clarity"
+msgstr "Préréglage 8 · dureté réduite, voix et clarté améliorées"
+
+#: python/overview.py
+msgid "Preset 9 - Reduce harshness, improve clarity"
+msgstr "Préréglage 9 · dureté réduite, clarté améliorée"
+
+#: python/overview.py
+msgid "Preset 10 - Improve clarity"
+msgstr "Préréglage 10 · clarté améliorée"
+
+#: python/overview.py
+msgid "Preset DM-1 - Improve vocal and clarity"
+msgstr "Préréglage DM-1 · voix et clarté améliorées"

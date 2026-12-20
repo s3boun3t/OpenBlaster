@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import audio
+from expected_text import localized
 from test_write_safety import state
 
 
@@ -127,7 +128,7 @@ class AE7ObservationTest(unittest.TestCase):
             module = Path(root) / "sys/class/sound/card2/device/driver/module"
             module.mkdir(parents=True)
             (module / "version").write_text(driver_version)
-            card = audio.boards.Card(2, "AE7", audio.boards.MODELS["ae7"], root=root)
+            card = audio.boards.Card(index=2, id="AE7", model=audio.boards.MODELS["ae7"], root=root)
             with (patch.object(audio.mixer, "Mixer", return_value=handle),
                   patch.object(audio.boards, "proc_path",
                                side_effect=lambda *parts: str(Path(root, "proc", "asound", *parts)))):
@@ -246,7 +247,7 @@ class ProcessingModesTest(unittest.TestCase):
                 driver = Driver(old, 48000)
                 after, error, progress = driver.change(new)
                 if new == "Direct":
-                    self.assertIn("confirmation du DAC indisponible", error)
+                    self.assertIn(localized("confirmation du DAC indisponible", "DAC confirmation unavailable"), error)
                 else:
                     self.assertIsNone(error)
                 self.assertEqual(audio.processing_mode(after.card), new)
@@ -267,7 +268,7 @@ class ProcessingModesTest(unittest.TestCase):
                 driver = Driver(old, None)
                 after, error, _ = driver.change(new)
                 if "Direct" in (old, new):
-                    self.assertIn("préparation d’un PCM compatible", error)
+                    self.assertIn(localized("préparation d’un PCM compatible", "waiting for a compatible PCM"), error)
                     self.assertEqual(audio.processing_mode(after.card), old)
                     self.assertEqual(driver.commands, [("direct", new == "Direct")])
                 else:
@@ -284,21 +285,21 @@ class ProcessingModesTest(unittest.TestCase):
                 self.assertEqual(audio.processing_mode(after.card), "Direct")
                 self.assertIn("192 kHz", error)
                 if mode == "SBX":
-                    self.assertIn("Le maître SBX reste arrêté", error)
+                    self.assertIn(localized("Le maître SBX reste arrêté", "The SBX master stays off"), error)
                 self.assertEqual(after.session.applications, driver.sample.session.applications)
                 self.assertEqual(after.session.node_rate, 192000)
 
     def test_auto_direct_can_be_selected_explicitly(self):
         driver = Driver("Direct", 192000, want_direct=False)
         after, error, _ = driver.change("Direct")
-        self.assertIn("confirmation du DAC indisponible", error)
+        self.assertIn(localized("confirmation du DAC indisponible", "DAC confirmation unavailable"), error)
         self.assertTrue(after.card.settings["direct"].value)
         self.assertEqual(driver.commands, [("direct", True)])
 
     def test_six_channels_stay_in_dsp(self):
         driver = Driver("SBX", 48000, channels=6)
         after, error, _ = driver.change("Direct")
-        self.assertIn("six canaux", error)
+        self.assertIn(localized("six canaux", "six channels"), error)
         self.assertEqual(audio.processing_mode(after.card), "SBX")
         self.assertEqual(driver.commands, [("direct", True)])
 
@@ -311,7 +312,7 @@ class ProcessingModesTest(unittest.TestCase):
                 session, playback_route=replace(session.playback_route, serial=102)))
 
         _, error, _ = driver.change("SBX", wait=replace_route)
-        self.assertIn("sortie a changé", error)
+        self.assertIn(localized("sortie a changé", "output changed"), error)
         self.assertEqual(driver.commands, [("direct", False)])
 
     def test_pcm_can_disappear_temporarily_during_restart(self):
@@ -347,7 +348,7 @@ class ProcessingModesTest(unittest.TestCase):
 
         driver.observe = observe
         _, error, _ = driver.change("SBX")
-        self.assertIn("PCM de lecture est fermé", error)
+        self.assertIn(localized("PCM de lecture est fermé", "playback PCM is closed"), error)
         self.assertEqual(driver.commands, [("direct", False)])
 
     def test_target_missing_even_with_confirmed_generation(self):
@@ -382,7 +383,7 @@ class ProcessingModesTest(unittest.TestCase):
 
         driver.observe = observe
         _, error, _ = driver.change("SBX")
-        self.assertIn("consigne Direct a changé", error)
+        self.assertIn(localized("consigne Direct a changé", "requested Direct mode changed"), error)
         self.assertEqual(driver.commands, [("direct", False)])
 
 

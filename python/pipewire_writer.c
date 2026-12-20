@@ -36,7 +36,10 @@ struct metadata_duplicate {
     struct metadata_duplicate *next;
 };
 
-enum operation { ROUTE, PROFILE, ROUTE_VOLUME, ROUTE_MUTE, NODE_SOFT_MUTE, OPTICAL_GAIN, SET_DEFAULT, OPTICAL_MUTE };
+enum operation {
+    ROUTE, PROFILE, ROUTE_VOLUME, ROUTE_MUTE, NODE_SOFT_MUTE, OPTICAL_GAIN, SET_DEFAULT, OPTICAL_MUTE,
+    AE9_ROUTE, AE9_PROFILE, AE9_SOURCE,
+};
 
 enum route_parameter {
     ROUTE_PARAM = 1 << 0, PROFILE_PARAM = 1 << 1,
@@ -65,13 +68,13 @@ struct writer {
     struct object clock, default_metadata;
     struct spa_hook clock_registry_hook, clock_hook, default_metadata_hook;
     struct metadata_duplicate *metadata_duplicates;
-    char default_sink[1024], node_name[1024];
+    char default_sink[1024], default_source[1024], node_name[1024];
     uint64_t clock_revision;
     int clock_values[2];
     uint32_t clock_default_permissions, clock_subject_permissions;
     bool clock_watched, clock_seen, default_seen, clock_ambiguous, default_ambiguous;
     bool metadata_initialized, metadata_changed, clock_listening, default_listening;
-    bool clock_route_watch, links_listening;
+    bool clock_route_watch, links_listening, capture_links;
     struct pw_registry *mixer_registry;
     struct watched_link *links;
     struct spa_hook node_hook, device_hook, registry_hook, permissions_hook;
@@ -127,6 +130,7 @@ static void mixer_device_info(void *data, const struct pw_device_info *info)
     }
     if (!w->clock_route_watch || (info->change_mask & (PW_DEVICE_CHANGE_MASK_PARAMS | PW_DEVICE_CHANGE_MASK_PROPS)))
         w->revision++;
+    pw_thread_loop_signal(w->loop, false);
 }
 
 static void mixer_param(void *data, int seq, uint32_t id, uint32_t index,
@@ -144,6 +148,7 @@ static void route_device_param(void *data, int seq, uint32_t id, uint32_t index,
     if (w->route_watch && param)
         w->route_seen |= route_parameter_bit(id);
     mixer_param(data, seq, id, index, next, param);
+    pw_thread_loop_signal(w->loop, false);
 }
 
 static const struct pw_node_events mixer_node_events = {
@@ -212,7 +217,7 @@ static void mixer_global(void *data, uint32_t id, uint32_t permissions, const ch
         return;
     /* A bound playback route watches the sink's incoming links. A bound
      * application stream watches its outgoing links. */
-    const char *node = spa_dict_lookup(props, w->on_route ? PW_KEY_LINK_INPUT_NODE : PW_KEY_LINK_OUTPUT_NODE);
+    const char *node = spa_dict_lookup(props, (w->on_route || w->capture_links) ? PW_KEY_LINK_INPUT_NODE : PW_KEY_LINK_OUTPUT_NODE);
     if (!node || strtoul(node, NULL, 10) != w->node.id)
         return;
     struct watched_link *link = calloc(1, sizeof(*link));
@@ -383,11 +388,20 @@ static int default_property(void *data, uint32_t subject, const char *key,
     if (subject == PW_ID_CORE && key && !strcmp(key, "default.configured.audio.sink")
             && w->route_watch)
         w->revision++;
-    if (subject != PW_ID_CORE || (key && strcmp(key, "default.audio.sink") != 0))
-        return 0;
-    if (w->clock_route_watch || w->route_watch)
+    if (subject == PW_ID_CORE && key && w->route_watch &&
+            (w->route_operation == AE9_ROUTE || w->route_operation == AE9_PROFILE ||
+             w->route_operation == AE9_SOURCE) &&
+            (!strcmp(key, "default.audio.source") || !strcmp(key, "default.configured.audio.source")))
         w->revision++;
-    w->default_sink[0] = '\0';
+    bool source = key && !strcmp(key, "default.audio.source");
+    if (subject != PW_ID_CORE || (key && !source && strcmp(key, "default.audio.sink") != 0))
+        return 0;
+    if (!source && (w->clock_route_watch || w->route_watch))
+        w->revision++;
+    if (!key)
+        w->default_source[0] = 0;
+    char *current = source ? w->default_source : w->default_sink;
+    current[0] = '\0';
     /* SPA decodes escaped NUL into C strings, where it could truncate a key or name. */
     if (key && type && strcmp(type, "Spa:String:JSON") == 0 && value && !strstr(value, "\\u0000")) {
         struct spa_json iter;
@@ -405,7 +419,7 @@ static int default_property(void *data, uint32_t subject, const char *key,
                 seen = true;
             }
             if (seen && length == 0)
-                strcpy(w->default_sink, name);
+                strcpy(current, name);
         }
     }
     return 0;
@@ -756,14 +770,18 @@ void ob_pw_unlock(struct writer *w)
 int ob_pw_enqueue_route(struct writer *w, uint64_t revision, int operation, int32_t index,
                         int32_t device, float left, float right)
 {
-    if (operation > NODE_SOFT_MUTE)
+    const bool ae9 = operation == AE9_ROUTE || operation == AE9_PROFILE;
+    if (operation < ROUTE || (!ae9 && operation > NODE_SOFT_MUTE)
+            || (ae9 && (index < 0 || device < 0 || left != 0 || right != 0)))
         return -EINVAL;
     const bool soft = operation == NODE_SOFT_MUTE;
     struct object *destination = soft ? &w->node : &w->device;
     uint32_t permission = destination->permissions_seen ? destination->permissions : w->default_permissions;
     if (!w->route_watch || operation != w->route_operation || w->revision != revision || w->watch_failed
-            || !w->node.proxy || !w->device.proxy || !clock_default_matches(w))
+            || !w->node.proxy || !w->device.proxy || (!ae9 && !clock_default_matches(w)))
         return -ESTALE;
+    if (ae9)
+        operation = operation == AE9_ROUTE ? ROUTE : PROFILE;
     if (w->route_seen != ROUTE_PARAMS || w->route_readable != ROUTE_PARAMS
             || !(operation == PROFILE ? w->profile_writable : destination->writable))
         return -ENOTSUP;
@@ -809,21 +827,22 @@ int ob_pw_enqueue_optical(struct writer *w, uint64_t revision, int operation, co
             || w->disconnected || w->metadata_changed || !w->node.proxy || w->node.removed
             || !w->device.proxy || w->device.removed || !w->default_listening || w->default_ambiguous
             || w->default_metadata.removed || !w->default_metadata.serial
-            || !expected || strcmp(expected, w->default_sink) || !destination || !*destination
+            || !expected || strcmp(expected, operation == AE9_SOURCE ? w->default_source : w->default_sink) || !destination || !*destination
             || strcmp(destination, w->node_name) || w->route_seen != ROUTE_PARAMS
             || w->route_readable != ROUTE_PARAMS)
         return -ESTALE;
-    struct object *target = operation == SET_DEFAULT ? &w->default_metadata : &w->node;
+    struct object *target = (operation == SET_DEFAULT || operation == AE9_SOURCE) ? &w->default_metadata : &w->node;
     uint32_t perm = target->permissions_seen ? target->permissions : w->default_permissions;
     if ((!target->permissions_seen && !w->permissions_seen) || !PW_PERM_IS_W(perm) || !PW_PERM_IS_X(perm))
         return -EACCES;
-    if (operation == SET_DEFAULT) {
+    if (operation == SET_DEFAULT || operation == AE9_SOURCE) {
         char json[2048] = "{\"name\":";
         int n = spa_json_encode_string(json + 8, sizeof(json) - 10, destination);
         if (!*expected || n < 0 || n >= (int)sizeof(json) - 10)
             return -EINVAL;
         strcpy(json + 8 + n, "}");
         return pw_metadata_set_property((struct pw_metadata *)target->proxy, PW_ID_CORE,
+                                        operation == AE9_SOURCE ? "default.configured.audio.source" :
                                         "default.configured.audio.sink", "Spa:String:JSON", json);
     }
     if (!target->writable)
@@ -855,9 +874,10 @@ static int watch(struct writer *w, int on_route, int watch_links, int route_oper
     if (w->disconnected || !w->node.proxy || w->watch_permissions || (on_route && !w->device.proxy))
         goto out;
     w->on_route = on_route;
+    w->capture_links = watch_links == 2;
     w->route_watch = route_operation >= 0;
     w->route_operation = route_operation;
-    if (!w->route_watch || route_operation >= NODE_SOFT_MUTE) {
+    if (!w->route_watch || (route_operation >= NODE_SOFT_MUTE && route_operation <= OPTICAL_MUTE)) {
         struct pw_node *node = (struct pw_node *)w->node.proxy;
         uint32_t props[] = { SPA_PARAM_Props, SPA_PARAM_Format };
         uint32_t count = route_operation == OPTICAL_GAIN || route_operation == OPTICAL_MUTE
@@ -906,10 +926,29 @@ int ob_pw_watch_mixer(struct writer *w, int on_route, int watch_links, uint64_t 
 
 int ob_pw_watch_route(struct writer *w, int operation, uint64_t *revision)
 {
-    if (operation < ROUTE || operation > OPTICAL_MUTE)
+    if (operation < ROUTE || operation > AE9_SOURCE)
         return -EINVAL;
     /* The AE-7 callers qualify the default ACP route, regardless of attached streams. */
-    return watch(w, true, operation >= OPTICAL_GAIN, operation, revision);
+    return watch(w, true, operation == AE9_SOURCE || (operation >= OPTICAL_GAIN && operation <= OPTICAL_MUTE), operation, revision);
+}
+
+int ob_pw_wait_route(struct writer *w, uint64_t *revision, int timeout_ms)
+{
+    if (timeout_ms <= 0 || timeout_ms > 200)
+        return -EINVAL;
+    pw_thread_loop_lock(w->loop);
+    if (w->revision == *revision && !w->disconnected && !w->device.removed) {
+        struct timespec deadline;
+        pw_thread_loop_get_time(w->loop, &deadline, (int64_t)timeout_ms * 1000000);
+        while (w->revision == *revision && !w->disconnected && !w->device.removed) {
+            if (pw_thread_loop_timed_wait_full(w->loop, &deadline) < 0)
+                break;
+        }
+    }
+    *revision = w->revision;
+    int status = w->disconnected || w->device.removed || w->metadata_changed ? -ESTALE : 0;
+    pw_thread_loop_unlock(w->loop);
+    return status;
 }
 
 int ob_pw_watch_clock_route(struct writer *w, uint64_t *revision)

@@ -12,6 +12,7 @@ trap 'rm -f -- "$output"' EXIT
 # pkg-config prints the compiler flags for the installed PipeWire headers.
 # shellcheck disable=SC2046
 cc -std=gnu11 -Wall -Wextra -Werror -O2 -shared -fPIC -ffile-prefix-map="$project"=. \
-    "$project/python/pipewire_writer.c" -o "$output" $(pkg-config --cflags --libs libpipewire-0.3)
+    "$project/python/pipewire_writer.c" "$project/python/meter_peaks.c" \
+    -o "$output" $(pkg-config --cflags --libs libpipewire-0.3)
 chmod 755 "$output"
 mv -fT -- "$output" "$destination"

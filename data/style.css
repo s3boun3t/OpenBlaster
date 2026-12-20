@@ -619,22 +619,30 @@ scale.ob-volume-fader.eq-band-fader slider {
 .ob-shell.font-ultrawide .ob-subtle { font-size: 14px; }
 .ob-nav-button { font-weight: 700; }
 .treatment-switch {
-  min-width: 32px;
-  min-height: 16px;
+  min-width: 36px;
+  min-height: 20px;
   border: 1px solid @ob_muted;
   border-radius: 12px;
   background: @ob_rail;
 }
 .treatment-switch.active { background: @ob_green; }
 .treatment-thumb {
-  min-width: 12px;
-  min-height: 12px;
-  margin: 0 2px;
+  min-width: 14px;
+  min-height: 14px;
+  margin: 0 3px;
   border-radius: 50%;
   background: @ob_muted;
 }
 .treatment-switch.active .treatment-thumb { background: @ob_text; }
-.sbx-master:disabled .treatment-switch { opacity: .58; }
+/* Keep the observed thumb position readable when a command is unavailable. */
+.capture-effect:disabled .capture-switch, .sbx-master:disabled .treatment-switch {
+  background: @ob_rail;
+  border-color: @ob_muted;
+}
+.capture-effect:disabled .capture-switch .capture-switch-thumb,
+.sbx-master:disabled .treatment-switch .treatment-thumb {
+  background: @ob_muted;
+}
 .help-search { min-height: 34px; border-radius: 8px; }
 .help-topic { border: 1px solid @ob_line; border-radius: 8px; }
 .help-topic > title { padding: 9px 10px; color: @ob_accent; font-weight: 650; }

@@ -16,8 +16,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Verify the exact public checkout
+        run: python3 -B tools/prepare-public-alpha.py --tracked --check-public
       - name: Python syntax and undefined names (Ruff)
-        run: pipx run --spec ruff==0.17.6 ruff check --select E9,F63,F7,F82 python packaging .github/ci
+        run: pipx run --spec ruff==0.17.6 ruff check --select E9,F63,F7,F82 python packaging .github/ci tools/prepare-public-alpha.py
       - name: ShellCheck
         run: |
           shellcheck --severity=error open-blaster install.sh uninstall.sh tools/construire-ecritures-audio python/tests/run-isolated.sh .github/ci/*.sh
@@ -37,6 +39,9 @@ jobs:
           fail-on-severity: high
 
   environment:
+    needs: quality
+    outputs:
+      image_sha256: ${{ steps.image.outputs.sha256 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -54,6 +59,7 @@ jobs:
           path: ${{ runner.temp }}/openblaster-ci-image.tar
           key: openblaster-ci-${{ runner.os }}-${{ runner.arch }}-${{ steps.identity.outputs.uid }}-${{ steps.identity.outputs.week }}-${{ hashFiles('.github/ci/Dockerfile') }}
       - name: Build or restore Ubuntu 26.04 image
+        id: image
         run: |
           set -euo pipefail
           image="$RUNNER_TEMP/openblaster-ci-image.tar"
@@ -63,17 +69,21 @@ jobs:
             docker build --pull --build-arg "CI_UID=$(id -u)" -t openblaster-alpha-ci .github/ci
             docker save -o "$image" openblaster-alpha-ci
           fi
+          sha256sum "$image"
+          echo "sha256=$(sha256sum "$image" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Check and record installed dependencies
         run: |
           set -euo pipefail
-          docker run --rm --network none openblaster-alpha-ci bash -ec 'apt-get check >&2; dpkg-query -W' > "$RUNNER_TEMP/dependencies.tsv"
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges openblaster-alpha-ci bash -ec 'apt-get check >&2; dpkg-query -W' > "$RUNNER_TEMP/dependencies.tsv"
       - uses: actions/upload-artifact@v7
         with:
+          archive: true
           name: dependency-inventory
           path: ${{ runner.temp }}/dependencies.tsv
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
+          archive: true
           name: ubuntu-ci-image
           path: ${{ runner.temp }}/openblaster-ci-image.tar
           compression-level: 0
@@ -81,7 +91,9 @@ jobs:
           if-no-files-found: error
 
   compile:
-    needs: environment
+    needs: [quality, environment]
+    outputs:
+      runtime_sha256: ${{ steps.compile.outputs.sha256 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -90,33 +102,45 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
+          skip-decompress: false
+          digest-mismatch: error
           name: ubuntu-ci-image
           path: ${{ runner.temp }}
-      - name: Compile native transport and translation
+      - name: Build stage, test distribution and package once
+        id: compile
+        env:
+          IMAGE_SHA256: ${{ needs.environment.outputs.image_sha256 }}
         run: |
           set -euo pipefail
           {
+            [[ "$IMAGE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$IMAGE_SHA256" "$RUNNER_TEMP/openblaster-ci-image.tar" | sha256sum --strict -c -
             docker load -i "$RUNNER_TEMP/openblaster-ci-image.tar"
+            python3 -B tools/prepare-public-alpha.py --tracked --check-public
             bash .github/ci/container.sh compile
           } 2>&1 | tee "$RUNNER_TEMP/compile.log"
+          mv "$RUNNER_TEMP/openblaster-packages/runtime.tar.gz" "$RUNNER_TEMP/runtime.tar.gz"
+          sha256sum "$RUNNER_TEMP/runtime.tar.gz"
+          echo "sha256=$(sha256sum "$RUNNER_TEMP/runtime.tar.gz" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          archive: true
           name: compile-log
           path: ${{ runner.temp }}/compile.log
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
+          archive: true
           name: compiled-runtime
-          path: |
-            python/pipewire_writer.so
-            locale/fr/LC_MESSAGES/openblaster.mo
+          path: ${{ runner.temp }}/runtime.tar.gz
+          compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
   build-and-test:
-    needs: compile
+    needs: [environment, compile]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -130,24 +154,33 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
+          skip-decompress: false
+          digest-mismatch: error
           name: ubuntu-ci-image
           path: ${{ runner.temp }}
       - uses: actions/download-artifact@v8
         with:
+          skip-decompress: false
+          digest-mismatch: error
           name: compiled-runtime
-          path: .
+          path: ${{ runner.temp }}
       - name: Run isolated stage
         env:
           CI_STAGE: ${{ matrix.stage }}
+          IMAGE_SHA256: ${{ needs.environment.outputs.image_sha256 }}
+          RUNTIME_SHA256: ${{ needs.compile.outputs.runtime_sha256 }}
         run: |
           set -euo pipefail
           {
+            [[ "$IMAGE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$IMAGE_SHA256" "$RUNNER_TEMP/openblaster-ci-image.tar" | sha256sum --strict -c -
             docker load -i "$RUNNER_TEMP/openblaster-ci-image.tar"
             bash .github/ci/container.sh "$CI_STAGE"
           } 2>&1 | tee "$RUNNER_TEMP/$CI_STAGE.log"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          archive: true
           name: log-${{ matrix.stage }}
           path: ${{ runner.temp }}/${{ matrix.stage }}.log
           if-no-files-found: warn
@@ -155,6 +188,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: matrix.stage == 'package' && success()
         with:
+          archive: true
           name: open-blaster-alpha-test-package
           path: |
             ${{ runner.temp }}/openblaster-packages/*.deb
@@ -163,29 +197,56 @@ jobs:
           retention-days: 7
 
   source-distribution:
-    needs: [quality, build-and-test]
-    if: github.repository == 's3boun3t/OpenBlaster' && (startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/public-alpha'))
+    needs: [quality, environment, compile, build-and-test]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Generate and verify source integrity manifest
+      - uses: actions/download-artifact@v8
+        with:
+          skip-decompress: false
+          digest-mismatch: error
+          name: ubuntu-ci-image
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v8
+        with:
+          skip-decompress: false
+          digest-mismatch: error
+          name: compiled-runtime
+          path: ${{ runner.temp }}
+      - name: Verify public HEAD, reproduce archive and rebuild from it
+        env:
+          RUNTIME_SHA256: ${{ needs.compile.outputs.runtime_sha256 }}
+          IMAGE_SHA256: ${{ needs.environment.outputs.image_sha256 }}
+          SOURCE_DATE_EPOCH: '1767225600'
         run: |
           set -euo pipefail
-          destination=$(mktemp -d)
-          git archive HEAD | tar -xf - -C "$destination"
-          (
-            cd "$destination"
-            find . -type f ! -path './SHA256SUMS' -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum -- > SHA256SUMS
-            sha256sum --quiet -c SHA256SUMS
-          )
-          tar -czf "$RUNNER_TEMP/openblaster-sources.tar.gz" -C "$destination" .
-          cd "$RUNNER_TEMP"
-          sha256sum openblaster-sources.tar.gz > openblaster-sources.tar.gz.sha256
+          {
+            python3 -B tools/prepare-public-alpha.py --tracked --archive "$RUNNER_TEMP/openblaster-sources.tar.gz"
+            python3 -B tools/prepare-public-alpha.py --tracked --archive "$RUNNER_TEMP/sources-repeat.tar.gz"
+            cmp "$RUNNER_TEMP/openblaster-sources.tar.gz" "$RUNNER_TEMP/sources-repeat.tar.gz"
+            destination=$(mktemp -d)
+            tar -xzf "$RUNNER_TEMP/openblaster-sources.tar.gz" -C "$destination" --no-same-owner --same-permissions
+            [[ "$IMAGE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$IMAGE_SHA256" "$RUNNER_TEMP/openblaster-ci-image.tar" | sha256sum --strict -c -
+            docker load -i "$RUNNER_TEMP/openblaster-ci-image.tar"
+            CI_SOURCE_DIR="$destination" bash .github/ci/container.sh reproduce
+            (cd "$RUNNER_TEMP" && sha256sum openblaster-sources.tar.gz > openblaster-sources.tar.gz.sha256)
+          } 2>&1 | tee "$RUNNER_TEMP/source-distribution.log"
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
+          archive: true
+          name: source-distribution-log
+          path: ${{ runner.temp }}/source-distribution.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: success() && github.repository == 's3boun3t/OpenBlaster' && (startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/public-alpha'))
+        with:
+          archive: true
           name: open-blaster-source-distribution
           path: |
             ${{ runner.temp }}/openblaster-sources.tar.gz

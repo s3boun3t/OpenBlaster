@@ -5,6 +5,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from expected_text import localized
 import audio
 import rate_preferences as rates
 from audio_writer import CURRENT, AudioWriter, WriteRefused
@@ -206,7 +207,7 @@ class RateTransitionTest(unittest.TestCase):
                 driver, writer = self.set_up_driver(192000)
                 writer.set_clock(key, value)
                 _, error = self.command(driver, audio.change_processing, "SBX", preference=rates.Preference(0))
-                self.assertIn("imposé hors", error)
+                self.assertIn(localized("imposé hors", "forced outside"), error)
                 self.assertFalse(writer.writes)
                 self.assertFalse(driver.commands)
 
@@ -214,7 +215,7 @@ class RateTransitionTest(unittest.TestCase):
         driver, writer = self.set_up_driver(192000)
         writer.after_write = lambda *_: writer.set_clock("quantum", 512)
         after, error = self.command(driver, audio.change_playback_rate, rates.Preference(192000))
-        self.assertIn("modification concurrente", error)
+        self.assertIn(localized("modification concurrente", "changed concurrently"), error)
         self.assertEqual(after.session.graph_clock.forced_quantum, 512)
         self.assertEqual(writer.writes, [("quantum", 1024)])
         self.assertIsNone(writer.clock_owner)
@@ -226,7 +227,7 @@ class RateTransitionTest(unittest.TestCase):
         writer.set_clock("quantum", 512)
         writer.set_clock("quantum", 0)
         _, error = self.command(driver, audio.change_processing, "Direct", preference=pref)
-        self.assertIn("depuis le dernier réglage", error)
+        self.assertIn(localized("depuis le dernier réglage", "since the last Open Blaster adjustment"), error)
         self.assertEqual(writer.writes, [("rate", 96000)])
         self.assertIsNone(writer.clock_owner)
 
@@ -370,7 +371,7 @@ class ZxrTransitionTest(unittest.TestCase):
                     self.assertEqual(after.clock_observation[1], consent.plan)
                 else:
                     self.assertEqual(self.writer.writes, [("rate", 96000)])
-                    self.assertIn("état partiel", status)
+                    self.assertIn(localized("état partiel", "partially applied"), status)
                     self.assertEqual(after.clock_observation[1],
                                      rates.RatePlan(96000, 512 if second == "interleaved" else 1024))
 
@@ -455,7 +456,7 @@ class ZxrTransitionTest(unittest.TestCase):
         self.writer.after_write = lambda *_: self.writer.set_clock("rate", 44100)
         after, message = audio.change_playback_rate(target, pref, approved_plan=consent, replace_forcing=True)
         self.assertEqual(self.writer.writes, [("quantum", 512)])
-        self.assertIn("concurrente", message)
+        self.assertIn(localized("concurrente", "concurrently"), message)
         self.assertEqual(after.session.graph_clock.forced_rate, 44100)
         self.assertIsNone(self.writer.clock_owner)
         self.assertEqual(after.rate_policy, s.rate_policy)

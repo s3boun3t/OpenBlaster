@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+from expected_text import localized
 import audio
 from overview import Gtk, Overview
 from rate_preferences import Preference, RatePlan
@@ -51,13 +52,18 @@ class RateConsentTest(unittest.TestCase):
         kwargs.pop("authorize_rate", None)
         return self.case.command(self.driver, audio.change_playback_rate, preference, **kwargs)
 
+    def assert_clock_detail(self, dialog, before, after):
+        separator = localized(" : ", ": ")
+        detail = dialog.call_args.kwargs["detail"]
+        for key, old, new in zip(("rate", "quantum"), before, after, strict=True):
+            self.assertIn(f"clock.force-{key}{separator}{old} → {new}", detail)
+
     def test_displayed_rate_and_quantum_are_the_immediate_action(self):
         for source, rate in ((48000, 0), (192000, 96000)):
             with self.subTest(source=source):
                 self.set_source(source, 55)
                 view, dialog = self.dialog()
-                self.assertIn(f"clock.force-rate : 0 → {rate}", dialog.call_args.kwargs["detail"])
-                self.assertIn("clock.force-quantum : 0 → 0", dialog.call_args.kwargs["detail"])
+                self.assert_clock_detail(dialog, (0, 0), (rate, 0))
                 _, error = self.perform(self.approve(view, dialog))
                 self.assertIsNone(error)
                 self.assertEqual(self.writer.writes, [("rate", rate)] if rate else [])
@@ -93,8 +99,7 @@ class RateConsentTest(unittest.TestCase):
     def test_auto_rechecks_the_source_between_quantum_and_frequency(self):
         self.preference = Preference(0, 256)
         view, dialog = self.dialog()
-        self.assertIn("clock.force-rate : 0 → 96000", dialog.call_args.kwargs["detail"])
-        self.assertIn("clock.force-quantum : 0 → 256", dialog.call_args.kwargs["detail"])
+        self.assert_clock_detail(dialog, (0, 0), (96000, 256))
         self.writer.after_write = lambda *_: self.set_source(48000, 56)
         _, error = self.perform(self.approve(view, dialog))
         self.assertIsNotNone(error)
@@ -107,8 +112,7 @@ class RateConsentTest(unittest.TestCase):
                 initial = self.writer.read_clock(self.driver.observe().playback_target())[1]
                 self.preference = Preference(rate)
                 view, dialog = self.dialog()
-                self.assertIn(f"clock.force-rate : {initial.rate} → {rate}", dialog.call_args.kwargs["detail"])
-                self.assertIn(f"clock.force-quantum : {initial.quantum} → {quantum}", dialog.call_args.kwargs["detail"])
+                self.assert_clock_detail(dialog, (initial.rate, initial.quantum), (rate, quantum))
                 after, error = self.perform(self.approve(view, dialog))
                 self.assertIsNone(error)
                 self.assertEqual(self.writer.writes[-2:], [("quantum", quantum), ("rate", rate)])
@@ -218,7 +222,7 @@ class PersistentConsentTest(unittest.TestCase):
                    for w in test_rate_transitions.descendants(menu.get_popover())
                    if isinstance(w, Gtk.Button) and w.has_css_class("audio-option")}
         self.assertEqual(options, {"2.0": True, "2.1": True, "5.1": False})
-        self.assertTrue(any("profil à six canaux confirmé" in w.get_label()
+        self.assertTrue(any(localized("profil à six canaux confirmé", "confirmed six-channel profile") in w.get_label()
                             for w in test_rate_transitions.descendants(view.grid) if isinstance(w, Gtk.Label)))
 
     def test_cancel_modify_and_confirm_on_the_exact_graph(self):
@@ -227,7 +231,7 @@ class PersistentConsentTest(unittest.TestCase):
         view.remember_rate_preference(self.key, "quantum", 128)
         self.assertEqual(audio.rates.policy_for(self.key), self.sample.rate_policy)
         view.preview_rate_plan(None)
-        self.assertIn("tout le graphe", self.dialog.call_args.kwargs["detail"])
+        self.assertIn(localized("tout le graphe", "entire PipeWire graph"), self.dialog.call_args.kwargs["detail"])
         self.assertIn("128", self.dialog.call_args.kwargs["detail"])
         self.assertIn("96000", self.dialog.call_args.kwargs["detail"])
         self.choose(0)
@@ -254,17 +258,17 @@ class PersistentConsentTest(unittest.TestCase):
                          session=replace(self.sample.session, graph_clock=clock),
                          clock_observation=(8, RatePlan(48000, 256)))
         view.render(sample)
-        self.assertIn("origine non prouvée", view.zxr_rate_summary(sample))
+        self.assertIn(localized("origine non prouvée", "source unverified"), view.zxr_rate_summary(sample))
         view.restore_zxr_rate(sample)
         view.queue_request.assert_not_called()
         for action in ("cancel", "confirm", "changed"):
             view.remember_rate_preference(self.key, "quantum", 512)
             preview = next(w for w, _ in view.capture_widgets if isinstance(w, Gtk.Button)
-                           and isinstance(w.get_child(), Gtk.Label) and w.get_child().get_label() == "Appliquer…")
+                           and isinstance(w.get_child(), Gtk.Label) and w.get_child().get_label() == localized("Appliquer…", "Apply…"))
             self.assertTrue(preview.is_sensitive())
             preview.emit("clicked")
             detail = self.dialog.call_args.kwargs["detail"]
-            for text in ("48000", "256 → 512", "tout le graphe"):
+            for text in ("48000", "256 → 512", localized("tout le graphe", "entire PipeWire graph")):
                 self.assertIn(text, detail)
             if action == "changed":
                 view.render(replace(sample, clock_observation=(10, RatePlan(48000, 256))))
@@ -288,15 +292,15 @@ class PersistentConsentTest(unittest.TestCase):
                     zxr_linked_streams=(44,), graph_clock=clock), clock_observation=(9, RatePlan(0, 1024)))
         view.rate_draft = s.rate_policy, pref
         summary = view.zxr_rate_summary(s)
-        for expected in ("Demandé · Automatique · quantum 128", "quantum forcé 1024", "PCM relu · 192 kHz",
-                         "Quantum nominal PipeWire · 256", "grésillements ou des coupures",
-                         "Remplacement ponctuel à confirmer · 0 Hz · quantum 128"):
+        for expected in (localized("Demandé · Automatique · quantum 128", "Requested · Automatic · quantum 128"), localized("quantum forcé 1024", "quantum forced 1024"), localized("PCM relu · 192 kHz", "PCM read back · 192 kHz"),
+                         localized("Quantum nominal PipeWire · 256", "PipeWire nominal quantum · 256"), localized("grésillements ou des coupures", "crackling or dropouts"),
+                         localized("Remplacement ponctuel à confirmer · 0 Hz · quantum 128", "One-time override needs confirmation · 0 Hz · quantum 128")):
             self.assertIn(expected, summary)
         view.render(s)
         view.render(replace(s))
         view.preview_rate_plan(None)
         self.assertIn("1024 → 128", self.dialog.call_args.kwargs["detail"])
-        self.assertIn("grésillements ou des coupures", self.dialog.call_args.kwargs["detail"])
+        self.assertIn(localized("grésillements ou des coupures", "crackling or dropouts"), self.dialog.call_args.kwargs["detail"])
         self.choose(1)
         self.assertTrue(view.queue_request.call_args.kwargs["replace_forcing"])
 
@@ -341,7 +345,7 @@ class PersistentConsentTest(unittest.TestCase):
         with patch.object(audio, "observe", return_value=snap):
             after, message = self.view.audio_writer.run(audio.change_playback_rate, None, request.kwargs["rate"],
                                                        approved_plan=request.kwargs["approved_plan"])
-        self.assertIn("révoquée", message)
+        self.assertIn(localized("révoquée", "revoked"), message)
         self.assertIsNone(audio.rates.policy_for(self.key).preference.rate)
 
     def test_deferred_observation_closes_dialog_before_pointer_release(self):

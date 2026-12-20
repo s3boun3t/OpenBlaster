@@ -79,6 +79,47 @@ def main():
                         assert param(device[0], concurrent)[0]["index"] == alternate
                     event("concurrent", operation=operation.name, emissions=delta,
                           revision_initiale=revision, revision_recue=trace(connection) if trace else None)
+            if not before_fix:
+                # This Device is a private fake. Its analog node need not be
+                # the default when setting one of its ACP port parameters.
+                other = hub.create("node", "other-sink")
+                set_default("other-sink")
+                writer.check_card_identity(("ae9", "AE9", 1, "0000:07:00.0", None, None, None,
+                                            "1102:0010", "1102:0071"))
+                for operation, index, changed in (
+                        (Operation.AE9_ROUTE, 2, "Route"), (Operation.AE9_PROFILE, 6, "Profile")):
+                    with writer.bound(generation, *node, *device, ae9_scope="output") as connection:
+                        revision = writer.watch_route(connection, operation)
+                        count = deliveries()
+                        enqueue(connection, revision, operation, index, (0., 0.))
+                        assert writer.wait_route_event(connection, revision) > revision
+                        assert deliveries() == count + 1 and param(device[0], changed)[0]["index"] == index
+                        assert param(other[0], "Props")
+                        event("ae9", operation=operation.name, emissions=1)
+                    with writer.bound(generation, *node, *device, ae9_scope="output") as connection:
+                        revision = writer.watch_route(connection, operation)
+                        mutate(changed, 7)
+                        count = deliveries()
+                        try:
+                            enqueue(connection, revision, operation, index, (0., 0.))
+                        except WriteRefused:
+                            assert deliveries() == count
+                            event("ae9-externe", operation=operation.name, emissions=0)
+                        else:
+                            raise AssertionError(f"{operation.name} périmée admise")
+                with writer.bound(generation, *node, *device, ae9_scope="output") as connection:
+                    revision = writer.watch_route(connection, Operation.AE9_ROUTE)
+                    call("pw-metadata", "-n", "default", "0", "default.audio.source",
+                         '{"name":"other-source"}', "Spa:String:JSON")
+                    assert writer.lib.ob_pw_check(connection) == 0
+                    count = deliveries()
+                    try:
+                        enqueue(connection, revision, Operation.AE9_ROUTE, 2, (0., 0.))
+                    except WriteRefused:
+                        assert deliveries() == count
+                        event("ae9-default-source", emissions=0)
+                    else:
+                        raise AssertionError("Changement de source par défaut ignoré")
     finally:
         writer.close()
 

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ ${1:-} != --inside ]]; then
-    root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+    root=$(CDPATH="" cd -- "$(dirname -- "$0")/../.." && pwd)
     mounts=()
     for path in /bin /sbin /lib /lib64; do
         if [[ -L $path ]]; then
@@ -32,12 +32,46 @@ if [[ ${1:-} != --inside ]]; then
         --setenv GDK_BACKEND x11 --setenv OPENBLASTER_TEST_XVFB 1
         --setenv PYTHONPATH /app/python:/app/python/tests --setenv PYTHONDONTWRITEBYTECODE 1
     )
+    if [[ ${1:-} == meson ]]; then
+        if [[ -d /usr/lib/open-blaster ]]; then sandbox+=(--tmpfs /usr/lib/open-blaster); fi
+        if [[ -f /usr/bin/open-blaster ]]; then sandbox+=(--ro-bind /dev/null /usr/bin/open-blaster); fi
+    fi
     exec bwrap "${sandbox[@]}" bash python/tests/run-isolated.sh --inside "$@"
 fi
 
 shift
 test ! -e /dev/snd
 test "$HOME" = /tmp/home
+if [[ ${1:-} == meson ]]; then
+    shift
+    export OPENBLASTER_TEST_PEAKS=/app/python/pipewire_writer.so
+    /usr/bin/python3 -IB python/tests/check_build.py "$OPENBLASTER_TEST_PEAKS" /app/locale/fr/LC_MESSAGES/openblaster.mo
+    case $1 in
+        gtk)
+            export LANGUAGE=${2%-*} FONTCONFIG_FILE=/tmp/fonts.conf
+            family='DejaVu Sans'
+            {
+                echo '<fontconfig><cachedir>/tmp/font-cache</cachedir>'
+                echo '<dir>/usr/share/fonts/truetype/dejavu</dir>'
+                if [[ $2 == *-noto ]]; then
+                    echo '<dir>/usr/share/fonts/truetype/noto</dir>'
+                    family='Noto Sans'
+                fi
+                printf '<alias><family>sans-serif</family><prefer><family>%s</family></prefer></alias></fontconfig>\n' "$family"
+            } > "$FONTCONFIG_FILE"
+            test "$(fc-match --format '%{family}' 'Noto Sans')" = "$family"
+            printf 'GTK %s / %s\n' "$LANGUAGE" "$family"
+            set -- gtk discover -s python/tests
+            ;;
+        smoke)
+            xvfb-run -a /usr/bin/python3 -IB python/tests/check_installed_catalog.py /app
+            set -- demo
+            ;;
+        kit) exec /usr/bin/python3 -IB python/tests/probe_kit_072.py ;;
+        pipewire) ;;
+        *) exit 2 ;;
+    esac
+fi
 case ${1:-} in
     gtk)
         shift
@@ -52,6 +86,8 @@ snapshot = json.load(sys.stdin)
 assert snapshot["simulated"] and snapshot["card"]["key"] == "ae9"
 print("Relevé de simulation AE-9 confirmé.")
 '
+        # Expand variables in the nested shell.
+        # shellcheck disable=SC2016
         exec xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" bash -c '
             set -eu
             ./open-blaster --demo &
@@ -69,13 +105,15 @@ print("Relevé de simulation AE-9 confirmé.")
         bench=${2:-}
         case $bench in
             route|rate|metadata) probe=probe.c ;;
-            mixer) probe=probe-mixer.c ;;
+            mixer) probe="probe-mixer.c" ;;
             *) printf 'Banc inconnu. Choisir route, rate, metadata ou mixer.\n' >&2; exit 2 ;;
         esac
         temp=$(mktemp -d /tmp/open-blaster-lot1a.XXXXXXXX)
         export HOME=$temp PYTHONPATH=/app/python:/app/python/tests:$temp
         fixtures=python/tests/fixtures/pipewire
         install -m 600 "$fixtures/alsa-null.conf" "$fixtures/banc.py" "$temp/"
+        # pkg-config supplies separate compiler and linker arguments.
+        # shellcheck disable=SC2046
         cc -std=gnu11 -O2 "$fixtures/$probe" -o "$temp/probe" $(pkg-config --cflags --libs libpipewire-0.3)
         exec dbus-run-session -- /usr/bin/python3 -B "python/tests/${bench}_pipewire.py"
         ;;

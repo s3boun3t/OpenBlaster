@@ -15,6 +15,7 @@ import i18n
 from overview import Gdk, Gio, GLib, Gtk, Overview, RESIZE_QUIET_US, scout_dial
 from recording_meter import MeterDisplay, dbfs
 import test_zxr
+from test_widget_lifetime import descendants
 
 
 PRIVATE_X11 = os.environ.get("OPENBLASTER_TEST_XVFB") == "1"
@@ -199,6 +200,204 @@ class MeterDisplayTest(unittest.TestCase):
 
 @unittest.skipUnless(PRIVATE_X11 and Gdk.Display.get_default(), "Affichage X11 privé requis")
 class MeterResizeTest(unittest.TestCase):
+    def test_playback_sources_filter_roles_without_losing_signal(self):
+        with simulated_window() as (window, _, _):
+            window.show_page("playback")
+            base = window.snapshot
+            session = base.session
+            diagram = window.path_diagram
+            panels = window.panels
+            stage = diagram.stages[0]
+            plex = stage.get_tooltip_text()
+            self.assertIn("Plex", plex)
+            sound = audio.PlaybackApplication(
+                "Muffin", "ZxR", 44100, None, serial=777,
+                sink_nodes=(session.analog_node,), running=True)
+            for role in ("Notification", "event"):
+                event = replace(sound, media_role=role)
+                for entries, shown in (((*session.applications, event), plex),
+                                       ((event,), i18n.gettext_text("No stream identified")),
+                                       ((replace(sound, media_role="Music"),), "Muffin"),
+                                       ((event,), i18n.gettext_text("No stream identified"))):
+                    sample = replace(base, session=replace(
+                        session, applications=entries,
+                        streams=tuple((item.title, item.destination) for item in entries)))
+                    window.render(sample)
+                    self.assertIs(window.snapshot, sample)
+                    self.assertIs(window.panels, panels)
+                    self.assertIs(window.path_diagram, diagram)
+                    if shown == "Muffin":
+                        self.assertIn(shown, stage.get_tooltip_text())
+                    else:
+                        self.assertEqual(stage.get_tooltip_text(), shown)
+                    self.assertIn("44", window.path_status.get_next_sibling().get_label())
+                window.render(base)
+                self.assertEqual(stage.get_tooltip_text(), plex)
+
+    def test_system_sound_does_not_replace_overview_or_mixer_widgets(self):
+        with simulated_window() as (window, _, _), x11_resizer(window) as resize:
+            resize(1720, 1367)
+            pump_until(lambda: window.get_width() == 1720 and not window.resize_animations_paused)
+            base = window.snapshot
+            session = base.session
+            target = audio.StreamTarget(79, 777, session.playback_route.serial,
+                                        base.generation, model="zxr")
+            for page in ("overview", "mixer"):
+                window.show_page(page)
+                panels = window.panels
+                displays = meter_displays(window)
+                controls = tuple(w for w, _ in window.capture_widgets)
+                for role in ("Notification", "event"):
+                    with self.subTest(page=page, role=role):
+                        sound = audio.PlaybackApplication(
+                            "Muffin", "ZxR", 48000, target, (1., 1.), False,
+                            serial=777, sink_nodes=(session.analog_node,), running=True, media_role=role)
+                        active = replace(base, session=replace(
+                            session, applications=(*session.applications, sound),
+                            streams=(*session.streams, (sound.title, sound.destination)),
+                            zxr_linked_streams=(*session.zxr_linked_streams, 777)))
+                        for sample in (active, base):
+                            window.render(sample)
+                            self.assertIs(window.snapshot, sample)
+                            self.assertIs(window.panels, panels)
+                            self.assertEqual(meter_displays(window), displays)
+                            self.assertEqual(tuple(w for w, _ in window.capture_widgets), controls)
+                        # The legacy list must not reintroduce a filtered entry.
+                        only_sound = replace(active, session=replace(
+                            active.session, applications=(sound,), streams=((sound.title, sound.destination),)))
+                        window.render(only_sound)
+                        names = {w.get_name() for w in descendants(window.grid)}
+                        self.assertFalse(any(name.startswith("audio-control-flux-") for name in names))
+                        self.assertFalse(any(grid.has_css_class("mixer-app-row")
+                                             for grid, *_ in window.detail_grids))
+                        window.render(base, force=True)
+                        panels = window.panels
+                        displays = meter_displays(window)
+                        controls = tuple(w for w, _ in window.capture_widgets)
+
+    def test_brief_application_does_not_reflow_overview_at_stable_size(self):
+        with simulated_window() as (window, meters, starts), x11_resizer(window) as resize:
+            resize(1720, 1367)
+            pump_until(lambda: window.get_width() == 1720 and not window.resize_animations_paused)
+            base = window.snapshot
+            session = base.session
+            effect = audio.PlaybackApplication("Firefox", "Test", 48000, None, serial=777,
+                                               sink_nodes=(session.analog_node,), running=True)
+            active = replace(base, session=replace(
+                session, applications=(*session.applications, effect),
+                streams=(*session.streams, (effect.title, effect.destination)),
+                zxr_linked_streams=(*session.zxr_linked_streams, 777)))
+            bindings = len(window.live_updates), len(window.capture_widgets), len(window.detail_grids)
+            panels = window.panels[:3]
+            displays = meter_displays(window)
+            monitors = tuple((m.target, s.call_count) for m, s in zip(meters, starts))
+            window.scale.grab_focus()
+            focus = window.get_focus()
+            clock = window.get_frame_clock()
+            frames = []
+
+            def painted(_clock):
+                rows = tuple(grid.get_layout_manager().get_layout_child(items[-1]).get_row()
+                             for grid, items, _, _ in window.detail_grids)
+                frames.append((window.panels[0].get_height(), rows))
+
+            handler = clock.connect("after-paint", painted)
+            try:
+                for snap in (active, base, active, base):
+                    frames.clear()
+                    window.render(snap)
+                    pump_until(lambda: len(frames) >= 3)
+                    with self.subTest(streams=len(snap.session.applications)):
+                        self.assertEqual(frames[0], frames[-1])
+                        self.assertEqual(window.panels[:3], panels)
+                        self.assertEqual(meter_displays(window), displays)
+                        self.assertEqual(window.get_focus(), focus)
+                        self.assertEqual(sum(g.has_css_class("mixer-app-row")
+                                             for g, *_ in window.detail_grids),
+                                         len(snap.session.applications))
+                        self.assertEqual(tuple((m.target, s.call_count) for m, s in zip(meters, starts)),
+                                         monitors)
+                self.assertEqual((len(window.live_updates), len(window.capture_widgets),
+                                  len(window.detail_grids)), bindings)
+                # A changed observation generation must take the normal rebuild path.
+                window.render(replace(base, generation=(base.generation or 0) + 1))
+                self.assertIsNot(window.panels[0], panels[0])
+            finally:
+                clock.disconnect(handler)
+
+    def test_snap_paints_final_typography_and_detail_rows_immediately(self):
+        with simulated_window() as (window, _, _), x11_resizer(window) as resize:
+            clock = window.get_frame_clock()
+            observations = []
+            grid, items, _, _ = window.detail_grids[0]
+            last = grid.get_layout_manager().get_layout_child(items[-1])
+
+            def painted(_clock):
+                observations.append((window.get_width(), window.navigation.get_width(),
+                                     window.panels[0].get_height(), window.footer.get_height(),
+                                     last.get_row()))
+
+            handler = clock.connect("after-paint", painted)
+            try:
+                # The actual snap width on a 3440 px screen, then a restore across
+                # both typography thresholds and the compact footer breakpoint.
+                for width in (1720, 3340, 1360, 998, 1720):
+                    with self.subTest(width=width):
+                        observations.clear()
+                        resize(width, 877)
+                        pump_until(lambda: sum(o[0] == width for o in observations) >= 4)
+                        first = next(o for o in observations if o[0] == width)
+                        self.assertEqual(first, observations[-1])
+                        self.assertLessEqual(window.shell.get_width(), width)
+            finally:
+                clock.disconnect(handler)
+
+    def test_restore_recording_reflows_path_before_first_paint(self):
+        with simulated_window() as (window, _, _), x11_resizer(window) as resize:
+            window.show_page("recording")
+            diagram = window.path_diagram
+            resize(3340, 1310)
+            pump_until(lambda: window.get_width() == 3340 and not diagram.horizontal)
+            frames = []
+
+            def painted(_clock):
+                if window.get_width() == 1360:
+                    frames.append((window.shell.get_width(), diagram.horizontal))
+
+            clock = window.get_frame_clock()
+            handler = clock.connect("after-paint", painted)
+            try:
+                resize(1360, 877)
+                pump_until(lambda: len(frames) >= 3)
+                self.assertEqual(frames[0], (1360, False))
+                self.assertEqual(frames[0], frames[-1])
+            finally:
+                clock.disconnect(handler)
+
+    def test_first_paint_uses_new_window_layout(self):
+        from overview import Layout
+
+        with simulated_window() as (window, _, _), x11_resizer(window) as resize:
+            clock = window.get_frame_clock()
+            frames = []
+
+            def painted(_clock):
+                frames.append((window.get_width(), window.get_height(), window.layout,
+                               window.grid.get_width(), window.connector_art.get_height()))
+
+            handler = clock.connect("after-paint", painted)
+            try:
+                for size in ((1000, 780), (1460, 900), (1460, 1080), (1920, 1080)):
+                    with self.subTest(size=size):
+                        frames.clear()
+                        resize(*size)
+                        pump_until(lambda: sum(f[:2] == size for f in frames) >= 3)
+                        first = next(f for f in frames if f[:2] == size)
+                        self.assertEqual(first[2], Layout.for_window(size[0]))
+                        self.assertEqual(first[3:], frames[-1][3:])
+            finally:
+                clock.disconnect(handler)
+
     def test_playback_signal_path_fits_viewport_in_french_and_english(self):
         self.addCleanup(i18n.configure)
         for language in ("fr", "en"):
@@ -212,15 +411,15 @@ class MeterResizeTest(unittest.TestCase):
                         return (valid and bounds.get_x() >= 0
                                 and bounds.get_x() + bounds.get_width() <= window.scroll.get_width())
 
-                    for width, height, horizontal in ((1920, 1080, True), (700, 960, False),
-                                                      (1000, 780, False), (1460, 900, True)):
+                    for width, height, horizontal in ((1920, 1080, False), (700, 960, False),
+                                                      (1000, 780, False), (1460, 900, False)):
                         with self.subTest(width=width, height=height):
                             resize(width, height)
                             pump_until(lambda: (window.get_width(), window.get_height()) == (width, height)
                                        and diagram.horizontal == horizontal and fits())
                             self.assertIs(window.path_diagram, diagram)
 
-    def test_playback_signal_path_uses_available_height_without_resetting_phase(self):
+    def test_vertical_signal_path_resizes_without_resetting_phase(self):
         import cairo
 
         with simulated_window() as (window, _, _), x11_resizer(window) as resize:
@@ -232,56 +431,57 @@ class MeterResizeTest(unittest.TestCase):
             draw = cairo.Context(cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, None))
             tick = diagram.tick
 
-            def settle(width, height, horizontal):
+            def settle(width, height):
                 resize(width, height)
                 pump_until(lambda: window.get_width() == width and window.get_height() == height
-                           and diagram.horizontal == horizontal and not window.resize_animations_paused)
+                           and not diagram.horizontal and not window.resize_animations_paused)
                 diagram.draw_track(diagram.track, draw, diagram.get_width(), diagram.get_height())
 
             diagram.set_active(False)
-            # Feed known frame times without advancing the phase during GTK event processing.
             with patch.object(diagram, "tick", return_value=GLib.SOURCE_CONTINUE):
-                settle(1460, 900, True)
+                settle(1460, 900)
+                pump_until(diagram.track_visible)
                 diagram.set_active(True)
                 clock = SimpleNamespace(get_frame_time=lambda: 1_000_000)
                 tick(diagram.pulse, clock)
                 clock.get_frame_time = lambda: 2_000_000
                 tick(diagram.pulse, clock)
                 self.assertEqual(diagram.phase, .25)
-                animation = diagram.tick_id
-                self.assertTrue(animation)
-
-                for width, height, track in ((1460, 900, 52), (1920, 1080, 100),
-                                             (3440, 1440, 100), (3440, 820, 52),
-                                             (3440, 1440, 100), (1000, 780, None),
-                                             (1460, 900, 52)):
+                previous_span = None
+                for width, height in ((1920, 1080), (1920, 1440), (3440, 1440), (960, 1040),
+                                      (700, 780), (1460, 900)):
                     with self.subTest(width=width, height=height):
-                        settle(width, height, track is not None)
+                        settle(width, height)
                         self.assertIs(window.path_diagram, diagram)
+                        self.assertIs(window.path_panel.get_parent(), window.identity)
                         self.assertEqual(diagram.stages, stages)
                         self.assertIs(window.get_focus(), selector)
-                        self.assertEqual(diagram.tick_id, animation)
+                        self.assertEqual(bool(diagram.tick_id), diagram.track_visible())
                         self.assertEqual(diagram.phase, .25)
                         _, nodes = diagram.nodes
                         self.assertEqual(len(nodes), 4)
-                        if track is None:
-                            self.assertEqual(diagram.gap.get_size_request()[1], -1)
-                            self.assertEqual(sorted(y for _, y in nodes), [y for _, y in nodes])
-                        else:
-                            self.assertEqual(diagram.gap.get_height(), track)
-                            self.assertAlmostEqual(abs(nodes[1][1] - nodes[0][1]), track - 24)
-
-                clock.get_frame_time = lambda: 2_500_000
-                tick(diagram.pulse, clock)
-                self.assertEqual(diagram.phase, .375)
+                        self.assertEqual(len({x for x, _ in nodes}), 2)
+                        self.assertEqual(nodes[0][0], nodes[2][0])
+                        self.assertEqual(nodes[1][0], nodes[3][0])
+                        self.assertEqual(sorted(y for _, y in nodes), [y for _, y in nodes])
+                        if window.layout.columns == 2:
+                            ok, identity = window.identity.compute_bounds(window.workspace)
+                            allocated, grid = window.grid.compute_bounds(window.workspace)
+                            self.assertTrue(ok and allocated)
+                            self.assertAlmostEqual(identity.get_height(), grid.get_height(), delta=1)
+                        if (width, height) == (1920, 1080):
+                            previous_span = nodes[-1][1] - nodes[0][1]
+                        elif (width, height) == (1920, 1440):
+                            self.assertGreater(nodes[-1][1] - nodes[0][1], previous_span)
                 with patch.object(diagram.track, "queue_draw") as redraw:
                     window.on_frame()
                     redraw.assert_not_called()
 
             window.show_page("recording")
             diagram = window.path_diagram
-            settle(1460, 900, True)
-            self.assertEqual(diagram.gap.get_height(), 100)
+            settle(1460, 900)
+            self.assertIs(window.path_panel.get_parent(), window.identity)
+            self.assertFalse(diagram.horizontal)
 
     def test_equal_levels_are_redrawn_after_theme_change_and_resize(self):
         samples = []
@@ -430,26 +630,40 @@ class MeterResizeTest(unittest.TestCase):
             window.show_page("playback")
             diagram = window.path_diagram
             diagram.set_active(True)
+            pump_until(lambda: diagram.gap.get_height() > 0)
+            scroll = window.scroll.get_vadjustment()
+            scroll.set_value(scroll.get_upper())
             pump_until(lambda: diagram.get_mapped() and diagram.tick_id and not window.resize_animations_paused)
             diagram.origin = diagram.next_frame = diagram.last_frame = 0
             clock = SimpleNamespace(get_frame_time=lambda: 1_000_000)
             diagram.tick(diagram.pulse, clock)
-            with patch.object(Gtk.DrawingArea, "add_tick_callback") as add_tick:
+            with (patch.object(Gtk.DrawingArea, "add_tick_callback") as add_tick,
+                  patch.object(GLib, "timeout_add", return_value=123) as timer,
+                  patch.object(GLib, "source_remove") as remove):
                 dial = scout_dial(True)
-            ripple = dial.get_last_child()
-            scout_tick = add_tick.call_args.args[0]
+                ripple = dial.get_last_child()
+                timer.assert_not_called()
+                ripple.sync_radar(ripple, True)
+                ripple.sync_radar(ripple, True)
+                timer.assert_called_once()
+                self.assertEqual(timer.call_args.args[0], 33)
+                scout_tick = timer.call_args.args[1]
+                add_tick.assert_not_called()
+                ripple.sync_radar(ripple, False)
+                ripple.sync_radar(ripple, False)
+                remove.assert_called_once_with(123)
             with (patch.object(ripple, "get_root", return_value=window),
                   patch.object(ripple, "queue_draw") as draw,
                   patch.object(diagram.pulse, "queue_draw") as pulse_draw,
                   patch.object(GLib, "get_monotonic_time", return_value=1_000_000) as now):
-                scout_tick(ripple, clock)
+                scout_tick(ripple)
                 draw.assert_called_once()
                 draw.reset_mock()
                 width, height = window.resize_geometry
                 window.observe_resize_geometry(window.resize_surface, width + 1, height)
                 clock.get_frame_time = lambda: 1_020_000
                 phase = diagram.phase
-                scout_tick(ripple, clock)
+                scout_tick(ripple)
                 diagram.tick(diagram.pulse, clock)
                 self.assertEqual(diagram.phase, phase)
                 draw.assert_not_called()
@@ -460,7 +674,7 @@ class MeterResizeTest(unittest.TestCase):
                 now.return_value += RESIZE_QUIET_US
                 window.on_frame()
                 clock.get_frame_time = lambda: 1_040_000
-                scout_tick(ripple, clock)
+                scout_tick(ripple)
                 diagram.tick(diagram.pulse, clock)
                 draw.assert_called_once()
                 pulse_draw.assert_called_once()
@@ -471,10 +685,60 @@ class MeterResizeTest(unittest.TestCase):
                     settings.set_property("gtk-enable-animations", False)
                     self.assertFalse(diagram.tick_id)
                     draw.reset_mock()
-                    scout_tick(ripple, clock)
+                    scout_tick(ripple)
                     draw.assert_not_called()
                 finally:
                     settings.set_property("gtk-enable-animations", previous)
+
+    def test_path_stops_outside_view_and_layout_tick_retires(self):
+        with simulated_window() as (window, _, _), x11_resizer(window) as resize:
+            window.show_page("playback")
+            diagram = window.path_diagram
+            # Force an offscreen interval independently of font metrics and the
+            # shorter Playback page.
+            spacer = Gtk.Box()
+            spacer.set_size_request(-1, 1500)
+            window.panels[0].append(spacer)
+            resize(960, 620)
+            diagram.set_active(True)
+            pump_until(lambda: window.get_width() == 960 and not window.layout_tick)
+            scroll = window.scroll.get_vadjustment()
+            valid, bounds = diagram.compute_bounds(window.workspace)
+            self.assertTrue(valid)
+            pump_until(lambda: scroll.get_upper() - scroll.get_page_size() > bounds.get_y() + bounds.get_height() + 14)
+            scroll.set_value(bounds.get_y())
+            pump_until(lambda: diagram.tick_id and diagram.phase > 0)
+            scroll.set_value(scroll.get_upper())
+            pump_until(lambda: not diagram.tick_id and not window.layout_tick)
+            self.assertTrue(diagram.active)
+            scroll.set_value(bounds.get_y())
+            pump_until(lambda: diagram.tick_id)
+
+    def test_minimize_defers_visual_work_and_coalesces_restore(self):
+        with simulated_window() as (window, meters, starts):
+            previous = tuple(m.target for m in meters)
+            surface = SimpleNamespace(get_state=lambda: Gdk.ToplevelState.MINIMIZED)
+            window.window_state_changed(surface)
+            window.request_layout_frame()
+            self.assertFalse(window.layout_tick)
+            self.assertTrue(window.defer_meter_presentation("playback", False))
+            self.assertTrue(window.defer_meter_presentation("playback", True))
+            self.assertEqual(window.pending_meter_presentations, {"playback"})
+            surface.get_state = lambda: Gdk.ToplevelState(0)
+            window.window_state_changed(surface)
+            pump_until(lambda: not window.layout_tick and not window.pending_meter_presentations)
+            self.assertEqual(previous, tuple(m.target for m in meters))
+
+    def test_stable_window_keeps_checking_child_allocations_without_rebuilding_layout(self):
+        with simulated_window() as (window, _, _):
+            window.on_frame()
+            with (patch.object(window, "set_typography") as typography,
+                  patch.object(window, "apply_layout") as layout,
+                  patch.object(window, "place_detail_grids") as grids):
+                window.on_frame()
+                typography.assert_not_called()
+                layout.assert_not_called()
+                grids.assert_called_once()
 
     def test_preserves_widgets_focus_and_monitor_targets_through_breakpoints(self):
         for optical, pages in ((False, ("overview", "recording")), (True, ("overview",))):

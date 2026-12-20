@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 import gi
 gi.require_version("Gtk", "4.0")
 
+from expected_text import localized
 import recording_meter
 from audio import PlaybackMonitor
 from recording_meter import GLib, RecordingMeter
@@ -52,6 +53,7 @@ class PlaybackMeterRecoveryTest(unittest.TestCase):
         if path := os.environ.get("OPENBLASTER_TEST_PEAKS"):
             native = recording_meter.load_reducer(path)
             self.assertIsNotNone(native)
+            self.assertIsNotNone(self.meter.reducer)
             reducers.append(native)
         samples = random.Random(123)
         for data in (b"", bytes(8), struct.pack("<hh", -32768, 0), struct.pack("<hh", 1, 32767),
@@ -62,6 +64,37 @@ class PlaybackMeterRecoveryTest(unittest.TestCase):
                     a, b = max(a, abs(x)), max(b, abs(y))
                 for reducer in reducers:
                     self.assertEqual(reducer(data + b"\xff", len(data), left, right), (a, b))
+
+    def test_six_channel_frames_and_transition_clear_old_levels(self):
+        layout = ("FL", "FR", "FC", "LFE", "RL", "RR")
+        target = replace(self.target, channels=layout, rate=96000)
+        self.meter.follow(target)
+        arguments = self.spawn.call_args.args[0]
+        self.assertEqual(arguments[arguments.index("--channels") + 1], "6")
+        self.assertEqual(arguments[arguments.index("--channel-map") + 1], ",".join(layout))
+        self.assertEqual(arguments[arguments.index("--rate") + 1], "96000")
+        first = self.meter.process
+        samples = (-32768, 8192, -4096, 2048, 1024, -512)
+        data = struct.pack("<6h", *samples)
+        for byte in data[:-1]:
+            self.receive(first, bytes([byte]))
+        self.assertIsNone(self.meter.levels)
+        self.now += self.meter.sample_interval
+        self.receive(first, data[-1:])
+        self.assertEqual(self.meter.levels, tuple(20 * math.log10(abs(n) / 32768) for n in samples))
+        self.meter.follow(self.target)
+        self.assertIsNone(self.meter.levels)
+        self.assertEqual(self.meter.window, [0, 0])
+        self.receive(first, data)
+        self.assertIsNone(self.meter.levels)
+        self.meter.stop()
+        self.assertFalse(self.timers)
+
+    def test_missing_native_symbol_keeps_python_reduction(self):
+        with patch("recording_meter.load_reducer", return_value=None) as load:
+            meter = RecordingMeter(Mock())
+        load.assert_called_once()
+        self.assertIsNone(meter.reducer)
 
     def test_fragmented_data_and_failed_extension_keep_stream_and_accumulated_window(self):
         self.assertIsNone(recording_meter.load_reducer("/nonexistent/openblaster.so"))
@@ -99,7 +132,8 @@ class PlaybackMeterRecoveryTest(unittest.TestCase):
         self.receive(self.meter.process, b"\0" * 4)
         self.assertEqual(self.meter.last_data, self.now)
         self.assertEqual(self.meter.levels, (-math.inf, -math.inf))
-        self.assertEqual(self.meter.message, "Silence mesuré")
+        expected = localized("Silence mesuré", "Silence measured")
+        self.assertEqual(self.meter.message, expected)
         self.assertFalse(self.meter.retry_timer)
         self.assertTrue(self.meter.check_samples())
 

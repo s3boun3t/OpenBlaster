@@ -12,22 +12,16 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from runtime import DEBIAN_VERSION, DESKTOP, ICON, ROOT, build_runtime, desktop_entry, icon_bytes
+from meson_stage import distribution_files
+from runtime import DEBIAN_VERSION, ROOT
 
 
-def build_package(stage, output, architecture, epoch, maintainer):
+def build_package(stage, output, architecture, epoch, maintainer, build=None):
     root = stage / "root"
     usr = root / "usr"
     app = usr / "lib/open-blaster"
-    build_runtime(app)
-    launcher = usr / "bin/open-blaster"
-    write(launcher, b"""#!/bin/sh
-set -eu
-prefix=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)
-exec "$prefix/lib/open-blaster/open-blaster" "$@"
-""", 0o755)
-    write(usr / "share" / DESKTOP, desktop_entry("open-blaster"))
-    write(usr / "share" / ICON, icon_bytes())
+    for path, (data, mode) in distribution_files(build).items():
+        write(root / path, data, mode)
     docs = usr / "share/doc/open-blaster"
     write(docs / "copyright", b"""Open Blaster contributors
 
@@ -55,7 +49,7 @@ Priority: optional
 Architecture: {architecture}
 Maintainer: {maintainer}
 Installed-Size: {size_kib}
-Depends: python3 (>= 3.12), python3-gi, gir1.2-gtk-4.0 (>= 4.22), python3-pil, python3-gi-cairo, libasound2t64 | libasound2, libpipewire-0.3-0t64 (>= 1.6.2) | libpipewire-0.3-0 (>= 1.6.2), libc6 (>= {libc}), pipewire-bin, wireplumber
+Depends: python3 (>= 3.14), python3-gi, gir1.2-gtk-4.0 (>= 4.22), python3-pil, python3-gi-cairo, libasound2t64 | libasound2, libpipewire-0.3-0t64 (>= 1.6.2) | libpipewire-0.3-0 (>= 1.6.2), libc6 (>= {libc}), pipewire-bin, wireplumber
 Description: GTK4 controller and diagnostics for supported Creative sound cards
  Open Blaster observes and controls qualified ALSA and PipeWire paths.
  It includes a demonstration mode. The sound-card driver is installed separately.
@@ -79,6 +73,7 @@ def write(path, data, mode=0o644):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path, help="directory outside the source snapshot")
+    parser.add_argument("--build-dir", type=Path, help="reuse a verified Meson release build")
     args = parser.parse_args()
     try:
         output = args.output_dir.resolve()
@@ -97,7 +92,7 @@ def main():
         with TemporaryDirectory(prefix=".open-blaster-deb-", dir=output) as temp:
             stage = Path(temp)
             archive = stage / filename
-            build_package(stage, archive, architecture, epoch, maintainer)
+            build_package(stage, archive, architecture, epoch, maintainer, args.build_dir)
             try:
                 os.link(archive, target)
             except FileExistsError:

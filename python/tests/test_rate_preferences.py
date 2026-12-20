@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from expected_text import localized
 import audio
 import rate_preferences as rates
 from overview import Gdk, Gio, Gtk, Overview
@@ -205,7 +206,7 @@ class RatePreferenceGtkTest(unittest.TestCase):
         snapshot = replace(sample, card=card, session=replace(sample.session, graph_clock=clock))
         window.preferences = rates.update_card({}, audio.rate_card_key(card), "rate", 0)
         self.assertEqual(window.rate_plan_for_preview(snapshot), rates.RatePlan(0, 0))
-        self.assertIn("DSP en attente", window.rate_summary(snapshot))
+        self.assertIn(localized("DSP en attente", "DSP waiting"), window.rate_summary(snapshot))
         context = window.rate_preview_context(snapshot)
         self.assertNotEqual(context, window.rate_preview_context(
             replace(snapshot, card=replace(card, pcm_confirmed=False))))

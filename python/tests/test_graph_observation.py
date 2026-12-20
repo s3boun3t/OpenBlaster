@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from expected_text import localized
 import audio
 from audio_writer import AudioWriter
 from overview import main
@@ -41,6 +42,38 @@ class GraphObservationTest(unittest.TestCase):
         self.assertEqual(report["card"]["key"], "ae9")
         self.assertNotIn("ae9_running_pcms", report["card"])
         self.assertNotIn("ae9_optical_monitor", report["session"])
+
+    def test_notification_keeps_its_observed_rate_and_route_without_an_application_command(self):
+        for role, system_sound in (("Notification", True), ("event", True), ("EVENT", True),
+                                   (None, False), ("Music", False), ("Communication", False),
+                                   ("Game", False), ("Unknown", False), (42, False)):
+            with self.subTest(role=role):
+                node = stream()
+                node["info"]["props"]["application.name"] = "Muffin"
+                if role is not None:
+                    node["info"]["props"]["media.role"] = role
+                sink = deepcopy(analog)
+                sink["info"]["state"] = "running"
+                dump = [device, sink, defaults(entry(0, "sink", "creative")),
+                        settings, node, link()]
+                with patch.object(audio, "command", side_effect=lambda *args: (
+                        json.dumps(dump) if args == ("pw-dump",) else "Volume: 0.60")):
+                    session = audio.observe_session(card, snapshot.card.pci)
+                app, = session.applications
+                self.assertEqual(app.rate, 192000)
+                self.assertEqual(app.sink_nodes, (21,))
+                self.assertTrue(app.running)
+                self.assertTrue(session.playback_active)
+                self.assertEqual(app.title, "Muffin")
+                self.assertEqual(app.media_role, role if isinstance(role, str) else None)
+                self.assertIs(app.system_sound, system_sound)
+                self.assertEqual(session.streams, ((app.title, app.destination),))
+                target = replace(app.target, generation=7)
+                session = replace(session, applications=(replace(app, target=target),))
+                current = replace(snapshot, session=session, generation=7)
+                self.assertEqual(audio.rate_streams(current), session.applications)
+                self.assertEqual(audio.application_stream(current, target),
+                                 None if system_sound else session.applications[0])
 
     def test_explicit_foreign_alsa_id_cannot_inherit_a_valid_route(self):
         matching = {"alsa.id": "AE7"}
@@ -207,5 +240,76 @@ class GraphObservationTest(unittest.TestCase):
         with (patch.object(audio, "observe", return_value=replace(snapshot, session=after)),
               patch.object(writer, "bound") as bind):
             _, message = writer.run(audio.change_application, target, application="mute", value=True)
-        self.assertIn("flux n’est plus confirmé", message)
+        self.assertIn(localized("flux n’est plus confirmé", "stream is no longer confirmed"), message)
         bind.assert_not_called()
+
+    def test_parent_and_pcm_must_be_unambiguous(self):
+        for fields, parent in (({"node.virtual": True}, True), ({"device.api": "bluez5"}, True),
+                               ({"alsa.driver_name": "snd_hda_intel"}, True),
+                               ({"api.alsa.path": "hdmi:2,0"}, False),
+                               ({"api.alsa.pcm.device": None}, False),
+                               ({"device.api": "pulse"}, False)):
+            with self.subTest(fields=fields):
+                dev, sink = deepcopy((device, analog))
+                (dev if parent else sink)["info"]["props"].update(fields)
+                node = audio.Node(21, sink["info"]["props"], {})
+                self.assertFalse(audio.matches_card(node, {"22": dev["info"]}, card, snapshot.card.pci))
+
+    def test_pcm_id_cannot_follow_recycled_index_or_duplicate_info(self):
+        with TemporaryDirectory() as root:
+            local = replace(card, root=root)
+            path = Path(local.proc) / "pcm0p/info"
+            path.parent.mkdir(parents=True)
+            node = audio.Node(21, analog["info"]["props"] | {"alsa.id": "Analog"}, {})
+            for info in ("card: 3\ndevice: 0", "card: 2\ndevice: 4", "id: Other",
+                         "card: 2\ndevice: 0\nstream: CAPTURE"):
+                path.write_text("id: Analog\n" + info)
+                self.assertFalse(audio.matches_card(node, {"22": device["info"]}, local, snapshot.card.pci))
+
+    def test_zxr_driver_alias_requires_creative_parent_and_card(self):
+        zxr = replace(card, model=audio.boards.MODELS["zxr"], id="ZxR")
+        for alias in ("sb_zxr", "SB-ZxR", audio.ae9.DRIVER):
+            node = audio.Node(21, analog["info"]["props"] | {"alsa.driver_name": alias}, {})
+            self.assertTrue(audio.matches_card(node, {"22": device["info"]}, zxr, snapshot.card.pci))
+            if alias != audio.ae9.DRIVER:
+                self.assertFalse(audio.matches_card(node, {"22": device["info"]}, card, snapshot.card.pci))
+            self.assertFalse(audio.matches_card(node, {"22": device["info"]}, zxr, "0000:03:00.0"))
+
+    def test_hw_params_require_single_complete_readback(self):
+        with TemporaryDirectory() as root:
+            local = replace(card, root=root)
+            path = Path(local.proc) / "pcm0p/sub0/hw_params"
+            path.parent.mkdir(parents=True)
+            header = "format: S32_LE\nchannels: 2\nrate: "
+            for value in ("48000bad", "48000\nrate: 96000", "48000\nchannels: 6", "48000\nformat: S16_LE"):
+                path.write_text(header + value)
+                self.assertEqual(audio.pcm_format_at(local, "pcm0p"), (None, None, False))
+            path.write_text(header + "96000 (96000/1)\n")
+            self.assertEqual(audio.pcm_format_at(local, "pcm0p"), ((96000, 2), "S32_LE", True))
+
+    def test_incomplete_graph_never_substitutes_default_for_destination(self):
+        for raw in (None, "invalid", "{}", "[]"):
+            with patch.object(audio, "command", return_value=raw):
+                session = audio.observe_session(card, snapshot.card.pci)
+            if session:
+                self.assertIsNone(session.default_output)
+                self.assertIsNone(session.graph_rate)
+                self.assertFalse(session.inputs)
+        first, second = link(), link()
+        first["info"]["input-node-id"] = 60
+        second["id"] = 51
+        second["info"]["output-node-id"] = 60
+        observed = self.observe(stream(), first, second)
+        self.assertEqual(observed.default_output, "analogique")
+        app, = observed.applications
+        self.assertEqual(app.sink_nodes, ())
+        self.assertIsNone(app.target)
+        self.assertEqual(app.rate, 192000)
+
+    def test_kit_ca0132_pcm_recognition_is_observation_only(self):
+        host = audio.ae9.Card(index=2, id="ZxR", model=audio.ae9.CA0132_MODELS["zxr"])
+        props = analog["info"]["props"] | {"alsa.id": "ZxR", "alsa.driver_name": "snd_hda_intel"}
+        self.assertTrue(audio.ae9.is_our_card(props, host))
+        self.assertFalse(audio.ae9.is_our_card(props | {"api.alsa.pcm.device": 3}, host))
+        self.assertFalse(audio.matches_card(audio.Node(21, props, {}), {"22": device["info"]},
+                                            host, snapshot.card.pci))

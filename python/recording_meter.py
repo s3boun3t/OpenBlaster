@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""GTK event-loop adapter for the stereo pw-record meter in SbAe9-SBC 0.25.0."""
+"""GTK event-loop adapter for the pw-record meter in SbAe9-SBC 0.27.0."""
 from collections import deque
+from pathlib import Path
 import logging
 import math
 import struct
+from uuid import uuid4
 
 # PyGObject loads these namespaces dynamically from the installed typelibs.
 from gi.repository import Gio, GLib, Gtk, Pango  # pyright: ignore[reportAttributeAccessIssue]
@@ -15,17 +17,18 @@ LOG = logging.getLogger("open_blaster.meter")
 HISTORY_US = 12_000_000
 
 
-def block_peaks(block, size, left, right):
-    """Reduce only the complete stereo frames, including the magnitude of -32768."""
+def block_peaks(block, size, *prior):
+    """Reduce complete interleaved frames, including the magnitude of -32768."""
     if not size:
-        return left, right
+        return prior
     samples = struct.unpack_from(f"<{size // 2}h", block)
-    l_channel, r_channel = samples[::2], samples[1::2]
-    return max(left, max(l_channel), -min(l_channel)), max(right, max(r_channel), -min(r_channel))
+    count = len(prior)
+    return tuple(max(peak, max(samples[index::count]), -min(samples[index::count]))
+                 for index, peak in enumerate(prior))
 
 
 def load_reducer(path):
-    """Explicit benchmark opt-in. The installed application uses block_peaks."""
+    """Use the bundled reducer only after checking its stereo ABI."""
     import ctypes
 
     try:
@@ -53,16 +56,43 @@ def load_reducer(path):
     return None
 
 
-def meter_arguments(target):
+def load_surround_reducer(path):
+    import ctypes as c
+
+    try:
+        reduce = c.CDLL(str(path)).ob_peaks_s16le_51_v1
+        array = c.c_uint32 * 6
+        reduce.argtypes = (c.c_char_p, c.c_size_t, array)
+        reduce.restype = None
+
+        def peaks(block, size, *prior):
+            if len(prior) != 6 or not 0 <= size <= len(block) or size % 12:
+                raise ValueError("Invalid six-channel block")
+            values = array(*prior)
+            reduce(block, size, values)
+            if not all(old <= current <= 32768 for old, current in zip(prior, values)):
+                raise ValueError("Invalid six-channel peaks")
+            return tuple(values)
+
+        probe = struct.pack("<6h", -32768, 0, 123, -200, 1, -3)
+        if peaks(probe, 12, 0, 22, 0, 0, 0, 0) == (32768, 22, 123, 200, 1, 3):
+            return peaks
+    except (OSError, AttributeError, ValueError, c.ArgumentError):
+        pass
+    return None
+
+
+def meter_arguments(target, capture_token=None):
     # Measuring an output must not by itself keep its playback path running.
     monitor = ("stream.capture.sink=true stream.dont-remix=true node.passive=true "
                if isinstance(target, PlaybackMonitor) else "")
-    if isinstance(target, CaptureTarget) and target.model == "ae9":
-        # On the AE-9, follow only a capture already in use.
-        monitor = "stream.dont-remix=true node.passive=true "
+    if capture_token:
+        monitor = f"stream.dont-remix=true openblaster.capture.token={capture_token} "
+    channels = target.channels
+    rate = target.rate if isinstance(target, PlaybackMonitor) else 48000
     return [
-        "pw-record", "--target", str(target.serial), "--raw", "--rate", "48000",
-        "--channels", "2", "--channel-map", "FL,FR", "--format", "s16",
+        "pw-record", "--target", str(target.serial), "--raw", "--rate", str(rate),
+        "--channels", str(len(channels)), "--channel-map", ",".join(channels), "--format", "s16",
         "-P", '{ node.description="Open Blaster · Vumètre" node.dont-fallback=true '
               'node.dont-reconnect=true node.dont-move=true openblaster.meter=true ' + monitor + '}', "-",
     ]
@@ -71,8 +101,12 @@ def meter_arguments(target):
 class RecordingMeter:
     def __init__(self, changed):
         self.changed = changed
-        self.reducer = None
+        self.reducer = load_reducer(Path(__file__).with_name("pipewire_writer.so"))
+        self.surround_reducer = load_surround_reducer(Path(__file__).with_name("pipewire_writer.so"))
         self.process = None
+        self.retiring = None
+        self.capture_token = None
+        self.capture_verified = False
         self.target = None
         self.trace = deque(maxlen=120)
         self.trace_target = None
@@ -93,6 +127,8 @@ class RecordingMeter:
         self.retry_delay = 1
 
     def stop(self, message=None):
+        if isinstance(self.trace_target, PlaybackMonitor):
+            self.select_history_target(None)
         self.requested = None
         if self.retry_timer:
             GLib.source_remove(self.retry_timer)
@@ -124,13 +160,21 @@ class RecordingMeter:
 
     def stop_process(self, message):
         process, self.process = self.process, None
+        capture_token, self.capture_token = self.capture_token, None
+        self.capture_verified = False
+        if capture_token:
+            self.select_history_target(None)
         self.target = None
         if self.watchdog:
             GLib.source_remove(self.watchdog)
             self.watchdog = 0
         if process:
             process.force_exit()
-            process.wait_async(None, None)
+            if capture_token:
+                self.retiring = process
+                process.wait_async(None, self.capture_reaped)
+            else:
+                process.wait_async(None, None)
         self.levels = None
         self.new_trace_segment = True
         self.buffer = b""
@@ -141,6 +185,17 @@ class RecordingMeter:
         self.message = message
         self.changed()
 
+    def capture_reaped(self, process, result):
+        process.wait_finish(result)
+        if self.retiring is process:
+            self.retiring = None
+
+    def confirm_capture(self, state):
+        if state is True:
+            self.capture_verified = True
+        elif state is False or self.capture_verified:
+            self.interrupted(tr("Measurement interrupted or input busy"))
+
     def clear_peak(self):
         self.peak = None
         self.peaks = None
@@ -150,7 +205,11 @@ class RecordingMeter:
     def start(self, target):
         if self.process:
             self.stop_process(tr("Measurement stopped"))
+        if self.retiring:
+            return
         self.select_history_target(target)
+        if isinstance(target, CaptureTarget) and target.model == "ae9":
+            self.capture_token = uuid4().hex
         try:
             launcher = Gio.SubprocessLauncher.new(
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE,
@@ -158,13 +217,13 @@ class RecordingMeter:
             runtime = session_environment().get("XDG_RUNTIME_DIR")
             if runtime:
                 launcher.setenv("XDG_RUNTIME_DIR", runtime, True)
-            self.process = launcher.spawnv(meter_arguments(target))
+            self.process = launcher.spawnv(meter_arguments(target, self.capture_token))
         except GLib.Error:
             self.interrupted(tr("Measurement unavailable"))
             return
         self.target = target
         self.buffer = b""
-        self.window = [0, 0]
+        self.window = [0] * len(target.channels)
         self.sample_time = self.last_data = GLib.get_monotonic_time()
         self.watchdog = GLib.timeout_add(500, self.check_samples)
         self.message = tr("Waiting for signal")
@@ -175,7 +234,9 @@ class RecordingMeter:
         if GLib.get_monotonic_time() - self.last_data < 3_000_000:
             return GLib.SOURCE_CONTINUE
         self.watchdog = 0
-        self.interrupted(tr("Measurement unavailable · no samples received"))
+        unconfirmed = tr("Stereo link unconfirmed") if len(self.window) == 2 else tr("Not confirmed")
+        self.interrupted(unconfirmed if self.capture_token and not self.capture_verified
+                         else tr("Measurement unavailable · no samples received"))
         return GLib.SOURCE_REMOVE
 
     def read(self, process):
@@ -193,22 +254,29 @@ class RecordingMeter:
         if not data:
             self.interrupted(tr("Measurement interrupted or input busy"))
             return
+        if self.capture_token and not self.capture_verified:
+            self.read(process)
+            return
         block = self.buffer + data
-        size = len(block) - len(block) % 4
+        frame_size = 2 * len(self.window)
+        size = len(block) - len(block) % frame_size
         self.buffer = block[size:]
         if not size:
             self.read(process)
             return
         now = self.last_data = GLib.get_monotonic_time()
         self.retry_delay = 1
-        if self.reducer is not None:
-            try:
-                self.window[:] = self.reducer(block, size, *self.window)
-            except (OSError, ValueError, TypeError):
+        reducer = self.reducer if len(self.window) == 2 else self.surround_reducer
+        try:
+            self.window[:] = (reducer or block_peaks)(block, size, *self.window)
+        except (OSError, ValueError, TypeError):
+            if len(self.window) == 2:
                 self.reducer = None
-        if self.reducer is None:
+            else:
+                self.surround_reducer = None
             self.window[:] = block_peaks(block, size, *self.window)
-        if now - self.sample_time >= self.sample_interval:
+        if (self.capture_token and self.levels is None
+                or now - self.sample_time >= self.sample_interval):
             self.levels = tuple(20 * math.log10(value / 32768) if value else -math.inf
                                 for value in self.window)
             level = max(self.levels)
@@ -218,7 +286,7 @@ class RecordingMeter:
             self.saturated = self.saturated or max(self.window) >= 32767
             self.trace.append((now, level, self.sample_interval, self.new_trace_segment))
             self.new_trace_segment = False
-            self.window = [0, 0]
+            self.window = [0] * len(self.window)
             self.sample_time = now
             self.message = tr("Silence measured") if level == -math.inf else tr("Live measurement")
             self.changed()
@@ -263,9 +331,20 @@ class MeterDisplay(Gtk.Grid):
         super().__init__(column_spacing=8, row_spacing=6)
         self.drawing = drawing
         self.vertical = vertical
+        self.names = None
+        self.set_channel_names(names)
+
+    def set_channel_names(self, names):
+        names = tuple(names)
+        if names == self.names:
+            return
+        self.names = names
+        while child := self.get_first_child():
+            self.remove(child)
         self.rails = []
         self.readouts = []
         self.values = [(None, None)] * len(names)
+        drawing, vertical = self.drawing, self.vertical
         for index, name in enumerate(names):
             caption = Gtk.Label(label=name, xalign=0)
             caption.add_css_class("ob-subtle")
@@ -321,8 +400,8 @@ class MeterDisplay(Gtk.Grid):
 
     def set_levels(self, levels, peaks=None):
         for index, (rail, text) in enumerate(zip(self.rails, self.readouts)):
-            value = levels[index] if levels else None
-            peak = peaks[index] if peaks else None
+            value = levels[index] if levels and len(levels) == len(self.rails) else None
+            peak = peaks[index] if peaks and len(peaks) == len(self.rails) else None
             previous_value, previous_peak = self.values[index]
             if (value, peak) == (previous_value, previous_peak):
                 continue

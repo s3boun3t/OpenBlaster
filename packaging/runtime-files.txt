@@ -33,6 +33,8 @@ python/cards/common.py
 python/cards/zxr.py
 python/help_text.py
 python/i18n.py
+python/kit_boards.py
+python/launcher.py
 python/overview.py
 python/rate_preferences.py
 python/recording_meter.py
@@ -42,5 +44,6 @@ python/sbae9kit/__init__.py
 python/sbae9kit/ae9.py
 python/sbae9kit/boards.py
 python/sbae9kit/mixer.py
+python/peq.py
 python/sbx_profiles.py
 python/signal_path.py

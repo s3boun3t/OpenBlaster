@@ -133,55 +133,210 @@ def check_monitor(destination):
             process.terminate()
 
 
-def check_ae9_capture_monitor():
+def check_surround_monitor():
+    """Verify six named channels through PipeWire, including a reordered sink."""
+    import math
+    import struct
+    from unittest.mock import patch
+
     import gi
     gi.require_version("Gtk", "4.0")
-    from recording_meter import CaptureTarget, meter_arguments
+    from recording_meter import GLib, PlaybackMonitor, RecordingMeter
+
+    layout = ("FL", "FR", "FC", "LFE", "RL", "RR")
+    amplitudes = (16000, 8000, 4000, 2000, 1000, 500)
+    name = "ae9_surround_fixture"
+    call("pw-cli", "create-node", "adapter",
+         "{ factory.name=support.null-audio-sink media.class=Audio/Sink "
+         f"node.name={name} audio.position=[ FL FR RL RR FC LFE ] object.linger=true }}")
 
     def wait_for(predicate):
-        for _ in range(90):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            while GLib.MainContext.default().pending():
+                GLib.MainContext.default().iteration(False)
+            rows = json.loads(call("pw-dump").stdout)
+            result = predicate(rows)
+            if result:
+                return result
+            time.sleep(.025)
+        raise AssertionError("Surround monitor qualification timed out")
+
+    sink = wait_for(lambda rows: next((row for row in rows
+        if row.get("info", {}).get("props", {}).get("node.name") == name), None))
+    serial = sink["info"]["props"]["object.serial"]
+    target = PlaybackMonitor("fixture", serial, name, 6, channels=layout)
+    meter = RecordingMeter(lambda: None)
+    # A generated test tone lives only in the private sandbox's temporary
+    # filesystem and never comes from a user's audio source.
+    tone = RT / "surround-tone.raw"
+    period = b"".join(struct.pack("<6h", *(round(a * math.sin(math.tau * i / 48))
+                                             for a in amplitudes)) for i in range(48))
+    tone.write_bytes(period * 8000)
+    playback = None
+    try:
+        playback = subprocess.Popen(["pw-play", "--raw", "--target", str(serial),
+            "--rate", "48000", "--channels", "6", "--channel-map", ",".join(layout),
+            "--format", "s16", "-P", "{ stream.dont-remix=true node.dont-fallback=true }", str(tone)],
+            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wait_for(lambda rows: any(row["id"] == sink["id"] and row["info"]["state"] == "running"
+                                  for row in rows))
+        with patch.dict(os.environ, env):
+            meter.follow(target)
+        assert meter.process
+
+        def reader_links(rows):
+            readers = [row for row in rows if row["type"].endswith(":Node")
+                       and row["info"]["props"].get("openblaster.meter")]
+            if len(readers) != 1:
+                return None
+            reader = readers[0]
+            formats = reader["info"].get("params", {}).get("Format", [])
+            if not formats:
+                return None
+            ports = {row["id"]: row["info"]["props"].get("audio.channel")
+                     for row in rows if row["type"].endswith(":Port")}
+            links = [(row["info"]["output-node-id"], ports.get(row["info"]["output-port-id"]),
+                      ports.get(row["info"]["input-port-id"]))
+                     for row in rows if row["type"].endswith(":Link")
+                     and row["info"]["input-node-id"] == reader["id"] and row["info"]["state"] == "active"]
+            if len(links) != 6:
+                return None
+            assert formats[0]["position"] == list(layout), formats
+            assert set(links) == {(sink["id"], channel, channel) for channel in layout}, links
+            return links
+
+        links = wait_for(reader_links)
+        levels = wait_for(lambda _: meter.levels if meter.levels and all(map(math.isfinite, meter.levels)) else None)
+        assert len(levels) == 6
+        for amplitude, level in zip(amplitudes, levels):
+            assert abs((level - levels[0]) - 20 * math.log10(amplitude / amplitudes[0])) < 1., levels
+        print("Moniteur 5.1 privé :", links, "crêtes dBFS", tuple(round(level, 2) for level in levels), flush=True)
+    finally:
+        meter.stop()
+        if playback is not None and playback.poll() is None:
+            playback.terminate()
+            playback.wait(timeout=3)
+        tone.unlink()
+        call("pw-cli", "destroy", str(sink["id"]))
+    wait_for(lambda rows: not any(row["type"].endswith(":Node")
+                                  and row["info"]["props"].get("openblaster.meter") for row in rows))
+    assert not meter.process and not meter.watchdog and not meter.retry_timer
+    print("Moniteur 5.1 privé : lecteur et temporisateurs retirés.", flush=True)
+
+
+def check_ae9_capture_monitor():
+    import gi
+    from unittest.mock import patch
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import GLib
+    from recording_meter import CaptureTarget, RecordingMeter, meter_arguments
+
+    def wait_for(predicate):
+        deadline = time.monotonic() + 4
+        context = GLib.MainContext.default()
+        while time.monotonic() < deadline:
+            while context.pending():
+                context.iteration(False)
             rows = json.loads(call("pw-dump").stdout)
             if result := predicate(rows):
                 return result
             time.sleep(.025)
-        raise AssertionError("État du moniteur de capture passif non confirmé")
+        raise AssertionError("État du lecteur AE-9 non confirmé")
 
-    def named(rows):
+    def named(rows, name):
         return next((row for row in rows
-                     if row.get("info", {}).get("props", {}).get("node.name") == "ae9_capture_fixture"), None)
+                     if row.get("info", {}).get("props", {}).get("node.name") == name), None)
 
-    def linked(rows):
-        meters = {r["id"] for r in rows if r["type"].endswith(":Node")
-                  and str(r["info"]["props"].get("openblaster.meter")).lower() == "true"}
-        ports = [r["info"]["output-node-id"] for r in rows if r["type"].endswith(":Link")
-                 and r["info"]["input-node-id"] in meters and r["info"]["state"] == "active"]
-        return ports == [ident, ident]
+    def readers(rows, token):
+        return {r["id"] for r in rows if r["type"].endswith(":Node")
+                and r["info"]["props"].get("openblaster.capture.token") == token}
 
-    call("pw-cli", "create-node", "adapter",
-         "{ factory.name=support.null-audio-sink media.class=Audio/Source/Virtual "
-         "node.name=ae9_capture_fixture audio.position=[ FL FR ] object.linger=true }")
-    source = wait_for(named)
-    ident, serial = source["id"], source["info"]["props"]["object.serial"]
-    target = CaptureTarget("fixture", "fixture", "what_u_hear", ident, serial, model="ae9")
-    with subprocess.Popen(("pw-record", "--target", str(serial), "--raw", "-"),
-                          env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as reader:
+    def links(rows, token):
+        ids = readers(rows, token)
+        return [r["info"] for r in rows if r["type"].endswith(":Link")
+                and r["info"]["input-node-id"] in ids]
+
+    def linked(rows, token):
+        ports = {r["id"]: r["info"]["props"] for r in rows if r["type"].endswith(":Port")}
+        active = links(rows, token)
+        pair = {(ports[link["output-port-id"]]["audio.channel"],
+                 ports[link["input-port-id"]]["audio.channel"]) for link in active}
+        return (len(active) == 2 and pair == {("FL", "FL"), ("FR", "FR")}
+                and all(link["output-node-id"] == ident and link["state"] == "active" for link in active))
+
+    def default_source():
+        return call("pactl", "get-default-source").stdout.strip()
+
+    name, other = "ae9_capture_fixture", "ae9_other_source"
+    with ExitStack() as stack:
+        for node in (name, other):
+            call("pw-cli", "create-node", "adapter",
+                 "{ factory.name=support.null-audio-sink media.class=Audio/Source/Virtual "
+                 f"node.name={node} audio.position=[ FL FR ] object.linger=true }}")
+            row = wait_for(lambda rows: named(rows, node))
+            stack.callback(call, "pw-cli", "destroy", str(row["id"]))
+        saved = default_source()
+        if saved:
+            stack.callback(call, "pactl", "set-default-source", saved)
+        call("pactl", "set-default-source", other)
+        assert default_source() == other
+        source = wait_for(lambda rows: named(rows, name) if named(rows, name)["info"]["state"] == "suspended" else None)
+        ident, serial = source["id"], source["info"]["props"]["object.serial"]
+        target = CaptureTarget("fixture", "fixture", "mic", ident, serial, model="ae9")
+        meter = RecordingMeter(lambda: None)
+        with patch.dict(os.environ, env):
+            meter.start(target)
+        token = meter.capture_token
         try:
-            wait_for(lambda rows: named(rows)["info"]["state"] == "running")
-            with subprocess.Popen(meter_arguments(target), env=env,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as monitor:
-                try:
-                    wait_for(linked)
-                    reader.terminate()
-                    reader.wait(timeout=3)
-                    wait_for(lambda rows: named(rows)["info"]["state"] in ("idle", "suspended"))
-                finally:
-                    monitor.terminate()
-                    monitor.wait(timeout=3)
+            assert meter.process and token
+            wait_for(lambda rows: linked(rows, token))
+            wait_for(lambda rows: named(rows, name)["info"]["state"] == "running")
+            assert meter.levels is None
+            meter.confirm_capture(True)
+            assert wait_for(lambda _: meter.levels) == (float("-inf"),) * 2
+            assert default_source() == other
         finally:
-            if reader.poll() is None:
-                reader.terminate()
-            call("pw-cli", "destroy", str(ident))
-    print("Capture AE-9 virtuelle : deux liens du moniteur vers la source choisie, retour au repos au départ du client.")
+            meter.stop()
+            wait_for(lambda rows: not meter.retiring and (not token or not readers(rows, token)))
+        assert not meter.trace
+        wait_for(lambda rows: named(rows, name)["info"]["state"] in ("idle", "suspended"))
+
+        with subprocess.Popen(("pw-record", "--target", str(serial), "--raw", "-"),
+                              env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as other_client:
+            try:
+                wait_for(lambda rows: named(rows, name)["info"]["state"] == "running")
+                with subprocess.Popen(meter_arguments(target, "acm-test"), env=env,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as reader:
+                    try:
+                        wait_for(lambda rows: linked(rows, "acm-test"))
+                    finally:
+                        reader.terminate()
+                        reader.wait(timeout=3)
+                wait_for(lambda rows: not readers(rows, "acm-test"))
+                assert named(json.loads(call("pw-dump").stdout), name)["info"]["state"] == "running"
+                assert other_client.poll() is None
+            finally:
+                other_client.terminate()
+                other_client.wait(timeout=3)
+
+        missing = CaptureTarget("fixture", "fixture", "mic", ident, serial + 1_000_000, model="ae9")
+        with subprocess.Popen(meter_arguments(missing, "acm-missing"), env=env,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as reader:
+            try:
+                deadline = time.monotonic() + .6
+                while reader.poll() is None and time.monotonic() < deadline:
+                    assert not links(json.loads(call("pw-dump").stdout), "acm-missing")
+                    time.sleep(.025)
+            finally:
+                if reader.poll() is None:
+                    reader.terminate()
+                reader.wait(timeout=3)
+        wait_for(lambda rows: not readers(rows, "acm-missing"))
+        assert default_source() == other
+    print("Capture AE-9 virtuelle : source suspendue réveillée, FL/FR et silence, "
+          "défaut et client tiers conservés, aucun repli sur série absente, lecteur retiré.")
 
 
 def measure_optical_gain(writer, generation, device):
@@ -374,6 +529,7 @@ def main():
 
             check_optical(writer, generation, hub)
             check_ae9_capture_monitor()
+            check_surround_monitor()
             # Bind a synthetic Device and the real null sink. The stand-in
             # ioctl must not run when an incoming stream leaves that sink.
             rows = json.loads(call("pw-dump").stdout)
@@ -382,6 +538,16 @@ def main():
             sink_identity = sink["id"], sink["info"]["props"]["object.serial"]
             playback_device = hub.create("device", "mixer-playback-device")
             emissions = []
+            with writer.bound(generation, *sink_identity, *playback_device) as connection:
+                revision = writer.watch_mixer(connection, on_route=True, watch_links=True)
+                # Switch identity after binding. Only a stand-in ioctl is available.
+                writer.check_card_identity(("ae9", "AE9", 2, "fixture", None, None, None))
+                refuse(lambda: writer.write_alsa_bound(
+                    connection, revision, generation, False, emissions.append, "AE9"))
+                assert not emissions
+                print("AE-9 après liaison privée, zéro émission.")
+                writer.invalidate_card()
+            generation = writer.generation
             with writer.bound(generation, *sink_identity, *playback_device) as connection:
                 revision = writer.watch_mixer(connection, on_route=True, watch_links=True)
                 writer.write_alsa_bound(connection, revision, generation, False, emissions.append, "nominal")
@@ -429,10 +595,16 @@ def main():
             node = hub.create("node", "mixer-route-node")
             refuse(lambda: send(writer, generation, node, gains=(.125, .0625), device=device, route=0))
             send(writer, route_generation, node, gains=(.125, .0625), device=device, route=0)
+            gains = (.125, .0625, .03125, .015625, .0078125, .00390625)
+            send(writer, route_generation, node, gains=gains, device=device, route=0)
             send(writer, route_generation, node, muted=True, device=device, route=0)
             route_props = param(device[0], "Route")[0]["props"]
-            assert route_props == {"channelVolumes": [.125, .0625], "mute": True}, route_props
-            print("Volume et sourdine ACP confirmés sur le Device lié.")
+            # pw-dump serializes float values to six decimal places.
+            observed = route_props["channelVolumes"]
+            assert len(observed) == len(gains) and all(abs(a - b) <= 0.00000051
+                                                       for a, b in zip(observed, gains)), route_props
+            assert route_props["mute"] is True, route_props
+            print("Six volumes distincts et sourdine ACP confirmés sur le Device lié.")
 
         with ExitStack() as stack:
             launch(stack, "pipewire", "pipewire-restart")

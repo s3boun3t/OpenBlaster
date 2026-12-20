@@ -21,7 +21,8 @@ struct fixture {
     char name[64];
     int32_t profile, route, port;
     bool save,profile_save,profile_serial,route_serial;
-    float channels[2];
+    float channels[6];
+    uint32_t channel_count;
     bool muted;
 };
 
@@ -146,7 +147,7 @@ static int dev_enum(void *data,int seq,uint32_t id,uint32_t start,uint32_t max,c
                 SPA_PARAM_ROUTE_save,SPA_POD_Bool(f->save), 0);
             spa_pod_builder_prop(&b, SPA_PARAM_ROUTE_props, 0);
             spa_pod_builder_add_object(&b, SPA_TYPE_OBJECT_Props, SPA_PARAM_Props,
-                SPA_PROP_channelVolumes, SPA_POD_Array(sizeof(float), SPA_TYPE_Float, 2, f->channels),
+                SPA_PROP_channelVolumes, SPA_POD_Array(sizeof(float), SPA_TYPE_Float, f->channel_count, f->channels),
                 SPA_PROP_mute, SPA_POD_Bool(f->muted));
             param=spa_pod_builder_pop(&b, &frame);
         } else if (id==SPA_PARAM_Profile || id==SPA_PARAM_EnumProfile) {
@@ -178,8 +179,10 @@ static int dev_set(void *data,uint32_t id,uint32_t flags,const struct spa_pod *p
             if (volumes && spa_pod_is_array(&volumes->value)) {
                 uint32_t count;
                 const void *values = spa_pod_get_array(&volumes->value, &count);
-                if (values && count == 2)
-                    memcpy(f->channels, values, sizeof(f->channels));
+                if (!values || (count != 2 && count != 6))
+                    return -EINVAL;
+                memcpy(f->channels, values, count * sizeof(f->channels[0]));
+                f->channel_count = count;
             }
             if (mute)
                 spa_pod_get_bool(&mute->value, &f->muted);
@@ -224,6 +227,7 @@ static void create(struct probe *p,const char *name,bool device,bool alsa) {
     assert(f && !f->owner);
     if (device) {
         f->channels[0] = f->channels[1] = 1.f;
+        f->channel_count = 2;
         struct pw_properties *props=pw_properties_new(PW_KEY_DEVICE_NAME,name,PW_KEY_MEDIA_CLASS,"Audio/Device",NULL);
         spa_hook_list_init(&f->hooks);
         f->device.iface=SPA_INTERFACE_INIT(SPA_TYPE_INTERFACE_Device,SPA_VERSION_DEVICE,&device_methods,f);

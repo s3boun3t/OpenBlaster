@@ -4,13 +4,13 @@
 
 ## English
 
-### 0.1.0-alpha.2 · 
+### 0.1.0-alpha.2 · Unreleased
 
-- The Sound Blaster AE-9 ACM keeps all six connector labels and their indicators separate in compact layouts with either Noto Sans or DejaVu Sans. Text wraps using the active font's metrics.
+- The Sound Blaster AE-9 ACM keeps all six connector labels and their indicators separate in compact layouts with either Noto Sans or DejaVu Sans. Text wraps using the active font's metrics. Connection panels keep a stable height by moving detailed PCM information to Diagnostics.
 - The playback signal path switches to a vertical layout when the visible area narrows. The horizontal path keeps its 100/52 px heights, and resizing preserves the animation phase.
 - GTK tests wait for actual allocation, reflow, painted nodes and animation progress. The four regression cases passed under Ubuntu 26.04.1 LTS with DejaVu Sans in a virtual machine without network or audio devices.
-- CI uses Node.js 24 actions for checkout and test artifact upload. It still runs the isolated full GTK suite with both fonts and all four private PipeWire benches. The two updated actions and artifact delivery still need a run on GitHub Actions.
-- For the amd64 package, use `sudo apt install ./open-blaster_0.1.0~alpha.2_amd64.deb` on a compatible system. See [installation and dependencies](BUILD.md). Ubuntu desktop and hardware coverage remain separate. Hardware validation covers the documented ZxR paths and selected AE-7 functions. AE-9 remains in observation mode with hardware writes disabled.
+- CI uses Node.js 24 actions (Checkout v7, Cache v6, Upload Artifact v7, Download Artifact v8 and Dependency Review v5). Dependabot groups GitHub Actions updates. It still runs the isolated full GTK suite with both fonts and all four private PipeWire benches. Meson/Ninja builds one verified stage and test root for the matrix. Source archive reconstruction and GitHub Actions qualification are tracked separately.
+- For the amd64 package, use `sudo apt install ./open-blaster_0.1.0~alpha.2_amd64.deb` on a compatible system. See [installation and dependencies](BUILD.md). Ubuntu desktop and hardware coverage remain separate. Hardware validation covers the documented ZxR paths and selected AE-7 functions. The standard AE-9 has partial hardware validation of the analog master, mute and qualified capture paths. Further hardware qualification remains open.
 
 ### 0.1.0-alpha.1
 
@@ -34,11 +34,11 @@
 
 ### 0.1.0-alpha.2 · Non publiée
 
-- Sur le module ACM de la Sound Blaster AE-9, les six libellés de prises et leurs repères restent distincts en largeur compacte avec Noto Sans et DejaVu Sans. Les retours à la ligne s’adaptent aux métriques de la police chargée.
+- Sur le module ACM de la Sound Blaster AE-9, les six libellés de prises et leurs repères restent distincts en largeur compacte avec Noto Sans et DejaVu Sans. Les retours à la ligne s’adaptent aux métriques de la police chargée. Les panneaux Connectique conservent leur hauteur, avec les détails PCM dans Diagnostic.
 - Le chemin du signal de Lecture se replie à la verticale lorsque la largeur visible diminue. Le tracé horizontal conserve ses hauteurs de 100 et 52 px, et le redimensionnement préserve la phase de l’animation.
 - Les tests GTK attendent l’allocation, le changement de disposition, les nœuds peints et l’avancement de l’animation. Les quatre cas de régression sont passés sous Ubuntu 26.04.1 LTS avec DejaVu Sans dans une VM sans réseau ni périphérique audio.
-- La CI utilise des actions Node.js 24 pour récupérer les sources et déposer l’artefact de test. Elle exécute toujours la suite GTK4 isolée avec les deux polices et les quatre bancs PipeWire privés. L’exécution des deux actions mises à jour et la remise de l’artefact restent à vérifier sur GitHub Actions.
-- Pour installer le paquet amd64 sur un système compatible, utilisez `sudo apt install ./open-blaster_0.1.0~alpha.2_amd64.deb`. Voir [l’installation et les dépendances](BUILD.md#français). La qualification du bureau et du matériel sous Ubuntu reste distincte. Les essais matériels couvrent les trajets ZxR documentés et certaines fonctions de l’AE-7. L’AE-9 reste en observation, écritures matérielles désarmées.
+- La CI utilise les actions Node.js 24 Checkout v7, Cache v6, Upload Artifact v7, Download Artifact v8 et Dependency Review v5. Dependabot regroupe les mises à jour des actions GitHub. Elle exécute toujours la suite GTK4 isolée avec les deux polices et les quatre bancs PipeWire privés. Meson/Ninja produit un stage et une racine de tests vérifiés pour la matrice. La reconstruction de l’archive source et la qualification GitHub Actions sont suivies séparément.
+- Pour installer le paquet amd64 sur un système compatible, utilisez `sudo apt install ./open-blaster_0.1.0~alpha.2_amd64.deb`. Voir [l’installation et les dépendances](BUILD.md#français). La qualification du bureau et du matériel sous Ubuntu reste distincte. Les essais matériels couvrent les trajets ZxR documentés et certaines fonctions de l’AE-7. L’AE-9 standard dispose d’une validation matérielle partielle du maître analogique, de la sourdine et des trajets de capture qualifiés. Les autres essais matériels restent ouverts.
 
 ### 0.1.0-alpha.1
 

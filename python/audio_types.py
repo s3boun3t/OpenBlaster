@@ -49,6 +49,8 @@ class CardState:
     subsystem_id: str | None = None
     module: str | None = None
     dsp_rates: tuple[int, ...] = ()
+    ae9_rates: tuple[int, ...] = ()
+    ae9_surround: bool = False
     pcm_confirmed: bool = False
     direct_supported: bool | None = None
     requested_output: str | None = None
@@ -66,8 +68,13 @@ class CardState:
     driver_observed_date: str | None = None
     mix_pcm_closed: bool = False
     optical_pcm: tuple[tuple[int, int] | None, str | None] | None = None
+    ae9_model_confirmed: bool = False
+    ae9_diagnostics: tuple[tuple[str, tuple[int, ...]], ...] = ()
     ae9_optical_pcm_audio: bool = False
     ae9_running_pcms: frozenset[str] = frozenset()
+    ae9_port_writable: bool = False
+    ae9_acm_writes: tuple[str, ...] = ()
+    ae9_firs: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -137,6 +144,9 @@ class CaptureTarget:
     generation: int | None = None
     binding: CaptureBinding | None = None
     model: str = "ae7"
+    observation: tuple = ()
+    channels: tuple[str, ...] = ("FL", "FR")
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -158,6 +168,9 @@ class PlaybackMonitor:
     route: str
     profile: int
     generation: int | None = None
+    observation: tuple = ()
+    channels: tuple[str, ...] = ("FL", "FR")
+    rate: int = 48000
 
 
 @dataclass(frozen=True)
@@ -167,6 +180,8 @@ class StreamTarget:
     sink_serial: int
     generation: int | None = None
     model: str = "ae7"
+    ae9_route: PlaybackRoute | None = None
+    capture: CaptureTarget | None = None
 
 
 @dataclass(frozen=True)
@@ -184,6 +199,11 @@ class PlaybackApplication:
     media_name: str | None = None
     serial: int | None = None
     running: bool | None = None
+    media_role: str | None = None
+
+    @property
+    def system_sound(self):
+        return self.media_role is not None and self.media_role.casefold() in ("notification", "event")
 
     @property
     def percent(self):
@@ -244,6 +264,7 @@ class Session:
     zxr_linked_streams: tuple[int, ...] = ()
     optical_running: bool = False
     optical_silent: bool = False
+    capture_apps: tuple[PlaybackApplication, ...] = ()
     capture_client_nodes: tuple[int, ...] = ()
     capture_stereo_nodes: tuple[int, ...] = ()
     analog_pcm: str | None = None
@@ -253,6 +274,14 @@ class Session:
     zxr_device: tuple[int, int, int | None] | None = None
     configured_sinks: tuple[str | None, ...] = ()
     ae9_optical_monitor: PlaybackMonitor | None = None
+    ae9_analog_route: PlaybackRoute | None = None
+    ae9_route_levels: tuple[tuple[float, ...], bool, tuple[str, ...]] | None = None
+    ae9_device: tuple[int, int, int, str] | None = None
+    ae9_analog_channels: tuple[str, ...] | None = None
+    ae9_test_links: tuple[str, ...] = ()
+    ae9_mic_feedback: bool = False
+    ae9_defaults: tuple[tuple[str | None, ...], ...] = ()
+    ae9_capture_readers: tuple[tuple[str, tuple[int, int] | bool | None], ...] = ()
 
 
 @dataclass(frozen=True)
