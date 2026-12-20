@@ -2,6 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import struct
+import os
 from unittest import TestCase
 from unittest.mock import patch, MagicMock
 
@@ -146,9 +147,10 @@ class CaptureTest(TestCase):
         self.assertFalse(tuple(audio.ae9_capture_apps(raw,[node],set(),links,links)))
 
     def test_native_six_peaks(self):
-        reducer = load_surround_reducer(Path(audio.__file__).with_name("pipewire_writer.so"))
-        if reducer is None:
-            self.skipTest("Native reducer not built")
+        path = Path(os.environ["OPENBLASTER_TEST_PEAKS"])
+        self.assertEqual(path, Path(audio.__file__).with_name("pipewire_writer.so"))
+        reducer = load_surround_reducer(path)
+        self.assertIsNotNone(reducer)
         block = struct.pack("<12h", -32768,5,-12,9,0,500,0,-10,17,100,2,-300)
         prior = (1,5,21,0,0,0)
         self.assertEqual(reducer(block,len(block),*prior), block_peaks(block,len(block),*prior))

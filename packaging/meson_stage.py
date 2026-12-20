@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import runtime  # noqa: E402
+import build_proof  # noqa: E402
 
 ROOT = runtime.ROOT
 APP = Path("usr/lib/open-blaster")
@@ -32,11 +33,14 @@ def read(path):
 
 def products(build, *, installed=False):
     read(ROOT / "packaging/runtime-files.txt")
+    if not installed:
+        for kind in build_proof.PRODUCERS:
+            build_proof.verify(build, kind)
     files = {}
     for path in runtime.runtime_paths():
         if path.is_absolute() or ".." in path.parts or path in files or path in (LIB, MO):
             raise ValueError(f"Invalid runtime entry: {path}")
-        source = ROOT / path
+        source = ROOT / ("packaging/app-launcher.sh" if path == Path("open-blaster") else path)
         if path.parts[:2] == ("assets", "runtime") and not source.exists():
             if source.resolve() != source:
                 raise ValueError(f"Symlinked artwork: {source}")
@@ -63,7 +67,7 @@ def desktop(files):
 def fixtures():
     for pattern in ("*.py", "ae9_controls.json", "run-isolated.sh", "fixtures/pipewire/*"):
         for path in (ROOT / TESTS).glob(pattern):
-            if path.name != "test_distribution.py":
+            if path.name not in ("test_distribution.py", "check_build_proof.py"):
                 yield path.relative_to(ROOT)
     for name in ("SbAe9-Kit-main.zip", "SbAe9-SBC-main.zip"):
         if (ROOT / name).exists():
@@ -142,20 +146,6 @@ def distribution_files(build=None):
                 or options["buildtype"] != "release" or options["debug"] or options["b_sanitize"]):
             raise ValueError("Expected this checkout's native Meson release build")
 
-        # A receipt alone cannot detect a newer C or PO source. Use the
-        # producer's own input lists, without running Ninja or repairing it.
-        configured = (info / "meson-info.json").stat().st_mtime_ns
-        if any(Path(src).stat().st_mtime_ns > configured
-               for src in json.loads(read(info / "intro-buildsystem_files.json"))):
-            raise ValueError("Stale Meson configuration, run meson compile first")
-        targets = {item["name"]: item for item in json.loads(read(info / "intro-targets.json"))}
-        for name, output in (("pipewire_writer", LIB), ("catalogue-fr", Path("po/openblaster.mo"))):
-            target = targets[name]
-            stamp = (build / output).stat().st_mtime_ns
-            if (target["filename"] != [str(build / output)]
-                    or any(Path(src).stat().st_mtime_ns > stamp
-                           for group in target["target_sources"] for src in group.get("sources", []))):
-                raise ValueError(f"Stale {name}, run meson compile first")
     except (KeyError, TypeError) as error:
         raise ValueError(f"Invalid Meson metadata in {info}") from error
     return sync(build / "stage", desktop(products(build)), verify=True)
@@ -164,11 +154,16 @@ def distribution_files(build=None):
 def main(build, action, *args):
     # Normalize directory modes even when invoked with a restrictive umask.
     os.umask(0o022)
-    build = Path(build).resolve(strict=True)
+    build = Path(build).absolute()
+    if not build.is_dir() or build.resolve(strict=True) != build:
+        raise ValueError(f"Expected a Meson build directory without symlinks: {build}")
     files = products(build)
     sync(build / "stage", desktop(files), verify=action != "stage")
     if action == "stage":
         return
+    if action == "launch":
+        launcher = build / "stage" / "usr/bin/open-blaster"
+        os.execv(launcher, [str(launcher), *args])
     # Use the verified private installation as the input to the test tree.
     files = {path: (read(build / "stage" / APP / path), mode)
              for path, (_, mode) in files.items()}
@@ -176,6 +171,9 @@ def main(build, action, *args):
     for path in fixtures():
         files[path] = read(ROOT / path), 0o755 if path.suffix == ".sh" else 0o644
     sync(tests, files, verify=action != "test-root")
+    if action == "check-products":
+        os.execv(sys.executable, [sys.executable, "-IB", str(tests / TESTS / "check_build.py"),
+                                  str(build / LIB), str(build / "po/openblaster.mo")])
     if action == "run":
         for path in (LIB, MO):
             print(tests / path, sha256(files[path][0]).hexdigest(), flush=True)
@@ -183,4 +181,7 @@ def main(build, action, *args):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    try:
+        main(*sys.argv[1:])
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"{error} (configure and compile the Meson build first)") from None

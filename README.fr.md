@@ -34,13 +34,13 @@ Construisez avec Meson ≥ 1.10 et ninja-build. Utilisez Python système 3.14 ou
 ```sh
 CC=gcc meson setup work/meson-release --wrap-mode=nodownload
 meson compile -C work/meson-release
-work/meson-release/stage/usr/bin/open-blaster --version
-work/meson-release/stage/usr/bin/open-blaster --demo
-work/meson-release/stage/usr/bin/open-blaster --demo --releve
-work/meson-release/stage/usr/bin/open-blaster
+./open-blaster --version
+./open-blaster --demo
+./open-blaster --demo --releve
+./open-blaster
 ```
 
-`--version` donne la version applicative sans carte ni affichage. Le panneau Informations de la fiche carte la distingue de la version du module chargé. `--releve` produit du JSON sans ouvrir de fenêtre. `--debug` active les journaux de diagnostic détaillés. Sans le transport compilé, l’application fonctionne en observation. Le français et l’anglais sont disponibles dans Paramètres. Le changement de langue prend effet au prochain lancement. Certains noms observés et messages de diagnostic conservent leur texte source.
+Le lanceur du checkout vérifie le stage release avant démarrage. Utilisez `OPENBLASTER_BUILD_DIR` pour sélectionner un autre build Meson. `--version` donne la version applicative sans carte ni affichage. Le panneau Informations de la fiche carte la distingue de la version du module chargé. `--releve` produit du JSON sans ouvrir de fenêtre. `--debug` active les journaux de diagnostic détaillés. Sans le transport compilé, l’application fonctionne en observation. Le français et l’anglais sont disponibles dans Paramètres. Le changement de langue prend effet au prochain lancement. Certains noms observés et messages de diagnostic conservent leur texte source.
 
 `--demo` démarre sur une AE-9 simulée. Dans **Paramètres → Carte et routage → Carte simulée**, choisissez ZxR, AE-7 ou AE-9 pour mettre à jour toute l’interface immédiatement. Le choix reste actif jusqu’à la fermeture de la fenêtre. La démo laisse intacts le matériel audio, la session audio et les préférences enregistrées. `--demo --releve` décrit toujours le scénario initial AE-9.
 

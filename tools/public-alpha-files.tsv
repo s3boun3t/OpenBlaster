@@ -49,7 +49,9 @@ data/style.css	data/style.css
 install.sh	install.sh
 meson.build	meson.build
 open-blaster	open-blaster
+packaging/app-launcher.sh	packaging/app-launcher.sh
 packaging/build-deb.py	packaging/build-deb.py
+packaging/build_proof.py	packaging/build_proof.py
 packaging/meson_stage.py	packaging/meson_stage.py
 packaging/runtime-files.txt	packaging/runtime-files.txt
 packaging/runtime.py	packaging/runtime.py
@@ -88,6 +90,7 @@ python/sbx_profiles.py	python/sbx_profiles.py
 python/signal_path.py	python/signal_path.py
 python/tests/ae9_controls.json	python/tests/ae9_controls.json
 python/tests/check_build.py	python/tests/check_build.py
+python/tests/check_build_proof.py	python/tests/check_build_proof.py
 python/tests/check_installed_catalog.py	python/tests/check_installed_catalog.py
 python/tests/expected_text.py	python/tests/expected_text.py
 python/tests/fixtures/pipewire/alsa-null.conf	python/tests/fixtures/pipewire/alsa-null.conf
@@ -126,7 +129,6 @@ python/tests/test_signal_path.py	python/tests/test_signal_path.py
 python/tests/test_widget_lifetime.py	python/tests/test_widget_lifetime.py
 python/tests/test_write_safety.py	python/tests/test_write_safety.py
 python/tests/test_zxr.py	python/tests/test_zxr.py
-tools/construire-ecritures-audio	tools/construire-ecritures-audio
 tools/prepare-public-alpha.py	tools/prepare-public-alpha.py
 tools/public-alpha-files.tsv	tools/public-alpha-files.tsv
 uninstall.sh	uninstall.sh

@@ -4,7 +4,7 @@
 
 ## Meson / Ninja
 
-From the extracted source distribution or development checkout. Use the commands below from the repository root with GCC, Meson 1.10+, Ninja, pkg-config, PipeWire/SPA headers, gettext and the application’s system Python dependencies. The isolated build products are tested by absolute path. Both distribution commands use the Meson stage. Use the stage launcher for the application. Never copy a diagnostic build into the source tree.
+From the extracted source distribution or development checkout. Use the commands below from the repository root with GCC, Meson 1.10+, Ninja, pkg-config, PipeWire/SPA headers, gettext and the application’s system Python dependencies. The isolated build products are tested by absolute path. Both distribution commands use the Meson stage. The checkout launcher verifies the selected Meson stage before starting the application. Meson/Ninja is the production build chain.
 
 Dans le checkout ou l’archive source extraite, partir de la racine avec GCC, Meson ≥ 1.10, Ninja, pkg-config, les en-têtes PipeWire/SPA, gettext et les dépendances Python système de l’application. Les répertoires suivants sont indépendants. Configurer une fois chacun. Le profil de référence reprend -O2. Aucun de ces profils n’installe de fichier.
 
@@ -16,20 +16,26 @@ CC=gcc meson setup work/meson-san --wrap-mode=nodownload -Dbuildtype=debug -Db_s
 
 ### Private application / Application privée
 
-From the checkout, build with the commands below. The private launcher uses the Meson runtime. The GTK and PipeWire tests require Bubblewrap. Run the distribution checks separately.
+From the checkout, build with the commands below. The checkout launcher uses the verified Meson runtime. The GTK and PipeWire tests require Bubblewrap. Run the distribution checks separately.
 
-Depuis la racine du checkout, avec les dépendances indiquées plus bas, Bubblewrap, Xvfb, xauth, xdotool, Fontconfig, DejaVu Sans et Noto Sans. Aucun `sudo` ni `meson install`. Après la configuration initiale, relancer la compilation avant chaque essai. Utiliser uniquement le lanceur privé pour cette version.
+Depuis la racine du checkout, avec les dépendances indiquées plus bas, Bubblewrap, Xvfb, xauth, xdotool, Fontconfig, DejaVu Sans et Noto Sans. Aucun `sudo` ni `meson install`. Après la configuration initiale, relancer la compilation avant chaque essai. Le lanceur du checkout vérifie le stage sélectionné.
 
 ```sh
 B=work/meson-dev
 meson compile -C "$B" -v
-"$B/stage/usr/bin/open-blaster" --version
-"$B/stage/usr/bin/open-blaster" --demo
+OPENBLASTER_BUILD_DIR="$B" ./open-blaster --version
+OPENBLASTER_BUILD_DIR="$B" ./open-blaster --demo
 ```
+
+Par défaut, `./open-blaster` sélectionne `work/meson-release`. La variable `OPENBLASTER_BUILD_DIR` sélectionne un autre build. Un build absent, périmé ou altéré est refusé. `--version` seul lit VERSION et reste disponible avant compilation. Le lanceur du stage et ceux installés exécutent leur instantané distribué.
+
+The checkout defaults to `work/meson-release`. Set `OPENBLASTER_BUILD_DIR` to select another build. Missing, stale or modified builds are refused. A standalone `--version` reads VERSION without building. The distributed launchers execute their own installed snapshot.
 
 La commande sans `--demo` utilise la session audio réelle avec les protections habituelles. Pour l’essai isolé en simulation, utiliser la suite `smoke` ci-dessous. Le fichier desktop conserve `Exec=open-blaster` et suit donc le PATH. Ne pas l’ouvrir directement pour sélectionner le build.
 
-Les fichiers privés sont sous `$B/stage/usr/lib/open-blaster`, le lanceur et les ressources bureau sous `$B/stage/usr/bin` et `$B/stage/usr/share`. Meson vérifie le contenu à chaque passage. Les empreintes et modes figurent dans `$B/stage.json` et `$B/test-root.json`. La comparaison est volontairement systématique, seules les entrées modifiées sont réécrites. En cas de fichier étranger, modifié à la main, obsolète ou de reçu perdu, conserver le dossier et configurer un répertoire neuf. Pour reconstruire de zéro, préférer cette méthode au nettoyage Ninja qui peut retirer les reçus.
+Les fichiers privés sont sous `$B/stage/usr/lib/open-blaster`, le lanceur et les ressources bureau sous `$B/stage/usr/bin` et `$B/stage/usr/share`. Meson vérifie le contenu à chaque passage. Les empreintes et modes figurent dans `$B/stage.json` et `$B/test-root.json`. Avant la compilation, Ninja vérifie les empreintes des sources C et PO et des recettes configurées. Les instantanés de sources produits dans le build alimentent directement le compilateur et msgfmt. Leurs reçus distincts `python/native-proof.json` et `po/catalog-proof.json` lient les empreintes des entrées aux produits effectifs. Un changement de contenu à date restaurée déclenche une nouvelle compilation. Une recette Meson modifiée à date restaurée exige `meson setup --reconfigure "$B"`. Les reçus de compilation restent privés au build. Un reçu de compilation absent ou incohérent force une reconstruction de son produit. Pour le stage et la racine de tests, la comparaison des fichiers et modes reste systématique. En cas de fichier étranger, modifié à la main, obsolète ou de reçu de stage perdu, conserver le dossier et configurer un répertoire neuf.
+
+Ninja checks the source content and configured recipes before compilation. The compiler and msgfmt consume the generated source snapshots, and separate producer receipts bind those inputs to the resulting product hashes. An explicit stale stage is refused. Rebuild with `meson compile -C "$B" stage`. A missing or inconsistent producer receipt triggers recompilation. For a damaged stage or test-root receipt, use a fresh build directory.
 
 ### Meson tests / Tests Meson
 
@@ -54,7 +60,7 @@ meson test -C "$B" -v --suite pipewire
 Les tests isolés montent `$B/test-root` en lecture seule sous `/app`, sans réseau ni carte physique. Les profils GTK couvrent fr/en et Noto/DejaVu. Les bancs route, mixer, rate et metadata créent leurs services privés. Les tests de distribution partagent un build Meson temporaire et utilisent des préfixes isolés. Ils restent hors de la découverte Meson pour éviter la récursion.
 
 ```sh
-bash python/tests/run-isolated.sh gtk test_distribution
+bash python/tests/run-isolated.sh distribution
 ```
 
 ### Debugging / Débogage de la version privée
@@ -143,27 +149,24 @@ cmp "$out"/*.deb "$out"/bis/*.deb
 
 Both desktop entries share an ID. The user entry names its absolute launcher. The system entry resolves `open-blaster` through PATH. En coexistence, vérifier `command -v open-blaster` et le champ Exec du fichier desktop actif. Utiliser un chemin explicite pour tester chaque version. Retirer la version utilisateur avec son préfixe d’origine, la version système avec son gestionnaire de paquets.
 
-### Reference / Parité avec la construction historique
+### Reference / Parité avec le témoin validé
 
-Release linking drops local symbols for Debian. Le profil de débogage garde ses symboles. Comparer les exports, le code et le catalogue avec la référence historique réservée au retour arrière. L’identifiant de construction ELF peut changer.
+Le module release est compilé avec le profil générique -O2 et les symboles locaux retirés à l'édition de liens. Le profil de débogage conserve ses symboles. Pour comparer à un DEB témoin validé, extraire le paquet dans un répertoire temporaire.
+
+Compare the release library and catalog to an extracted, validated Debian package.
 
 ```sh
 B=work/meson-release
-meson compile -C "$B" -v
+meson compile -C "$B" stage
 meson test -C "$B" -v build-products
-mkdir -p "$B/reference"
-./tools/construire-ecritures-audio "$B/reference/pipewire_writer.so"
-msgfmt --check -o "$B/reference/openblaster.mo" po/openblaster-python-fr.po
-for dir in reference python; do
-    nm -D --defined-only "$B/$dir/pipewire_writer.so" > "$B/$dir/exports.txt"
-    objcopy -O binary --only-section=.text "$B/$dir/pipewire_writer.so" "$B/$dir/code.bin"
-done
-cmp "$B/reference/exports.txt" "$B/python/exports.txt"
-cmp "$B/reference/code.bin" "$B/python/code.bin"
-cmp "$B/reference/openblaster.mo" "$B/po/openblaster.mo"
+reference=$(mktemp -d)
+dpkg-deb -x /path/to/validated-open-blaster.deb "$reference"
+cmp "$reference/usr/lib/open-blaster/python/pipewire_writer.so" "$B/python/pipewire_writer.so"
+cmp "$reference/usr/lib/open-blaster/locale/fr/LC_MESSAGES/openblaster.mo" "$B/po/openblaster.mo"
+nm -D --defined-only "$B/python/pipewire_writer.so"
 ```
 
-Le lanceur historique du checkout utilise encore `python/pipewire_writer.so` et `locale/fr/LC_MESSAGES/openblaster.mo` dans les sources. Leur exécution seule ne valide pas les produits Meson. Ne pas remplacer ces fichiers par les sorties de diagnostic.
+La CI teste également la modification des deux sources C et du PO à dates restaurées, avec compilation invalide, reconstruction valide et restauration du témoin. Les sondes C des bancs PipeWire sont des fixtures de test jetables.
 
 ## English
 
@@ -180,16 +183,16 @@ Run these commands from the source directory. Use the same system Python for the
 ```sh
 CC=gcc meson setup work/meson-release --wrap-mode=nodownload
 meson compile -C work/meson-release
-work/meson-release/stage/usr/bin/open-blaster --demo
+./open-blaster --demo
 meson test -C work/meson-release --print-errorlogs
-bash python/tests/run-isolated.sh gtk test_distribution
+bash python/tests/run-isolated.sh distribution
 ```
 
 The build requires `meson` (1.10 or later) and `ninja-build` on Ubuntu 26.04 or Mint 27. The stage contains the shared library and French catalog. Check the source distribution with `sha256sum -c SHA256SUMS` before building. The public source archive contains the adapted Kit and its license and provenance. The two private upstream ZIP comparisons are local-only. The delivered Kit tests run in the public GTK suites.
 
 Both the checkout and the source distribution use the same test inputs in `python/tests/fixtures/pipewire/` (ALSA null configuration, Python harness and two C probes). Missing inputs stop the affected bench before services start.
 
-The test runner uses an isolated runtime with a read-only source tree, no network and no `/dev/snd`. The demo smoke test checks JSON output and opens a GTK window under Xvfb. The PipeWire benches start dedicated services and exercise simulated devices. Physical playback requires a compatible, separately installed driver and session.
+The test runner uses the verified Meson test root, mounted read-only, with no network and no `/dev/snd`. The distribution suite uses an isolated source mount and a Meson build. The demo smoke test checks JSON output and opens a GTK window under Xvfb. The PipeWire benches start dedicated services and exercise simulated devices. Physical playback requires a compatible, separately installed driver and session.
 
 ### User installation and removal
 
@@ -218,13 +221,13 @@ dpkg-deb -c ../open-blaster-packages/open-blaster_*.deb
 
 The package derives Debian version `0.1.0~alpha.2` from the [application version](VERSION) reported by `./open-blaster --version`. It uses the native Debian architecture and installs under `/usr`. It includes the transport, catalog, license, credits and menu icon. Use a package manager to install or remove `open-blaster` when you intend to change a real system. To inspect without installing, use `dpkg-deb -x` on a temporary directory.
 
-The builder fixes archive timestamps with `SOURCE_DATE_EPOCH`, ownership and compression. A rebuild with the same source, toolchain and metadata must produce the same bytes. The default Debian maintainer metadata uses the project’s public GitHub identity. Use GitHub Issues for support. The build accepts an explicit `OPENBLASTER_MAINTAINER` override. The package was built and reconstructed on Linux Mint 27 and in an isolated Ubuntu 26.04.1 root, with identical DEBs for the same sources and toolchain. GitHub Actions, other distributions and desktop integration still need their own validation.
+The builder fixes archive timestamps with `SOURCE_DATE_EPOCH`, ownership and compression. A rebuild with the same source, toolchain and metadata must produce the same bytes. The default Debian maintainer metadata uses the project’s public GitHub identity. Use GitHub Issues for support. The build accepts an explicit `OPENBLASTER_MAINTAINER` override. The package was built and reconstructed on Linux Mint 27 and in an isolated Ubuntu 26.04.1 root, with identical DEBs for the same sources and toolchain. The preceding Meson candidate passed both push and manual GitHub Actions runs. Qualify changes to the build workflow with new runs. Other distributions and desktop integration still need their own validation.
 
 On Mint 27, two builds matched byte for byte and the package ran as an ordinary user after extraction. An earlier check also registered, launched and removed the package in a temporary dpkg root using Mint libraries mounted read-only and dependency checks overridden.
 
 APT resolved and installed the alpha.1 package in a clean Ubuntu 26.04.1 LTS amd64 virtual machine from the official Ubuntu Server cloud image. Ubuntu desktop and hardware qualification remain separate. To repeat the software checks in a clean guest, run `apt install ./open-blaster_0.1.0~alpha.2_amd64.deb` and check `open-blaster --version`, French and English launches, all three demo cards and package removal. Then use the per-user installer and uninstaller and verify that the existing preferences are preserved.
 
-CI uses an Ubuntu 26.04 container on the hosted Ubuntu 24.04 runner. Checkout v7, Cache v6, Upload Artifact v7, Download Artifact v8 and Dependency Review v5 use Node.js 24. Check runner version 2.327.1 or later in the setup log. The upload action retains its ZIP wrapper and artifact names. Download extracts the named artifact and fails on a digest mismatch. The independent image and runtime tar SHA256 checks remain in force. Dependabot groups GitHub Actions updates and keeps Docker updates separate. The image cache is keyed by week and Dockerfile. The compile job builds one release stage and test root, runs the distribution suite against that build, and creates the DEB. The archive preserves modes and receipts. Quality and compile check the exact public HEAD and clean source tree before packaging. Each consumer verifies the transferred image SHA256. Every matrix job checks the compile job's runtime SHA256, then verifies both trees against the source list and receipts. The demo, four GTK language/font combinations, four private PipeWire benches and package inspection (including Lintian) use those files. Sources and transported trees are mounted read-only. Jobs retain their logs and dependency inventory. Ruff, ShellCheck, documentation links, dependency review and Dependabot remain enabled. The source job checks the public HEAD, compares two deterministic source archives and independently reconstructs the DEB from an extracted archive. Upload of the source archive remains limited to the designated tag/manual workflow conditions.
+CI uses an Ubuntu 26.04 container on the hosted Ubuntu 24.04 runner. Checkout v7, Cache v6, Upload Artifact v7, Download Artifact v8 and Dependency Review v5 use Node.js 24. Check runner version 2.327.1 or later in the setup log. The upload action retains its ZIP wrapper and artifact names. Download extracts the named artifact and fails on a digest mismatch. The independent image and runtime tar SHA256 checks remain in force. Dependabot groups GitHub Actions updates and keeps Docker updates separate. The image cache is keyed by week and Dockerfile. The compile job builds one release stage and test root, runs the distribution suite against that build, and creates the DEB. The archive preserves modes and receipts. Quality and compile check the exact public HEAD and clean source tree before packaging. Each consumer verifies the transferred image SHA256. Every matrix job checks the compile job's runtime SHA256, then verifies both trees against the source list and receipts. The demo, four GTK language/font combinations, four private PipeWire benches and package inspection (including Lintian) use those files. Sources and transported trees are mounted read-only. Jobs retain their logs and dependency inventory. Ruff, ShellCheck, documentation links, dependency review and Dependabot remain enabled. The source job checks the public HEAD, compares two deterministic source archives and independently reconstructs the DEB from an extracted archive. It then tests stale build refusal and recompilation with preserved C and PO timestamps in that disposable extraction. Upload of the source archive remains limited to the designated tag/manual workflow conditions.
 
 To prepare a public candidate locally, use a fresh destination outside the historical candidate. The source generator normalizes resource paths and its inclusion list. The public HEAD must contain exactly the normalized files with matching modes. Keep SHA256SUMS with the generated source archive or local candidate. The public Git tree can omit it, so normal changes and Dependabot updates do not need to edit a generated checksum. A tracked SHA256SUMS, if retained, must match. A divergent HEAD or extra working-tree file fails before compilation. From a clean public checkout run `python3 -B tools/prepare-public-alpha.py --tracked --check-public`. The compile container also checks the exact public source tree before creating a runtime artifact.
 
@@ -271,16 +274,16 @@ Lancez ces commandes depuis le répertoire des sources. Utilisez le même Python
 ```sh
 CC=gcc meson setup work/meson-release --wrap-mode=nodownload
 meson compile -C work/meson-release
-work/meson-release/stage/usr/bin/open-blaster --demo
+./open-blaster --demo
 meson test -C work/meson-release --print-errorlogs
-bash python/tests/run-isolated.sh gtk test_distribution
+bash python/tests/run-isolated.sh distribution
 ```
 
 Installer `meson` (1.10 ou ultérieur) et `ninja-build` sur Ubuntu 26.04 ou Mint 27. Le stage contient le module natif et le catalogue français. Vérifier l’archive source extraite avec `sha256sum -c SHA256SUMS` avant construction. Elle contient le Kit adapté, sa licence et sa provenance. Les comparaisons des deux ZIP amont sont réservées au checkout interne. Les tests du Kit intégré tournent dans les suites GTK publiques.
 
 Le checkout et la distribution source utilisent les mêmes fichiers de test sous `python/tests/fixtures/pipewire/` (configuration ALSA null, banc Python et deux sondes C). Si un fichier requis manque, le banc concerné s’arrête avant le lancement des services.
 
-Le lanceur de tests utilise un environnement isolé avec les sources en lecture seule, sans réseau ni `/dev/snd`. Le test de démarrage vérifie le JSON et ouvre une fenêtre GTK sous Xvfb. Les bancs PipeWire démarrent des services dédiés et exercent des périphériques simulés. La lecture matérielle demande un pilote compatible installé séparément et une session audio.
+Le lanceur de tests monte la racine de tests Meson vérifiée en lecture seule, sans réseau ni `/dev/snd`. La suite de distribution monte les sources et construit avec Meson dans un environnement isolé. Le test de démarrage vérifie le JSON et ouvre une fenêtre GTK sous Xvfb. Les bancs PipeWire démarrent des services dédiés et exercent des périphériques simulés. La lecture matérielle demande un pilote compatible installé séparément et une session audio.
 
 ### Installation et désinstallation utilisateur
 
@@ -309,12 +312,12 @@ dpkg-deb -c ../open-blaster-packages/open-blaster_*.deb
 
 Le paquet dérive la version Debian `0.1.0~alpha.2` de la [version applicative](VERSION) affichée par `./open-blaster --version`. Il utilise l’architecture Debian native et s’installe sous `/usr`. Il contient le transport, le catalogue, la licence, les crédits et l’icône du menu. Pour installer ou retirer `open-blaster` sur un système réel, utilisez son gestionnaire de paquets. Pour inspecter le paquet sans l’installer, utilisez `dpkg-deb -x` dans un répertoire temporaire.
 
-La construction fixe les dates d’archive via `SOURCE_DATE_EPOCH`, les propriétaires et la compression. Deux constructions avec les mêmes sources, outils et métadonnées doivent donner les mêmes octets. Les métadonnées Debian utilisent par défaut l’identité GitHub publique du mainteneur. Pour l’assistance, utilisez GitHub Issues. La construction accepte une valeur explicite pour `OPENBLASTER_MAINTAINER`. Le paquet a été construit et reconstruit sous Linux Mint 27 et dans une racine isolée Ubuntu 26.04.1, avec des DEB identiques à sources et outils identiques. GitHub Actions, les autres distributions et l’intégration au bureau demandent leur propre validation.
+La construction fixe les dates d’archive via `SOURCE_DATE_EPOCH`, les propriétaires et la compression. Deux constructions avec les mêmes sources, outils et métadonnées doivent donner les mêmes octets. Les métadonnées Debian utilisent par défaut l’identité GitHub publique du mainteneur. Pour l’assistance, utilisez GitHub Issues. La construction accepte une valeur explicite pour `OPENBLASTER_MAINTAINER`. Le paquet a été construit et reconstruit sous Linux Mint 27 et dans une racine isolée Ubuntu 26.04.1, avec des DEB identiques à sources et outils identiques. Le candidat Meson précédent a réussi les exécutions GitHub Actions push et manuelle. Qualifier les changements du workflow par de nouvelles exécutions. Les autres distributions et l’intégration au bureau demandent leur propre validation.
 
 Sous Mint 27, deux constructions ont produit les mêmes octets et le paquet extrait a fonctionné avec un compte ordinaire. Un contrôle antérieur a aussi enregistré, lancé et retiré le paquet dans une racine dpkg temporaire, avec les bibliothèques Mint montées en lecture seule et contrôle des dépendances outrepassé.
 
 APT a résolu les dépendances et installé le paquet alpha.1 dans une machine virtuelle Ubuntu 26.04.1 LTS amd64 propre, issue de l’image cloud officielle Ubuntu Server. Le bureau et le matériel sous Ubuntu restent à qualifier séparément. Pour rejouer les contrôles logiciels dans un invité propre, lancez `apt install ./open-blaster_0.1.0~alpha.2_amd64.deb` et vérifiez `open-blaster --version`, les lancements en français et en anglais, les trois cartes en démo et la désinstallation du paquet. Testez ensuite les scripts d’installation et de désinstallation utilisateur et vérifiez que les préférences existantes sont conservées.
 
-La CI construit sur Ubuntu 26.04 dans un conteneur lancé par le runner hébergé Ubuntu 24.04. Checkout v7, Cache v6, Upload Artifact v7, Download Artifact v8 et Dependency Review v5 utilisent Node.js 24. Vérifier la version du runner 2.327.1 ou ultérieure dans son journal d’initialisation. Upload conserve l’enveloppe ZIP et le nom des artefacts. Download extrait l’artefact nommé et échoue en cas de divergence d’empreinte. Les contrôles SHA256 indépendants des tar d’image et de runtime sont conservés. Dependabot regroupe les actions GitHub, avec des mises à jour Docker séparées. Cache de l’image par semaine et Dockerfile. Compile construit une fois le stage et la racine de tests, exécute les tests de distribution sur ce build puis produit le DEB. Quality et compile contrôlent HEAD et l’arbre public exact avant construction. Chaque consommateur contrôle le SHA256 de l’image transmise. Chaque job vérifie le SHA256 runtime transmis par compile, les reçus et les modes. Garder SHA256SUMS avec l’archive générée, hors de la branche publique pour faciliter les mises à jour. Un SHA256SUMS suivi doit correspondre. Précontrôle du checkout public propre avec `python3 -B tools/prepare-public-alpha.py --tracked --check-public`. La démo, les quatre couples langue/police, les quatre bancs PipeWire privés et le contrôle Debian avec Lintian réutilisent ces artefacts. Sources et arbres transmis en lecture seule. Journaux, inventaire APT, Ruff, ShellCheck, liens, revue des dépendances et Dependabot conservés. Le job source vérifie HEAD contre la liste publique normalisée, compare deux archives déterministes et reconstruit indépendamment le DEB depuis l’archive extraite. Voir les commandes de [rejeu local](#english). Les résultats Mint et Ubuntu sont distincts et la qualification effective du workflow exige un passage GitHub Actions.
+La CI construit sur Ubuntu 26.04 dans un conteneur lancé par le runner hébergé Ubuntu 24.04. Checkout v7, Cache v6, Upload Artifact v7, Download Artifact v8 et Dependency Review v5 utilisent Node.js 24. Vérifier la version du runner 2.327.1 ou ultérieure dans son journal d’initialisation. Upload conserve l’enveloppe ZIP et le nom des artefacts. Download extrait l’artefact nommé et échoue en cas de divergence d’empreinte. Les contrôles SHA256 indépendants des tar d’image et de runtime sont conservés. Dependabot regroupe les actions GitHub, avec des mises à jour Docker séparées. Cache de l’image par semaine et Dockerfile. Compile construit une fois le stage et la racine de tests, exécute les tests de distribution sur ce build puis produit le DEB. Quality et compile contrôlent HEAD et l’arbre public exact avant construction. Chaque consommateur contrôle le SHA256 de l’image transmise. Chaque job vérifie le SHA256 runtime transmis par compile, les reçus et les modes. Garder SHA256SUMS avec l’archive générée, hors de la branche publique pour faciliter les mises à jour. Un SHA256SUMS suivi doit correspondre. Précontrôle du checkout public propre avec `python3 -B tools/prepare-public-alpha.py --tracked --check-public`. La démo, les quatre couples langue/police, les quatre bancs PipeWire privés et le contrôle Debian avec Lintian réutilisent ces artefacts. Sources et arbres transmis en lecture seule. Journaux, inventaire APT, Ruff, ShellCheck, liens, revue des dépendances et Dependabot conservés. Le job source vérifie HEAD contre la liste publique normalisée, compare deux archives déterministes, reconstruit indépendamment le DEB depuis l’archive extraite puis teste le refus et la reconstruction des produits C/MO à dates restaurées dans cette copie jetable. Voir les commandes de [rejeu local](#english). Les résultats Mint et Ubuntu sont distincts et la qualification effective du workflow exige un passage GitHub Actions.
 
 L’artefact Debian contient son manifeste SHA256. Les exécutions réussies sur les tags et les lancements manuels sur la branche alpha publique produisent aussi une archive source avec son manifeste recalculé et l’empreinte de l’archive. Un lancement manuel permet de valider cette distribution avant publication. Une exécution sur GitHub Actions reste nécessaire pour qualifier le nouveau workflow.

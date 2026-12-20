@@ -3,6 +3,7 @@
 from dataclasses import replace
 import math
 import os
+from pathlib import Path
 import random
 import struct
 import unittest
@@ -50,11 +51,12 @@ class PlaybackMeterRecoveryTest(unittest.TestCase):
 
     def test_s16le_block_matches_scalar_reference_including_current_peaks(self):
         reducers = [recording_meter.block_peaks]
-        if path := os.environ.get("OPENBLASTER_TEST_PEAKS"):
-            native = recording_meter.load_reducer(path)
-            self.assertIsNotNone(native)
-            self.assertIsNotNone(self.meter.reducer)
-            reducers.append(native)
+        path = Path(os.environ["OPENBLASTER_TEST_PEAKS"])
+        self.assertEqual(path, Path(recording_meter.__file__).with_name("pipewire_writer.so"))
+        native = recording_meter.load_reducer(path)
+        self.assertIsNotNone(native)
+        self.assertIsNotNone(self.meter.reducer)
+        reducers.append(native)
         samples = random.Random(123)
         for data in (b"", bytes(8), struct.pack("<hh", -32768, 0), struct.pack("<hh", 1, 32767),
                      struct.pack("<hh", 123, -32768), samples.randbytes(3840), samples.randbytes(16384)):

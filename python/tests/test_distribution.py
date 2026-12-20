@@ -55,11 +55,12 @@ class UserInstallationTest(unittest.TestCase):
         self.assertNotRegex(query.stderr, r"(?m)\| +(?:gi|audio|overview|PIL|cairo)(?:\.|$)")
 
     def test_combined_version_and_invalid_options_keep_parser_order(self):
-        launcher = str(ROOT / "open-blaster")
-        version = self.command(launcher, "--version").stdout
-        self.assertEqual(self.command(launcher, "--demo", "--version").stdout, version)
-        self.assertEqual(self.command(launcher, "--bad-option", check=False).returncode, 2)
-        self.assertIn("--demo", self.command(launcher, "--help", "--version").stdout)
+        env = dict(self.env, OPENBLASTER_BUILD_DIR=str(self.build))
+        for launcher in (ROOT / "open-blaster", self.build / "stage/usr/bin/open-blaster"):
+            version = self.command(launcher, "--version", env=env).stdout
+            self.assertEqual(self.command(launcher, "--demo", "--version", env=env).stdout, version)
+            self.assertEqual(self.command(launcher, "--bad-option", env=env, check=False).returncode, 2)
+            self.assertIn("--demo", self.command(launcher, "--help", "--version", env=env).stdout)
 
     def test_repeat_install_launch_and_preserve_unmanaged_data_on_uninstall(self):
         config = self.home / ".config/open-blaster"
@@ -117,8 +118,19 @@ class UserInstallationTest(unittest.TestCase):
         os.utime(catalog, (1, 1))
         result = self.invoke("install.sh", check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Stale catalogue-fr", result.stderr)
+        self.assertIn("Stale or missing catalog compilation proof", result.stderr)
         self.assertEqual(catalog.stat().st_mtime, 1)
+
+    def test_checkout_launcher_requires_verified_build(self):
+        launcher = ROOT / "open-blaster"
+        for build in (self.home / "missing", ROOT):
+            env = dict(self.env, OPENBLASTER_BUILD_DIR=str(build))
+            result = self.command(launcher, "--demo", "--releve", env=env, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("compile the Meson build", result.stderr)
+        env = dict(self.env, OPENBLASTER_BUILD_DIR=str(self.build))
+        result = self.command(launcher, "--demo", "--releve", env=env)
+        self.assertTrue(json.loads(result.stdout)["simulated"])
 
     def test_both_consumers_reject_modified_stage(self):
         writer = self.build / "stage/usr/lib/open-blaster/python/pipewire_writer.so"

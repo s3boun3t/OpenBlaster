@@ -34,13 +34,13 @@ Build with Meson 1.10 or later and ninja-build. Use system Python 3.14 or newer 
 ```sh
 CC=gcc meson setup work/meson-release --wrap-mode=nodownload
 meson compile -C work/meson-release
-work/meson-release/stage/usr/bin/open-blaster --version
-work/meson-release/stage/usr/bin/open-blaster --demo
-work/meson-release/stage/usr/bin/open-blaster --demo --releve
-work/meson-release/stage/usr/bin/open-blaster
+./open-blaster --version
+./open-blaster --demo
+./open-blaster --demo --releve
+./open-blaster
 ```
 
-`--version` reports the application version without a card or display. The card's Information panel shows it separately from the loaded module version. `--releve` emits JSON without opening the window. `--debug` enables detailed diagnostic logging. Without the compiled transport, the app runs in observation mode. French and English are available in Settings. A language change takes effect after a restart. Some observed names and diagnostic messages retain their source wording.
+The checkout launcher verifies the release stage before starting. Set `OPENBLASTER_BUILD_DIR` to select another Meson build. `--version` reports the application version without a card or display. The card's Information panel shows it separately from the loaded module version. `--releve` emits JSON without opening the window. `--debug` enables detailed diagnostic logging. Without the compiled transport, the app runs in observation mode. French and English are available in Settings. A language change takes effect after a restart. Some observed names and diagnostic messages retain their source wording.
 
 `--demo` starts with a simulated AE-9. In **Settings → Card and routing → Simulated card**, choose ZxR, AE-7 or AE-9 to update the entire interface immediately. The choice lasts until you close the window. Demo mode leaves audio hardware, the audio session and saved preferences untouched. `--demo --releve` always reports the initial AE-9 scenario.
 

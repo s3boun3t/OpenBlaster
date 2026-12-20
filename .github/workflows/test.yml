@@ -22,7 +22,7 @@ jobs:
         run: pipx run --spec ruff==0.17.6 ruff check --select E9,F63,F7,F82 python packaging .github/ci tools/prepare-public-alpha.py
       - name: ShellCheck
         run: |
-          shellcheck --severity=error open-blaster install.sh uninstall.sh tools/construire-ecritures-audio python/tests/run-isolated.sh .github/ci/*.sh
+          shellcheck --severity=error open-blaster install.sh uninstall.sh packaging/app-launcher.sh python/tests/run-isolated.sh .github/ci/*.sh
       - name: Public documentation links
         run: python3 .github/ci/check-links.py
 

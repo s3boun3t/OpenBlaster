@@ -36,17 +36,24 @@ case "$1" in
     python3 -B .github/ci/verify-runtime.py /runtime
     sha256sum --quiet -c SHA256SUMS
     python3 -B tools/prepare-public-alpha.py --verify --destination /src
+    # Rebuild from the extracted archive alone. The disposable copy also lets
+    # us mutate compilation inputs with preserved timestamps for M4-R1.
+    cp -a /src /tmp/reproduction-source
+    cd /tmp/reproduction-source
     meson setup /tmp/reproduction --wrap-mode=nodownload
     meson compile -C /tmp/reproduction -v stage
     python3 -B packaging/build-deb.py --build-dir /tmp/reproduction --output-dir /tmp/rebuilt
     cmp /tmp/reproduction/stage.json /runtime/stage.json
     cmp /tmp/rebuilt/*.deb /runtime/packages/*.deb
     sha256sum /tmp/rebuilt/*.deb
+    python3 -IB python/tests/check_build_proof.py /tmp/reproduction-source /tmp/reproduction
+    cmp /tmp/reproduction/stage.json /runtime/stage.json
+    sha256sum --quiet -c SHA256SUMS
     ;;
   *)
     python3 -B .github/ci/verify-runtime.py /runtime
     cd /app
-    export PYTHONPATH=/app/python:/app/python/tests
+    export PYTHONPATH=/app/python:/app/python/tests OPENBLASTER_TEST_RECEIPT=/runtime/test-root.json
     case "$1" in
       demo) bash python/tests/run-isolated.sh --inside meson smoke demo ;;
       dejavu|noto)

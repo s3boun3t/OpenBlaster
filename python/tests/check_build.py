@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Exercise only the specified build products, without opening any audio device."""
 import gettext
+from hashlib import sha256
+import json
+import stat
 from pathlib import Path
 import struct
 import sys
@@ -45,4 +48,16 @@ class BuildTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 4:
+        root = Path(__file__).resolve().parents[2]
+        expected = json.loads(Path(sys.argv[3]).read_bytes())
+        actual = {}
+        for path in root.rglob("*"):
+            if path.is_symlink():
+                raise ValueError(f"Symlink in test root: {path}")
+            if path.is_file():
+                actual[str(path.relative_to(root))] = [
+                    sha256(path.read_bytes()).hexdigest(), stat.S_IMODE(path.stat().st_mode)]
+        if actual != expected:
+            raise ValueError("Incomplete or modified Meson test root")
     unittest.main(argv=sys.argv[:1])
