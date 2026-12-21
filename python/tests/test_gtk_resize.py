@@ -4,6 +4,7 @@ from contextlib import ExitStack, contextmanager
 import ctypes
 from dataclasses import replace
 from itertools import count
+import math
 import os
 import time
 from types import SimpleNamespace
@@ -13,7 +14,7 @@ from unittest.mock import patch
 import audio
 import i18n
 from overview import Gdk, Gio, GLib, Gtk, Overview, RESIZE_QUIET_US, scout_dial
-from recording_meter import MeterDisplay, dbfs
+from recording_meter import MeterDisplay, dbfs, fraction
 import test_zxr
 from test_widget_lifetime import descendants
 
@@ -135,6 +136,45 @@ def push_levels(window, levels, peaks=None, *, status="Mesure en cours"):
 
 @unittest.skipUnless(Gdk.Display.get_default(), "Affichage GTK requis")
 class MeterDisplayTest(unittest.TestCase):
+    def test_rail_pixels_match_individual_segments(self):
+        import cairo
+
+        colors = dict(rail=(.2, .2, .2), green=(0, 1, 0), meter_high=(1, .6, 0),
+                      red=(1, 0, 0), text=(1, 1, 1))
+        area = SimpleNamespace(get_root=lambda: SimpleNamespace(colors=colors))
+        for w, h, count in ((593, 18, 32), (19, 201, 22), (24, 261, 26)):
+            vertical = h > w
+            for scale in (1, 2):
+                for value, peak in ((None, None), (-42.6, -12), (-12, -3), (-3, 0), (0, None)):
+                    with self.subTest(w=w, scale=scale, value=value):
+                        expected, actual = (cairo.ImageSurface(cairo.FORMAT_ARGB32, w * scale, h * scale)
+                                            for _ in range(2))
+                        for surface in (expected, actual):
+                            surface.set_device_scale(scale, scale)
+                        cr = cairo.Context(expected)
+                        length, thickness = (h, w) if vertical else (w, h)
+                        if vertical:
+                            cr.translate(0, h)
+                            cr.rotate(-math.pi / 2)
+                        for i in range(count):
+                            x = i * length / count
+                            size = length / count - 2
+                            cr.set_source_rgb(*colors["rail"])
+                            cr.rectangle(x, 0, size, thickness)
+                            cr.fill()
+                            lit = min(size, fraction(value) * length - x)
+                            if lit > 0:
+                                key = "red" if i / count >= .95 else "meter_high" if i / count >= .8 else "green"
+                                cr.set_source_rgb(*colors[key])
+                                cr.rectangle(x, 0, lit, thickness)
+                                cr.fill()
+                        if peak is not None:
+                            cr.set_source_rgb(*colors["text"])
+                            cr.rectangle(min(length - 2, fraction(peak) * length), 0, 2, thickness)
+                            cr.fill()
+                        MeterDisplay.draw_rail(area, cairo.Context(actual), w, h, ([(value, peak)], 0, vertical))
+                        self.assertTrue(actual.get_data() == expected.get_data())
+
     def test_level_peak_and_unavailable_state(self):
         display = MeterDisplay(("FL", "FR"), drawing=True)
         display.set_levels((-12., -20.), (-4., -8.))

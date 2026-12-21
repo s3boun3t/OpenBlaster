@@ -238,3 +238,17 @@ La lecture réelle retrouve le pas 0 et la valeur du Master.
 La base Kit 0.7.2 reste la même. Empreinte du `mixer.py` corrigé
 `840a002a6b529e82ea66a2d1c5dcdb3ad8bbc5fbbbca4f2be5f8e3f0fb9ac769`.
 Sonde 50/50, manifeste amont 18/18. Les preuves et le diff restent dans le suivi interne.
+
+## 20 décembre 2026 · M6D, observation du mixeur
+
+La base reste Kit 0.7.2 (`b4f1b6e909c3279c65f7634a9c1c6545774b5bae`),
+identique au mixeur de SBC 0.27.0 (`254636cd9ba93c0e1cf9e8dab4b0317c3562934c`).
+SBC (`sbcommand/card.py`, classe `AE9`) utilise `subscribe`, `read_events`,
+`refresh_info` et `rescan`, et libère son lecteur au signal d'`ae9-reload`.
+Open Blaster reprend ces primitives dans `python/audio_observer.py`, avec
+un seul propriétaire sérialisé, une vérification d'identité du descripteur
+(`Mixer.verify_card`), une limite facultative de lecture d'événements et
+une réconciliation périodique des valeurs et métadonnées. Le cache sert à
+l'observation graphique. Les observations et relectures des commandes
+continuent d'utiliser le mixeur frais et ses protections `write_prepared`.
+La fermeture et l'avis de rechargement libèrent le descripteur observateur.

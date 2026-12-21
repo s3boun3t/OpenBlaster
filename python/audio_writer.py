@@ -16,6 +16,7 @@ from rate_preferences import RatePlan
 
 from i18n import gettext_text as tr
 from cards import ae9 as ae9_card
+from audio_observer import AudioObserver
 LOG = logging.getLogger("open_blaster.writer")
 CURRENT = ContextVar("audio_writer", default=None)
 GENERATIONS = count(1)
@@ -105,6 +106,7 @@ class AudioWriter:
         self.card_identity = None
         self.ae9_output_sample = None
         self.ae9_follow_pending = False
+        self.observer = AudioObserver()
 
     def run(self, operation, *args, **kwargs):
         token = CURRENT.set(self)
@@ -114,13 +116,16 @@ class AudioWriter:
             CURRENT.reset(token)
 
     def close(self):
-        if self.connection:
-            self.lib.ob_pw_close(self.connection)
-            self.connection = None
-        self.generation = None
-        self.core_generation = None
-        self.card_identity = None
-        self.clear_card_readbacks()
+        try:
+            self.observer.close()
+        finally:
+            if self.connection:
+                self.lib.ob_pw_close(self.connection)
+                self.connection = None
+            self.generation = None
+            self.core_generation = None
+            self.card_identity = None
+            self.clear_card_readbacks()
 
     def clear_card_readbacks(self):
         self.mixer_balances.clear()
@@ -136,6 +141,7 @@ class AudioWriter:
         if self.generation is not None:
             self.generation = next(GENERATIONS)
         self.card_identity = None
+        self.observer.drop_mixer()
         self.clear_card_readbacks()
 
     def check_card_identity(self, identity):

@@ -396,6 +396,21 @@ class QueuedAe7LevelsTest(unittest.TestCase):
         self.enterContext(patch.object(self.window, "worker", Mock()))
         self.start = self.enterContext(patch.object(self.window, "start_worker"))
 
+    def test_identical_background_sample_confirms_once_then_skips_render(self):
+        window = self.window
+        snapshot = state()
+        window.rate_startup_pending = False
+        window.render(snapshot)
+        self.assertIsNone(window.ready_target)
+        with patch.object(window, "render", wraps=window.render) as render:
+            for sample in (snapshot, replace(snapshot), replace(snapshot)):
+                future = Future()
+                window.pending = future
+                future.set_result(sample)
+                window.refreshed(future)
+            self.assertEqual(window.ready_target, snapshot.playback_target())
+            render.assert_called_once()
+
     def test_unexpected_worker_error_disarms_target_until_two_new_readings(self):
         window = self.window
         snapshot = state()

@@ -29,6 +29,7 @@ from audio_types import (
     Session, Setting, SnapshotData, StreamTarget, volume_percent,
 )
 from audio_writer import CURRENT, Operation, WriteRefused
+from audio_observer import OBSERVATION
 from cards import ae7, zxr as zxr_card
 
 # Keep the existing audio.* names for GTK, simulations and other callers.
@@ -562,8 +563,18 @@ def observe_card(card, pci):
     subsystem_id = pci_identifier(device, "subsystem_vendor", "subsystem_device") if pci else None
     if card.key == "ae9" and not ae9_card.matches_hardware(pci, pci_id, subsystem_id):
         return None
+    observer = OBSERVATION.get()
     try:
-        handle = mixer.Mixer(card.id)
+        if observer:
+            # The sysfs directory and bound module distinguish a new device even
+            # when ALSA recycles its card number and textual model name.
+            device_stat = device.stat()
+            module_stat = (device / "driver/module").stat()
+            identity = (card, pci, pci_id, subsystem_id, device_stat.st_dev,
+                        device_stat.st_ino, module_stat.st_dev, module_stat.st_ino)
+            handle = observer.mixer_for(card, identity, time.monotonic())
+        else:
+            handle = mixer.Mixer(card.id)
     except mixer.CardLost:
         raise
     except OSError as error:
@@ -629,7 +640,13 @@ def observe_card(card, pci):
                 settings = read_settings(handle, {"direct": PLAYBACK_CONTROLS["direct"],
                                                   "sbx_master": PLAYBACK_CONTROLS["sbx_master"]})
         finally:
-            handle.close()
+            if observer:
+                # AE-9's readback already includes the live health indicator.
+                reading = settings.get("card_answering")
+                answering = reading.value if reading else read_control(handle, "Card Answering", include_inactive=True)
+                observer.finish_mixer(answering)
+            else:
+                handle.close()
     pcm, pcm_format, pcm_confirmed = pcm_format_at(card, "pcm0p")
     capture = {}
     mix_pcm_closed = False
@@ -1434,6 +1451,14 @@ def optical_active(session):
 
 
 def observe_session(card=None, pci=None):
+    observer = OBSERVATION.get()
+    if observer:
+        return observer.observe_session(card, pci, READ_ENV.get() or session_environment(),
+                                        decode_session, lambda: fresh_session(card, pci))
+    return fresh_session(card, pci)
+
+
+def fresh_session(card=None, pci=None):
     raw = command("pw-dump")
     if raw is None:
         return None
@@ -1443,7 +1468,10 @@ def observe_session(card=None, pci=None):
         return None
     if not isinstance(objects, list):
         return None
+    return decode_session(objects, card, pci)
 
+
+def decode_session(objects, card=None, pci=None):
     nodes, devices, links, topology = [], {}, {}, {}
     ports, channel_links, port_nodes = {}, [], {}
     defaults = []
@@ -1580,6 +1608,9 @@ def observe_session(card=None, pci=None):
             route = gains = volume = None
         else:
             gains, volume, rca_mute_available = zxr_card.software_level(props, gains, mute, route_mute)
+    elif card.key == "ae9":
+        # A confirmed ACP route supplies the authoritative levels below.
+        volume = None
     else:
         volume = sink_volume(sink, gains, route_mute) if sink else None
     if card.key == "ae7":
@@ -1640,6 +1671,8 @@ def observe_session(card=None, pci=None):
         ae9_levels = ae9_mint_route_levels(ae9_analog_route, devices[str(parent[0])])
         if ae9_levels:
             volume = volume_percent(ae9_levels[0]), ae9_levels[1]
+    if card.key == "ae9" and ae9_levels is None and sink:
+        volume = sink_volume(sink, gains, route_mute)
     # A pinned analog application can remain active after the default moved.
     app_route = route or ae9_analog_route or (path.analog_route if path and path.optical else None)
     applications = playback_applications(nodes, links, sinks, sink, app_route, topology,
@@ -2688,25 +2721,41 @@ def observe():
 
 
 def observe_audio():
+    observer = OBSERVATION.get()
     if ae9.reload_notice_active():
+        if observer:
+            observer.close()
+            observer.unresponsive = None
         return Snapshot(None, "Le pilote est en cours de rechargement.")
     cards = boards.find_cards()
     if len(cards) != 1:
+        if observer:
+            observer.drop_mixer()
+            if not cards:
+                observer.unresponsive = None
         status = ("Plusieurs cartes Creative compatibles détectées."
                   if cards else "Aucune AE-7, AE-9 ou ZxR active avec le pilote Creative.")
         return Snapshot(None, status, observe_session())
     card = cards[0]
     if not boards.confirmed(card):
+        if observer:
+            observer.drop_mixer()
         return Snapshot(None, "Identité de la carte Creative non confirmée.", observe_session())
     pci = pci_address(card)
     session = observe_session(card, pci)
     try:
         state = observe_card(card, pci)
     except mixer.CardLost:
+        if observer:
+            observer.drop_mixer()
         return card_lost_snapshot()
     if state is None:
+        if observer:
+            observer.drop_mixer()
         return Snapshot(None, "Identité de la carte Creative non confirmée.", observe_session())
     if ae9.reload_notice_active() or cards != boards.find_cards() or pci != pci_address(card):
+        if observer:
+            observer.drop_mixer()
         return Snapshot(None, "La carte audio a changé. Nouvelle détection au prochain relevé.")
     if writer := CURRENT.get():
         identity = (card.key, card.id, card.index, pci, state.module_build_id, state.driver, state.module_srcversion)
@@ -3325,6 +3374,15 @@ def startup_rate_plan(snapshot, preference):
 
 def dsp_waiting_rate(card):
     mode = requested_processing(card)
+    if card and card.key == "ae9":
+        if (mode == "DSP" and processing_mode(card) is None and card.pcm_confirmed
+                and card.pcm and card.pcm_endpoint == "pcm0p"):
+            rate, channels = card.pcm
+            compatible = playable_now(card, channels, mode)
+            if compatible and rate not in compatible:
+                # The driver may defer the DSP path until PCM 0 reopens.
+                return rate
+        return None
     if (card and card.pcm and mode in ("DSP", "SBX") and processing_mode(card) == "Direct"
             and processing_path_block(card, mode)):
         return card.pcm[0]
@@ -3332,6 +3390,9 @@ def dsp_waiting_rate(card):
 
 
 def pending_dsp_rate_plan(snapshot, preference):
+    if snapshot.card and snapshot.card.key == "ae9":
+        # AE-9 clock changes use the separately confirmed Playback request.
+        return None
     if waiting := dsp_waiting_rate(snapshot.card):
         # A manual suggestion in Auto uses the actual PCM. It does not turn a
         # temporary DSP adaptation into a new saved Direct preference.
@@ -4979,10 +5040,36 @@ def ae9_same_defaults(before, after, *, profile=False):
     return old.ae9_defaults == new.ae9_defaults
 
 
-def refresh_ae9_output(*, follow=True):
+def refresh_ae9_output(*, follow=True, incremental=False):
     """Follow a hardware-originated port change once, on the same ACP mapping."""
-    snapshot = observe()
     writer = CURRENT.get()
+    if writer and not incremental:
+        writer.observer.close()
+    observer = writer.observer if incremental and writer else None
+    now = time.monotonic() if observer else None
+    if observer:
+        if ae9.reload_notice_active():
+            # Release the control fd before any PipeWire roundtrip. The
+            # normal driver reload helper waits for observing apps to close.
+            observer.close()
+            observer.unresponsive = None
+        elif not writer.closing.is_set():
+            if not follow:
+                writer.ae9_output_sample = None
+                writer.ae9_follow_pending = False
+            if not writer.ae9_follow_pending and not observer.due(now):
+                return observer.last_snapshot
+    token = OBSERVATION.set(observer)
+    try:
+        snapshot = observe()
+    except BaseException:
+        if observer:
+            observer.close()
+        raise
+    finally:
+        OBSERVATION.reset(token)
+    if observer:
+        observer.remember(snapshot, now)
     if not writer:
         return snapshot
     previous, pending = writer.ae9_output_sample, writer.ae9_follow_pending
@@ -5000,7 +5087,14 @@ def refresh_ae9_output(*, follow=True):
     if previous.card.requested_output == route.output:
         # Wait one observation for ACP/ALSA to converge by themselves.
         writer.ae9_follow_pending = True
+        if observer:
+            observer.follow_after = now + .4
     elif pending and ae9_switch_basis(previous) == ae9_switch_basis(snapshot):
+        if observer and now < observer.follow_after:
+            # Faster event delivery must not shorten Mint's convergence window.
+            writer.ae9_follow_pending = True
+            return snapshot
+        writer.observer.close()
         snapshot, error = change_ae9_output(snapshot, target, "output", requested, ae9_switch_basis(snapshot))
         writer.ae9_output_sample = snapshot
         if error:

@@ -712,6 +712,13 @@ class MixerLifetimeTest(unittest.TestCase):
             self.assertEqual(handle.read_events(), [(3, 1)])
             self.assertEqual(read.call_count, 2)
 
+    def test_event_batch_bound_includes_non_element_events(self):
+        handle = self.stereo()
+        with (patch.object(mixer, "snd_ctl_read", return_value=1) as read,
+              patch.object(mixer, "snd_ctl_event_get_type", return_value=1)):
+            self.assertEqual(handle.read_events(limit=8), [])
+            self.assertEqual(read.call_count, 8)
+
     def test_subscription_checks_each_step_and_borrowed_fd(self):
         handle = self.stereo()
         for op in ("nonblock", "subscribe_events", "poll_descriptors_count", "poll_descriptors"):

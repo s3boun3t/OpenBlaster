@@ -32,6 +32,8 @@ class BuildTest(unittest.TestCase):
                     self.assertEqual(reduce(block, size, *prior), block_peaks(block, size, *prior))
                 with self.assertRaises(ValueError):
                     reduce(block, len(block) - 1, *prior)
+        import ctypes
+        self.assertIsNotNone(ctypes.CDLL(str(library)).ob_peq_curve_v1)
         # A previous build might have the same bytes. Check the mapped path.
         with open("/proc/self/maps", encoding="utf-8") as maps:
             paths = {Path(row.split(maxsplit=5)[5].rstrip()) for row in maps

@@ -366,6 +366,23 @@ class Ae9OutputsTest(TestCase):
         self.writer.enqueue.assert_called_once_with(self.connection, 41, Operation.AE9_ROUTE, 3, 0)
         self.assertFalse(self.writer.ae9_follow_pending)
 
+    def test_incremental_acm_follow_retains_mint_convergence_window(self):
+        pending = with_route(self.before, self.stereo, "Casque")
+        after = with_route(self.before, self.phones, "Casque")
+        self.writer.ae9_output_sample = self.before
+        self.writer.ae9_follow_pending = False
+        self.writer.observer.due.return_value = True
+        with (patch.object(audio, "observe", return_value=pending),
+              patch.object(audio.ae9, "reload_notice_active", return_value=False),
+              patch.object(audio.time, "monotonic", side_effect=[100., 100.2, 100.41]),
+              patch.object(audio, "change_ae9_output", return_value=(after, None)) as change):
+            self.assertEqual(audio.refresh_ae9_output(incremental=True), pending)
+            self.assertEqual(audio.refresh_ae9_output(incremental=True), pending)
+            change.assert_not_called()
+            self.assertEqual(audio.refresh_ae9_output(incremental=True), after)
+            change.assert_called_once()
+        self.assertFalse(self.writer.ae9_follow_pending)
+
     def test_external_route_first_and_initial_mismatch_do_not_trigger_auto_write(self):
         divergent = with_route(self.before, self.phones, "Enceintes")
         self.writer.ae9_output_sample = None

@@ -618,6 +618,11 @@ class Mixer:
             if snd_ctl_card_info_get_card(info) != index or snd_ctl_card_info_get_id(info) != card_id.encode():
                 raise AlsaError(errno.ESTALE, "Open ALSA card changed")
 
+    @_with_handle
+    def verify_card(self, index, card_id):
+        """Reconfirm the identity of a persistent read-only observer."""
+        self._check_card(index, card_id)
+
     def write_prepared(self, ctl, element, *, card, admit):
         """One synchronous send inside set's callback, after external guards."""
         with self._lock:
@@ -679,7 +684,7 @@ class Mixer:
         return pfds[0].fd  # borrowed until close, including valid fd 0
 
     @_with_handle
-    def read_events(self):
+    def read_events(self, *, limit=None):
         """Return (numid, mask) pairs. On interruption return the batch
         already read, or raise EINTR so the caller can yield before retrying.
         """
@@ -688,7 +693,8 @@ class Mixer:
                 raise _error(error, "enable nonblocking ALSA reads")
             self._nonblocking = True
         out = []
-        while True:
+        received = 0
+        while limit is None or received < limit:
             r = snd_ctl_read(self._h, self._ev)
             if r in (0, -errno.EAGAIN):
                 break
@@ -701,6 +707,7 @@ class Mixer:
                         pass  # The next operation reports the already recorded loss.
                     return out
                 raise error
+            received += 1
             if snd_ctl_event_get_type(self._ev) == 0:  # SND_CTL_EVENT_ELEM
                 out.append((snd_ctl_event_elem_get_numid(self._ev),
                             snd_ctl_event_elem_get_mask(self._ev)))

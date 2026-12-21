@@ -52,6 +52,12 @@ def products(build, *, installed=False):
                 raise ValueError("Unexpected artwork layout")
         files[path] = data, 0o755 if path == Path("open-blaster") else 0o644
     files[LIB] = read(build / LIB), 0o755
+    peq = Path("python/peq.py")
+    template, mode = files[peq]
+    marker = b"@NATIVE_SHA256@"
+    if template.count(marker) != 1:
+        raise ValueError("Missing or ambiguous PEQ library fingerprint")
+    files[peq] = template.replace(marker, sha256(files[LIB][0]).hexdigest().encode()), mode
     files[MO] = read(build / (MO if installed else Path("po/openblaster.mo"))), 0o644
     return files
 

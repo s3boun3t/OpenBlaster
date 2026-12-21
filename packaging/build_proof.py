@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RECIPES = ("VERSION", "meson.build", "python/meson.build", "po/meson.build",
            "packaging/build_proof.py")
 PRODUCERS = {
-    "native": (("python/pipewire_writer.c", "python/meter_peaks.c"),
+    "native": (("python/pipewire_writer.c", "python/meter_peaks.c", "python/peq.c"),
                "python/pipewire_writer.so"),
     "catalog": (("po/openblaster-python-fr.po",), "po/openblaster.mo"),
 }

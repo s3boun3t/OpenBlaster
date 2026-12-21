@@ -4,14 +4,16 @@
 
 ## English
 
-- **Before the first release:** enable the proposed private security reporting channel after repository creation. See [sources and credits](THIRD_PARTY_NOTICES.md) and [security](SECURITY.md).
-- **Packaging:** keep source builds reproducible and verify the CI workflow on its GitHub runner after repository creation. Continue distribution qualification separately from desktop and hardware testing.
-- **Hardware:** consolidate the ZxR stereo and optical routes, qualify the remaining DBpro and surround paths, and keep the existing AE-7 controls covered by regression tests. Extend validation of the standard AE-9 beyond the qualified analog master, mute and observed capture paths.
-- **Additional models:** assess them when driver support, exposed controls and test hardware can be matched. The alpha makes no support commitment for additional cards.
+- **Release alpha.3:** local software qualification and targeted AE-9 checks are complete; qualify the exact public candidate on GitHub Actions before release. Document partial hardware coverage. Private security reporting remains subject to activation.
+- **Stabilize the three supported models:** prioritize the standard AE-9 and requalify AE-7 and ZxR on physical hardware. Resume deferred AE-9 functionality and qualify remaining capture, surround, optical, DBpro and processing paths where supported. No commitment to a specific date or full coverage yet.
+- **Desktop integration:** keep native GTK4 and the existing themes, prioritizing Cinnamon while validating GNOME and Xfce separately. Improve responsiveness, accessibility, layout and synchronization with the desktop.
+- **Architecture and distribution:** maintain Meson/Ninja, reproducible generic builds, Python/GTK4 coordination and targeted C components. Optimize only where measurements demonstrate a useful benefit. Expand distribution qualification independently of hardware and desktop validation.
+- **Additional models:** assess later when driver support, exposed controls and test hardware can be matched. The native Linux CA0132 driver is outside the project scope.
 
 ## Français
 
-- **Avant la première version :** activer le canal privé proposé après création du dépôt. Voir les [sources et crédits](THIRD_PARTY_NOTICES.md#français) et la [politique de sécurité](SECURITY.md#français).
-- **Empaquetage :** garder la construction depuis les sources reproductible et vérifier le workflow CI sur son runner GitHub après création du dépôt. Poursuivre la qualification par distribution séparément du bureau et du matériel.
-- **Matériel :** consolider les trajets stéréo et optique de la ZxR, qualifier le reste de la DBpro et des trajets multicanaux et préserver par les tests les commandes existantes de l’AE-7. Poursuivre la qualification de l’AE-9 standard au-delà du maître analogique, de la sourdine et des observations de capture déjà essayés.
-- **Autres modèles :** les évaluer lorsque le pilote, les contrôles exposés et le matériel d’essai peuvent être rapprochés. L’alpha ne comporte aucun engagement pour les cartes supplémentaires.
+- **Publication de l’alpha 3 :** qualification logicielle locale et essais ciblés AE-9 terminés ; qualifier le candidat public exact sur GitHub Actions avant publication. Documenter la couverture matérielle partielle. Le canal privé de sécurité reste soumis à activation.
+- **Stabiliser les trois modèles pris en charge :** priorité à l’AE-9 standard et requalification matérielle de l’AE-7 et de la ZxR. Reprendre les fonctionnalités AE-9 reportées et qualifier les trajets de capture, multicanaux, optiques, DBpro et de traitement restants selon les capacités. Aucun engagement de date ni de couverture intégrale à ce stade.
+- **Intégration au bureau :** conserver GTK4 natif et les thèmes actuels, en privilégiant Cinnamon et en validant séparément GNOME et Xfce. Améliorer la réactivité, l’accessibilité, la disposition et la synchronisation avec le bureau.
+- **Architecture et distribution :** maintenir Meson/Ninja, les builds génériques reproductibles, la coordination Python/GTK4 et les composants C ciblés. Optimiser uniquement lorsque les mesures démontrent un bénéfice utile. Élargir la qualification des distributions indépendamment du matériel et du bureau.
+- **Autres modèles :** les évaluer ultérieurement lorsque le pilote, les contrôles exposés et le matériel d’essai le permettent. Le pilote Linux natif CA0132 est hors périmètre du projet.

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import audio
 from audio_writer import AudioWriter, WriteRefused
+from audio_observer import GraphMonitor
 from banc import Probe, call, env, launch, wait_socket
 from mixer_pipewire import refuse
 from rate_pipewire import configure_wp, set_default, target_for, wait_metadata
@@ -137,6 +138,56 @@ def verify_close_while_opening():
     print("Fermeture pendant la reconstruction : nouvelle connexion libérée, aucune génération publiée.")
 
 
+def verify_observer_monitor():
+    """Real monitor deltas, removals and reconnection on a private Core."""
+    monitor = GraphMonitor()
+
+    def until(predicate):
+        start = time.monotonic()
+        for _ in range(60):
+            objects = monitor.poll(env, time.monotonic())
+            if objects is not None and predicate(objects):
+                return (time.monotonic() - start) * 1000
+            time.sleep(.025)
+        raise AssertionError("Monitor did not converge")
+
+    def has_node(objects, name):
+        return any((obj.get("info") or {}).get("props", {}).get("node.name") == name for obj in objects)
+
+    def clock(objects, value):
+        return any(entry.get("key") == "clock.force-rate" and entry.get("value") == value
+                   for obj in objects if obj.get("props", {}).get("metadata.name") == "settings"
+                   for entry in obj.get("metadata", []))
+
+    try:
+        for iteration in range(2):
+            with ExitStack() as stack:
+                launch(stack, "pipewire", f"observer-core-{iteration}")
+                wait_socket("pipewire-0")
+                launch(stack, "wireplumber", f"observer-wp-{iteration}")
+                wait_metadata("default")
+                probe = Probe(stack, f"observer-probe-{iteration}")
+                name = f"observer-{iteration}"
+                probe.create("node", name)
+                added = until(lambda objects: has_node(objects, name))
+                process = monitor.process
+                set_clock("rate", 48000)
+                changed = until(lambda objects: clock(objects, 48000))
+                assert monitor.process is process, "Explicit metadata delta restarted monitor"
+                for rate in (0, 48000, 0, 96000, 0):
+                    set_clock("rate", rate)
+                burst = until(lambda objects: clock(objects, 0))
+                probe.send("drop", name)
+                removed = until(lambda objects: not has_node(objects, name))
+                print(f"Monitor {iteration}: ajout {added:.1f} ms, horloge {changed:.1f} ms, "
+                      f"rafale {burst:.1f} ms, retrait {removed:.1f} ms.")
+            assert monitor.poll(env, time.monotonic()) is None
+            assert process.poll() is not None and process.stdout.closed
+        print("Monitor: deux Cores successifs, aucune ancienne entrée ni fuite de processus.")
+    finally:
+        monitor.close()
+
+
 def main(executable=None):
     configure_wp()
     with ExitStack() as stack:
@@ -212,6 +263,7 @@ def main(executable=None):
             candidate = replace(candidate, generation=recovered.begin_observation(env))
             verify_duplicate_and_settings(stack, recovered, candidate, executable)
         verify_close_while_opening()
+    verify_observer_monitor()
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@
 
 Keep changes focused and preserve the behavior of unrelated cards. Prefer a deterministic reproduction with the simulated graph and add a regression test when changing behavior. Include the relevant [isolated test results](BUILD.md), and label any observation from a physical card separately. Preserve the existing license and credits, and identify reused code or artwork by source and revision.
 
+Before changing an audio feature, examine SBC, the Kit and the dedicated driver. Reuse tested mechanisms where possible, document intentional differences and preserve Open Blaster’s desktop routing and hardware admission safeguards. Keep GTK4 native; use C selectively for measured hot paths, with a generic build and independent numerical or functional regression checks. Report hardware, simulation and software-build evidence separately.
+
 For a translation change, update the active catalog under `po/openblaster-python*`, preserve placeholders and plural forms, and build the catalog with Meson (which runs `msgfmt --check`) as shown in the [build instructions](BUILD.md).
 
 Build and test the Meson release stage using BUILD.md. Run the separate distribution suite and keep its results. Update the reviewed public inclusion list when adding shipped files. Private Kit/SBC ZIPs remain local.
@@ -24,6 +26,8 @@ For a bug report, include the following details.
 ## Français
 
 Gardez des changements ciblés et préservez le comportement des autres cartes. Préférez une reproduction déterministe avec le graphe simulé et ajoutez une régression quand le comportement change. Indiquez les [résultats des tests isolés](BUILD.md#français) pertinents et distinguez les observations sur une carte réelle. Préservez la licence et les crédits existants, et identifiez la source et la révision du code ou des visuels repris.
+
+Avant de modifier une fonction audio, examinez SBC, le Kit et le pilote dédié. Réutilisez les mécanismes éprouvés autant que possible, documentez les divergences volontaires et préservez le routage du bureau et les protections d’admission matérielle d’Open Blaster. Conservez GTK4 natif ; utilisez C pour les chemins ciblés par des mesures, avec compilation générique et tests de régression numériques ou fonctionnels indépendants. Distinguez les preuves matérielles, simulées et de construction logicielle.
 
 Pour une traduction, mettez à jour le catalogue actif sous `po/openblaster-python*`, préservez les paramètres et pluriels et construisez le catalogue avec Meson (qui lance `msgfmt --check`) comme indiqué dans les [instructions de compilation](BUILD.md#français).
 

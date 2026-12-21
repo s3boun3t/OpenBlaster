@@ -1121,9 +1121,9 @@ class Overview(Gtk.ApplicationWindow):
         else:
             self.render(audio.Snapshot(None, tr("Looking for a Creative sound card…")))
             self.refresh()
-            self.refresh_id = GLib.timeout_add(400, self.refresh)
+            self.refresh_id = GLib.timeout_add(200, self.refresh)
             action = Gio.SimpleAction.new("refresh", None)
-            action.connect("activate", lambda *_: self.refresh())
+            action.connect("activate", lambda *_: self.refresh(force=True))
             self.add_action(action)
         self.apply_layout(Layout.for_window(size[0]))
         if self.preferences.get("startup") == "last":
@@ -1175,6 +1175,10 @@ class Overview(Gtk.ApplicationWindow):
         def execute():
             try:
                 if writing:
+                    # The serial worker can spend time waiting for a command.
+                    # Release the observer's ALSA descriptor and old graph
+                    # before entering the independent guarded write path.
+                    writer.observer.close()
                     writer.ae9_output_sample = None
                     writer.ae9_follow_pending = False
                 result = writer.run(operation, *args, **kwargs)
@@ -1197,10 +1201,11 @@ class Overview(Gtk.ApplicationWindow):
         if not self.audio_writer.closing.is_set():
             GLib.idle_add(self.refreshed, future)
 
-    def refresh(self):
+    def refresh(self, *, force=False):
         if self.worker and self.pending is None:
             self.start_worker(audio.refresh_ae9_output, follow=not (
-                self.request or self.dragging or self.level_drag or self.level_intents))
+                self.request or self.dragging or self.level_drag or self.level_intents),
+                incremental=not force)
         return GLib.SOURCE_CONTINUE
 
     def report_playback(self, snapshot):
@@ -1273,7 +1278,16 @@ class Overview(Gtk.ApplicationWindow):
                 self.discard_volume()
                 self.cancel_capture()
                 self.deferred_snapshot = None
-        self.render(snapshot)
+        # A second distinct observation is still required to confirm a target.
+        # Once confirmed, an identical background sample needs no GTK updates.
+        if (not finished_write and snapshot == self.snapshot
+                and (snapshot is self.snapshot or self.ready_target == self.sample_target
+                     and self.ready_optical == self.sample_optical)
+                and not (self.request or self.dragging or self.level_drag or self.level_intents
+                         or self.deferred_snapshot or self.rate_startup_pending)):
+            snapshot = self.snapshot
+        else:
+            self.render(snapshot)
         if snapshot.card and snapshot.card.key == "zxr":
             self.restore_zxr_rate(snapshot)
         elif (self.rate_startup_pending and self.snapshot is snapshot and self.ready_target

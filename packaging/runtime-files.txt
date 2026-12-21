@@ -24,6 +24,7 @@ data/playback-icons/sub.svg
 data/style.css
 python/appearance.py
 python/audio.py
+python/audio_observer.py
 python/audio_types.py
 python/audio_writer.py
 python/cards/__init__.py

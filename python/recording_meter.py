@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """GTK event-loop adapter for the pw-record meter in SbAe9-SBC 0.27.0."""
 from collections import deque
+from functools import lru_cache
 from pathlib import Path
 import logging
 import math
@@ -325,6 +326,20 @@ def dbfs(value):
     return "−∞ dBFS" if value == -math.inf else f"{value:.0f} dBFS".replace("-", "−")
 
 
+@lru_cache(maxsize=128)
+def _segment_path(width, height, segments, first, stop, scale):
+    """Cache only geometry. Cairo quantizes path coordinates in device space."""
+    import cairo
+
+    surface = cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, None)
+    surface.set_device_scale(*scale)
+    context = cairo.Context(surface)
+    length = max(0, width / segments - 2)
+    for segment in range(first, stop):
+        context.rectangle(segment * width / segments, 0, length, height)
+    return context.copy_path()
+
+
 class MeterDisplay(Gtk.Grid):
     """The V19.5 horizontal instrument: 32 segments, dBFS scale and peak."""
     def __init__(self, names, drawing, vertical=False):
@@ -449,29 +464,33 @@ class MeterDisplay(Gtk.Grid):
             cr.rotate(-math.pi / 2)
             width, height = height, width
         colors = _area.get_root().colors
-        rgb = colors["rail"]
-        cr.set_source_rgb(*rgb)
         value, peak = values[index]
         edge = fraction(value) * width
-        for segment in range(segments):
-            start = segment * width / segments
-            length = max(0, width / segments - 2)
-            cr.set_source_rgb(*rgb)
-            cr.rectangle(start, 0, length, height)
+        full = min(segments, int(edge * segments / width)) if width else 0
+        start = full * width / segments
+        partial = max(0, min(width / segments - 2, edge - start))
+        high, red = math.ceil(.8 * segments), math.ceil(.95 * segments)
+        scale = cr.get_target().get_device_scale()
+
+        # Disjoint rectangles can share one fill. Keep the fractional edge
+        # and the peak out of the cache so neither is rounded to a segment.
+        cr.append_path(_segment_path(width, height, segments, 0, segments, scale))
+        cr.set_source_rgb(*colors["rail"])
+        cr.fill()
+        for first, last, key in ((0, high, "green"), (high, red, "meter_high"),
+                                 (red, segments, "red")):
+            if first > full or (first == full and not partial):
+                break
+            if first < full:
+                cr.append_path(_segment_path(width, height, segments, first, min(full, last), scale))
+            if full < last and partial:
+                cr.rectangle(start, 0, partial, height)
+            cr.set_source_rgb(*colors[key])
             cr.fill()
-            stop = min(start + length, edge)
-            if stop > start:
-                if segment / segments >= .95:
-                    cr.set_source_rgb(*colors["red"])
-                elif segment / segments >= .8:
-                    cr.set_source_rgb(*colors["meter_high"])
-                else:
-                    cr.set_source_rgb(*colors["green"])
-                cr.rectangle(start, 0, stop - start, height)
-                cr.fill()
-        if fraction(peak):
+        peak_edge = fraction(peak) * width
+        if peak_edge:
             cr.set_source_rgb(*colors["text"])
-            cr.rectangle(min(width - 2, fraction(peak) * width), 0, 2, height)
+            cr.rectangle(min(width - 2, peak_edge), 0, 2, height)
             cr.fill()
 
     @staticmethod

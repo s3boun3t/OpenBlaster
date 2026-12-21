@@ -62,6 +62,7 @@ po/openblaster-python.pot	po/openblaster-python.pot
 pyproject.toml	pyproject.toml
 python/appearance.py	python/appearance.py
 python/audio.py	python/audio.py
+python/audio_observer.py	python/audio_observer.py
 python/audio_types.py	python/audio_types.py
 python/audio_writer.py	python/audio_writer.py
 python/cards/__init__.py	python/cards/__init__.py
@@ -76,6 +77,7 @@ python/launcher.py	python/launcher.py
 python/meson.build	python/meson.build
 python/meter_peaks.c	python/meter_peaks.c
 python/overview.py	python/overview.py
+python/peq.c	python/peq.c
 python/peq.py	python/peq.py
 python/pipewire_writer.c	python/pipewire_writer.c
 python/rate_preferences.py	python/rate_preferences.py
@@ -100,6 +102,7 @@ python/tests/fixtures/pipewire/probe.c	python/tests/fixtures/pipewire/probe.c
 python/tests/metadata_pipewire.py	python/tests/metadata_pipewire.py
 python/tests/mixer_pipewire.py	python/tests/mixer_pipewire.py
 python/tests/mixer_values.py	python/tests/mixer_values.py
+python/tests/peq_b3.py	python/tests/peq_b3.py
 python/tests/rate_pipewire.py	python/tests/rate_pipewire.py
 python/tests/reopen_fixture.py	python/tests/reopen_fixture.py
 python/tests/route_pipewire.py	python/tests/route_pipewire.py
@@ -111,6 +114,7 @@ python/tests/test_ae9_outputs.py	python/tests/test_ae9_outputs.py
 python/tests/test_ae9_setup.py	python/tests/test_ae9_setup.py
 python/tests/test_ae9_voice.py	python/tests/test_ae9_voice.py
 python/tests/test_alsa_mixer_lifetime.py	python/tests/test_alsa_mixer_lifetime.py
+python/tests/test_audio_observer.py	python/tests/test_audio_observer.py
 python/tests/test_demo_cards.py	python/tests/test_demo_cards.py
 python/tests/test_distribution.py	python/tests/test_distribution.py
 python/tests/test_dsp_reopen.py	python/tests/test_dsp_reopen.py
@@ -119,6 +123,7 @@ python/tests/test_gtk_resize.py	python/tests/test_gtk_resize.py
 python/tests/test_i18n.py	python/tests/test_i18n.py
 python/tests/test_mixer.py	python/tests/test_mixer.py
 python/tests/test_overview_preferences.py	python/tests/test_overview_preferences.py
+python/tests/test_peq.py	python/tests/test_peq.py
 python/tests/test_playback_meter_recovery.py	python/tests/test_playback_meter_recovery.py
 python/tests/test_processing_modes.py	python/tests/test_processing_modes.py
 python/tests/test_rate_consent.py	python/tests/test_rate_consent.py

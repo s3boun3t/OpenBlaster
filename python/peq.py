@@ -8,7 +8,10 @@ written as a frequency/gain CSV and the driver's ae9-hp-profile makes the
 filter from it (512 taps at 48 kHz, so narrow bands below ~150 Hz come out
 broader, and it never boosts: the whole curve moves down instead)."""
 
-import cmath
+from array import array
+import ctypes as ct
+from hashlib import sha256
+from pathlib import Path
 import math
 import re
 
@@ -66,17 +69,62 @@ class Band:
                 2 * ((a - 1) - (a + 1) * cw), (a + 1) - (a - 1) * cw - sa)
 
     def db_at(self, f, fs=FS):
-        if not self.on or self.gain == 0:
-            return 0.0
-        b0, b1, b2, a0, a1, a2 = self.coeffs(fs)
-        z = cmath.exp(-1j * 2 * math.pi * min(f, fs * 0.5) / fs)
-        h = (b0 + b1 * z + b2 * z * z) / (a0 + a1 * z + a2 * z * z)
-        return 20 * math.log10(max(abs(h), 1e-12))
+        return curve([self], [f], fs)[0]
+
+
+def _load_native(path, digest):
+    try:
+        if path.is_symlink() or not path.is_file() or sha256(path.read_bytes()).hexdigest() != digest:
+            raise OSError("missing library or SHA-256 mismatch")
+        native = ct.CDLL(str(path)).ob_peq_curve_v1
+        pointer = ct.POINTER(ct.c_double)
+        native.argtypes = (pointer, ct.c_size_t, pointer, ct.c_size_t,
+                           ct.c_double, pointer, ct.c_size_t)
+        native.restype = ct.c_int
+        # Probe a known, non-zero response before accepting the module.
+        coeff = (ct.c_double * 6)(2, 0, 0, 1, 0, 0)
+        freq = ct.c_double(1000)
+        result = ct.c_double()
+        if native(coeff, 6, freq, 1, FS, result, 1) or not math.isclose(
+                result.value, 20 * math.log10(2), rel_tol=0, abs_tol=1e-12):
+            raise OSError("failed PEQ ABI self-test")
+        return native
+    except (OSError, AttributeError) as error:
+        raise RuntimeError(f"Required PEQ engine {path} (ob_peq_curve_v1): {error}. "
+                           "Rebuild the Meson stage or reinstall Open Blaster.") from error
+
+
+_native = _load_native(Path(__file__).resolve().with_name("pipewire_writer.so"), "@NATIVE_SHA256@")
 
 
 def curve(bands, freqs, fs=FS):
-    """The bands' combined gain (dB) at each frequency."""
-    return [sum(b.db_at(f, fs) for b in bands) for f in freqs]
+    """Combined dB response, one native call for the complete frequency grid."""
+    frequencies = array("d", iter(freqs) if isinstance(freqs, (bytes, bytearray)) else freqs)
+    if not frequencies:
+        return []
+    if not math.isfinite(fs) or fs <= 0:
+        raise ValueError("Invalid PEQ sample rate")
+    coeffs = []
+    for band in bands:
+        if not band.on or band.gain == 0:
+            continue
+        if not all(map(math.isfinite, (band.freq, band.gain, band.q))) or band.q <= 0:
+            raise ValueError("Invalid PEQ band")
+        coeffs.extend(band.coeffs(fs))
+    nc, n = len(coeffs), len(frequencies)
+    inputs = (ct.c_double * nc).from_buffer(array("d", coeffs))
+    grid = (ct.c_double * n).from_buffer(frequencies)
+    output = (ct.c_double * n)()
+    status = _native(inputs, nc, grid, n, fs, output, n)
+    if status == 1:
+        raise RuntimeError("Invalid PEQ ABI arguments")
+    if status == 2:
+        raise ValueError("Non-finite PEQ input")
+    if status == 3:
+        raise ZeroDivisionError("Singular PEQ filter")
+    if status:
+        raise ArithmeticError(f"PEQ numerical failure ({status})")
+    return output[:]
 
 
 def log_freqs(n=400, lo=10.0, hi=24000.0):

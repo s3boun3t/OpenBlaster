@@ -38,6 +38,26 @@ def changed(snap, **changes):
 
 
 class DspTest(TestCase):
+    def test_incompatible_open_pcm_reports_waiting_without_clock_plan(self):
+        for master in (False, True):
+            with self.subTest(master=master):
+                snap = sample(master)
+                pending = replace(snap, card=replace(
+                    snap.card, pcm=(44100, 2), pcm_endpoint="pcm0p"))
+                self.assertIsNone(audio.processing_mode(pending.card))
+                self.assertEqual(audio.dsp_waiting_rate(pending.card), 44100)
+                self.assertIsNone(audio.pending_dsp_rate_plan(
+                    pending, audio.rates.Preference(48000)))
+                for card in (
+                    replace(pending.card, pcm=(48000, 2)),
+                    replace(pending.card, pcm=(96000, 2)),
+                    replace(pending.card, pcm=None),
+                    replace(pending.card, pcm_confirmed=False),
+                    replace(pending.card, pcm_endpoint="pcm4p"),
+                    changed(pending, direct=True).card,
+                ):
+                    self.assertIsNone(audio.dsp_waiting_rate(card))
+
     def test_equalizer_alone_idle_and_direct(self):
         snap = sample(False)
         self.assertEqual(audio.choices_for(snap, "eq_31Hz"), tuple(range(-12, 13)))
